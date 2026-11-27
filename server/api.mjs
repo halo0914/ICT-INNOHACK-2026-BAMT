@@ -91,7 +91,7 @@ async function bamtRequestClaude(request, env, domain, text, context, deliveryAd
     bamtLocalAnalysisNeeded();
   }
   const result = await bamtClaudeExtract(env,domain,text,context,
-    typeof env.BAMT_CLAUDE_FETCH === 'function' ? env.BAMT_CLAUDE_FETCH : fetch);
+    typeof env.BAMT_CLAUDE_FETCH === 'function' ? env.BAMT_CLAUDE_FETCH : undefined);
   if (!result.ok) bamtLocalAnalysisNeeded();
   return result.value;
 }

@@ -65,7 +65,11 @@ function claudeError(status) {
   return 'upstream';
 }
 
-export async function bamtClaudeModelAccess(env, request = fetch) {
+function bamtClaudeFetch(url, options) {
+  return globalThis.fetch(url, options);
+}
+
+export async function bamtClaudeModelAccess(env, request = bamtClaudeFetch) {
   if (!bamtClaudeConfigured(env)) return { ok:false, code:'unconfigured' };
   try {
     const response = await request(claudeApi + '/models/' + BAMT_CLAUDE_MODEL, {
@@ -80,12 +84,12 @@ export async function bamtClaudeModelAccess(env, request = fetch) {
   }
 }
 
-function bamtClaudeFailure(domain, code, status = null) {
-  console.warn(JSON.stringify({ event:'bamt_claude_messages_failed', domain, code, upstreamStatus:status }));
+function bamtClaudeFailure(domain, code, status = null, failureKind) {
+  console.warn(JSON.stringify({ event:'bamt_claude_messages_failed', domain, code, upstreamStatus:status, failureKind }));
   return {ok:false,code};
 }
 
-export async function bamtClaudeExtract(env, domain, input, context = {}, request = fetch) {
+export async function bamtClaudeExtract(env, domain, input, context = {}, request = bamtClaudeFetch) {
   if (!bamtClaudeConfigured(env) || !Object.hasOwn(claudeSchemas, domain)) return {ok:false, code:'unconfigured'};
   if (bamtClaudePrivateInput(input)) return {ok:false, code:'private_input'};
   let status = null;
@@ -106,7 +110,13 @@ export async function bamtClaudeExtract(env, domain, input, context = {}, reques
     if (message.stop_reason !== 'end_turn' || !text || text.length > 12000) return bamtClaudeFailure(domain,'invalid_output',status);
     return {ok:true, value:JSON.parse(text)};
   } catch (error) {
-    return bamtClaudeFailure(domain,error instanceof SyntaxError ? 'invalid_output' : 'connection',status);
+    const message = String(error?.message ?? '');
+    const failureKind = /illegal invocation|incorrect (?:this|receiver)/iu.test(message) ? 'runtime_receiver'
+      : /AbortSignal\.timeout.{0,30}not a function/iu.test(message) ? 'runtime_timeout_api'
+      : /outbound.{0,40}(?:denied|blocked|not (?:allowed|permitted))|destination.{0,28}(?:denied|blocked)/iu.test(message) ? 'outbound_denied'
+      : ['TimeoutError','AbortError'].includes(error?.name) ? 'deadline'
+      : /dns|resolve host|enotfound|eai_again/iu.test(message) ? 'dns' : 'unclassified';
+    return bamtClaudeFailure(domain,error instanceof SyntaxError ? 'invalid_output' : 'connection',status,failureKind);
   }
 }
 

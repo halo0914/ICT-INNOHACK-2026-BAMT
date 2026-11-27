@@ -139,3 +139,23 @@ test('provider failure logs include only a controlled domain, category and statu
     {event:'bamt_claude_messages_failed',domain:'meal',code:'authentication',upstreamStatus:401}
   ]);
 });
+
+test('worker-native fetch keeps its global receiver for model and Messages requests', async t => {
+  t.mock.method(globalThis,'fetch',function(url) {
+    assert.equal(this,globalThis);
+    return url.includes('/models/') ? Response.json({id:BAMT_CLAUDE_MODEL}) : provider(goodMeal);
+  });
+  const env={ANTHROPIC_API_KEY:fixtureCredential};
+  assert.equal((await bamtClaudeModelAccess(env)).ok,true);
+  assert.equal((await bamtClaudeExtract(env,'meal',mealText)).ok,true);
+});
+
+test('internal transport messages are classified without recording their content', async t => {
+  const warn=t.mock.method(console,'warn',()=>{});
+  const failure=await bamtClaudeExtract({ANTHROPIC_API_KEY:fixtureCredential},'meal',mealText,{},async()=>{
+    throw new TypeError('Illegal invocation: '+fixtureCredential);
+  });
+  assert.deepEqual(failure,{ok:false,code:'connection'});
+  assert.deepEqual(JSON.parse(warn.mock.calls[0].arguments[0]),{event:'bamt_claude_messages_failed',domain:'meal',
+    code:'connection',upstreamStatus:null,failureKind:'runtime_receiver'});
+});
