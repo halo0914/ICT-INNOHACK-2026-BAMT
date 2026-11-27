@@ -111,7 +111,7 @@ function bamtReceiptSettings(value) {
     }
     result[field] = [...new Set(dates)].sort();
   }
-  for (const field of ['pre', 'post']) {
+  for (const field of ['pre', 'post', 'linkedPostTime']) {
     if (!Object.hasOwn(value, field)) continue;
     if (typeof value[field] !== 'string' || (value[field] !== '' && !BAMT_TIME.test(value[field]))) {
       bamtInvalid('희망 수령시간을 24시간 형식으로 입력해 주세요.');

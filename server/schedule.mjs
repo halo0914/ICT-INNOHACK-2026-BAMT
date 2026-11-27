@@ -93,10 +93,11 @@ function nearestReceipt(ranges, desired, earliest, latest) {
 function planDelivery({ row, phase, now, profile, place, settings, selected }) {
   const direct = settings.mode === 'direct';
   const workDate = direct ? null : row.workDate;
-  const phaseTime = direct ? settings[phase]
+  const shiftEnd = Date.parse(row.endAt);
+  const desired = direct ? atTime(row.workDate, settings[phase])
     : phase === 'pre' ? Date.parse(row.startAt) - settings.preOffsetMinutes * MINUTE
-      : Date.parse(row.endAt) + settings.postOffsetMinutes * MINUTE;
-  const desired = direct ? atTime(row.workDate, phaseTime) : phaseTime;
+      : settings.linkedPostTime ? atTime(koreaDate(shiftEnd), settings.linkedPostTime)
+        : shiftEnd + settings.postOffsetMinutes * MINUTE;
   const hasDesired = Number.isFinite(desired);
   const base = { id:(direct ? 'direct-' : '') + row.workDate + '-' + phase, phase, workDate,
     receiveDate:hasDesired ? koreaDate(desired) : direct ? row.workDate : null, requestedAt:hasDesired ? asIso(desired) : null,
@@ -107,6 +108,9 @@ function planDelivery({ row, phase, now, profile, place, settings, selected }) {
   if (direct && selected.length === 2 && settings.pre === settings.post) {
     return blocked('same_receipt_time', '두 수령시간을 다르게 선택해 주세요.');
   }
+  if (!direct && phase === 'post' && desired < shiftEnd) {
+    return blocked('before_shift_end', '희망 수령시간이 퇴근시간보다 일러요.');
+  }
   if (desired <= now) return blocked('elapsed', '수령 예정 시간이 지났습니다.');
   const regular = place.windows.flatMap(window => rangesFor(window, desired));
   const late = rangesFor(place.late, desired);
@@ -116,7 +120,7 @@ function planDelivery({ row, phase, now, profile, place, settings, selected }) {
   const cutoff = desired - CUTOFF_HOURS * 60 * MINUTE;
   if (!regularFits && !lateFits) {
     const earliest = Math.max(Math.floor(now / MINUTE) * MINUTE + (CUTOFF_HOURS * 60 + 1) * MINUTE,
-      !direct && phase === 'post' ? Date.parse(row.endAt) : -Infinity);
+      !direct && phase === 'post' ? shiftEnd : -Infinity);
     const latest = !direct && phase === 'pre' ? Date.parse(row.startAt) - MINUTE : Infinity;
     const alternative = nearestReceipt([...regular, ...late], desired, earliest, latest);
     return { ...blocked(profile.mode === 'pickup' ? 'pickup_hours' : 'delivery_hours',

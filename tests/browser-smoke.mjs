@@ -315,6 +315,21 @@ try {
   await change('#receiving-form [name=mode]', 'home');
   await submit('#receiving-form');
   await until(() => run("document.querySelector('[data-quote-total]')?.textContent.includes('89,000원')"), 'home price restored');
+  await change('#receiving-form [name=scheduleMode]', 'linked');
+  const clock = '#receiving-form input[name=linkedPostTime][type=time]:not(:disabled)';
+  await until(() => present(clock), 'linked receipt uses a clock picker');
+  assert.ok(!(await present('#receiving-form [name=postOffsetMinutes]')));
+  await change(clock, '09:15');
+  await submit('#receiving-form');
+  await until(async () => (await own()).profile.receiptSchedule.linkedPostTime === '09:15', 'linked clock saved');
+  await send('Page.reload');
+  await until(() => run("document.querySelector('[name=linkedPostTime]:not(:disabled)')?.value === '09:15'"), 'linked clock after reload');
+  const linkedSlot = (await own()).schedule.flatMap(day => day.deliveries).find(slot => slot.status === 'planned');
+  assert.match(linkedSlot.receiveAt, /T00:15:00\.000Z$/);
+  await change('#receiving-form [name=scheduleMode]', 'direct');
+  await submit('#receiving-form');
+  await until(async () => (await own()).profile.receiptSchedule.mode === 'direct', 'direct date selection restored');
+  await until(() => present('#quote-preview [data-quote-total]'), 'direct quote available again');
   await click('#subscription-form [name=consent]');
   await submit('#subscription-form');
   await until(() => has('모의 결제가 끝났어요'), 'mock subscription persisted');
@@ -435,7 +450,7 @@ try {
   console.log(JSON.stringify({ browser: metadata.Browser, health, voiceConstructor: voice, diet, bulk:bulk.nutrition.after,
     checked: ['320–1440px seven widths', 'meal cards', 'NanumSquare license', 'month navigation and year rollover', 'shift labels and persisted text', 'voice denial and persisted transcript',
       'meal personalization and allergy exclusion', 'diet and bulk comparison, accepted tags and reload', 'address persistence and order receipt', 'pickup coordinates, map link and simulated discount quote',
-      'direct receipt without shifts', 'integrated exact times', 'allergy survives baseline reset', 'mock subscription', 'side removal, reload, restore and packing', 'skip and reload', 'retired dispatch route',
+      'direct receipt without shifts', 'integrated exact times', 'linked receipt clock and reload', 'allergy survives baseline reset', 'mock subscription', 'side removal, reload, restore and packing', 'skip and reload', 'retired dispatch route',
       ...(!hosted ? ['429 and 503 fallback','ambiguous network failure without mutation replay','storage degraded mode'] : [])], exceptions }));
 } finally {
   websocket?.close();

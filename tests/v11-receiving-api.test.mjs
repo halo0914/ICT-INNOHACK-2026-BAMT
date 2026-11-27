@@ -95,6 +95,43 @@ test('V11 configured pickup qualifies an integrated quote only with two actual s
   assert.deepEqual(start.data.orders.map(slot=>slot.receiveAt),['2026-11-27T21:30:00.000Z','2026-11-28T00:00:00.000Z']);
 });
 
+test('linked receipt saves an exact clock on the overnight shift end date', async t => {
+  const { request } = await fixture(t, '2026-12-30T01:00:00Z');
+  const receiptSchedule = { mode:'linked', linkedPostTime:'07:35', post:'17:37', postOffsetMinutes:15 };
+  const result = await request('account','PATCH',{
+    profile:{ deliveryAddress:testAddress, receiptSchedule },
+    pattern:{startDate:'2026-12-31',cycle:[{kind:'night',start:'22:00',end:'06:00'},{kind:'off'}]},
+  });
+  assert.equal(result.status,200);
+  const saved = (await request('account')).data.profile.receiptSchedule;
+  assert.equal(saved.linkedPostTime,'07:35');
+  assert.equal(saved.post,'17:37');
+  const invalid = await request('account','PATCH',{profile:{receiptSchedule:{...receiptSchedule,linkedPostTime:'24:00'}}});
+  assert.equal(invalid.status,400);
+
+  const quote = (await request('quote?planId=post')).data;
+  assert.equal(quote.blocked,null);
+  const first = quote.schedule.flatMap(row=>row.deliveries)[0];
+  assert.deepEqual([first.workDate,first.receiveDate,first.receiveAt],
+    ['2026-12-31','2027-01-01','2026-12-31T22:35:00.000Z']);
+  const booked = await request('subscription','POST',{planId:'post'});
+  assert.equal(booked.status,201);
+  assert.ok(booked.data.orders.some(order=>order.receiveAt===first.receiveAt));
+});
+
+test('linked receipt before shift end leaves the selected clock unavailable', async t => {
+  const { request } = await fixture(t);
+  await request('account','PATCH',{
+    profile:{ deliveryAddress:testAddress, receiptSchedule:{mode:'linked',linkedPostTime:'06:59'} },
+    pattern:{startDate:'2026-11-28',cycle:[{kind:'night',start:'19:00',end:'07:00'}]},
+  });
+  const quote = (await request('quote?planId=post')).data;
+  assert.equal(quote.blocked?.code,'before_shift_end');
+  assert.equal(quote.blocked.requestedAt,'2026-11-28T21:59:00.000Z');
+  assert.equal(quote.planned,0);
+  assert.equal((await request('subscription','POST',{planId:'post'})).status,422);
+});
+
 test('V11 two direct receipts at the same minute stay unbooked and the quote explains the conflict', async t => {
   const { request } = await fixture(t);
   await request('account','PATCH',{profile:{
