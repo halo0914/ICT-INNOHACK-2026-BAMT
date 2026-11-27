@@ -684,6 +684,25 @@ function deliveryView() {
     </div>
   </div>`;
 }
+// Receipt counts for the current subscription and what skipping or pausing means for the fee (V10 M7).
+// No settlement policy exists yet, so nothing beyond "the mock fee does not change" is promised.
+function subscriptionCounts(s) {
+  const since = Date.parse(s.startedAt ?? '') || 0;
+  const mine = list(orders()).filter(order => !deliveryTime(order) || Date.parse(deliveryTime(order)) >= since);
+  const count = statuses => mine.filter(order => statuses.includes(order.status)).length;
+  const completed = count(completeStatuses), skipped = count(['skipped']), cancelled = count(['cancelled','canceled']);
+  const remaining = count(['planned','locked','ready','confirmed','scheduled']);
+  const paused = s.status === 'paused'
+    ? notice('일시정지 중이에요. 변경 마감 전 배송은 멈췄고, 이미 마감된 배송은 예정대로 도착해요. 다시 받으려면 구독 재개를 눌러 주세요.') : '';
+  return `<dl class="meta-list">
+      <div><dt>수령 예정 전체</dt><dd>${escape(completed + remaining + skipped + cancelled)}회</dd></div>
+      <div><dt>수령 완료</dt><dd>${escape(completed)}회</dd></div>
+      <div><dt>남은 예정</dt><dd>${escape(remaining)}회</dd></div>
+      <div><dt>건너뜀</dt><dd>${escape(skipped)}회</dd></div>
+      <div><dt>취소</dt><dd>${escape(cancelled)}회</dd></div>
+    </dl>${paused}
+    <p class="hint">모의 구독이라 건너뛰거나 일시정지해도 구독료는 바뀌지 않아요. 이월·환불 같은 실제 정산 정책은 아직 정해지지 않았어요.</p>`;
+}
 function profileView() {
   const p = profile();
   const s = subscription();
@@ -696,6 +715,7 @@ function profileView() {
   <section class="panel panel--accent">
     <h2>구독 관리</h2>
     ${s ? `<dl class="meta-list"><div><dt>구독 상태</dt><dd>${escape(subNames[s.status] ?? '확인 필요')}</dd></div><div><dt>상품</dt><dd>${escape(plan?.name ?? '밤티 구독')}</dd></div><div><dt>구독료</dt><dd>${escape(priceLabel(s.amount ?? plan?.price))}</dd></div></dl>
+    ${subscriptionCounts(s)}
     <div class="button-row">${s.status === 'active' ? statusControl('일시정지','sub-state','data-id="paused"') : ''}${s.status === 'paused' ? statusControl('구독 재개','sub-state','data-id="active"') : ''}${s.status !== 'cancelled' ? statusControl('구독 해지','sub-state','data-id="cancelled"','plain') : link('구독 상품 보기','subscription','outline')}</div>` : empty('구독한 상품이 없어요','수령 일정을 확인하고 모의 구독을 시작할 수 있어요.',link('구독 시작','subscription','outline'))}
   </section></div></div>`;
 }
@@ -915,7 +935,7 @@ function showSubscriptionState(next) {
   const intent = {paused:'구독 일시정지',active:'구독 재개',cancelled:'구독 해지'};
   if (!intent[next]) return;
   const descriptions = {
-    paused:'변경 가능한 예정 배송에 일시정지가 반영됩니다.',
+    paused:'변경 마감 전 배송만 멈춰요. 이미 마감된 배송은 예정대로 도착해요. 모의 구독이라 구독료는 바뀌지 않아요.',
     active:'현재 근무표와 수령 설정을 바탕으로 새 배송 일정을 계산합니다.',
     cancelled:'구독을 종료합니다. 마감이 지난 주문은 배송 화면에서 상태를 확인해 주세요.',
   };
