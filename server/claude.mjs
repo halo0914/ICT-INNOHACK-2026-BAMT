@@ -80,9 +80,15 @@ export async function bamtClaudeModelAccess(env, request = fetch) {
   }
 }
 
+function bamtClaudeFailure(domain, code, status = null) {
+  console.warn(JSON.stringify({ event:'bamt_claude_messages_failed', domain, code, upstreamStatus:status }));
+  return {ok:false,code};
+}
+
 export async function bamtClaudeExtract(env, domain, input, context = {}, request = fetch) {
   if (!bamtClaudeConfigured(env) || !Object.hasOwn(claudeSchemas, domain)) return {ok:false, code:'unconfigured'};
   if (bamtClaudePrivateInput(input)) return {ok:false, code:'private_input'};
+  let status = null;
   try {
     const response = await request(claudeApi + '/messages', {
       method:'POST', headers:claudeHeaders(env), redirect:'error', signal:AbortSignal.timeout(claudeDeadline),
@@ -92,14 +98,15 @@ export async function bamtClaudeExtract(env, domain, input, context = {}, reques
         output_config:{effort:'low', format:{type:'json_schema',schema:claudeSchemas[domain]}},
       }),
     });
-    if (!response.ok) return {ok:false, code:claudeError(response.status)};
+    status = response.status;
+    if (!response.ok) return bamtClaudeFailure(domain,claudeError(status),status);
     const message = await response.json();
     const text = Array.isArray(message.content)
       ? message.content.filter(block=>block.type === 'text').map(block=>block.text).join('') : '';
-    if (message.stop_reason !== 'end_turn' || !text || text.length > 12000) return {ok:false, code:'invalid_output'};
+    if (message.stop_reason !== 'end_turn' || !text || text.length > 12000) return bamtClaudeFailure(domain,'invalid_output',status);
     return {ok:true, value:JSON.parse(text)};
   } catch (error) {
-    return {ok:false, code:error instanceof SyntaxError ? 'invalid_output' : 'connection'};
+    return bamtClaudeFailure(domain,error instanceof SyntaxError ? 'invalid_output' : 'connection',status);
   }
 }
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
-import { BAMT_CLAUDE_MODEL, bamtClaudeModelAccess } from '../server/claude.mjs';
+import { BAMT_CLAUDE_MODEL, bamtClaudeExtract, bamtClaudeModelAccess } from '../server/claude.mjs';
 import { openDatabase } from '../server/local-db.mjs';
 
 const fixtureCredential = 'synthetic-test-credential';
@@ -128,4 +128,14 @@ test('Claude clarification wins over an actionable local draft for a contradicto
   assert.equal(answer.status,200);
   assert.equal(answer.data.requestType,'clarify');
   assert.deepEqual(answer.data.pattern,{});
+});
+
+test('provider failure logs include only a controlled domain, category and status', async t => {
+  const warn=t.mock.method(console,'warn',()=>{});
+  const result=await bamtClaudeExtract({ANTHROPIC_API_KEY:fixtureCredential},'meal',mealText,{},async()=>
+    Response.json({error:{message:'an upstream body containing '+fixtureCredential}},{status:401}));
+  assert.deepEqual(result,{ok:false,code:'authentication'});
+  assert.deepEqual(warn.mock.calls.map(call=>JSON.parse(call.arguments[0])),[
+    {event:'bamt_claude_messages_failed',domain:'meal',code:'authentication',upstreamStatus:401}
+  ]);
 });
