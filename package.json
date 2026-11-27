@@ -1,0 +1,14 @@
+{
+  "name": "bamt",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node server/local.mjs",
+    "dev": "npm run build && npm start",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "test:browser": "npm run build && node tests/browser-smoke.mjs"
+  }
+}

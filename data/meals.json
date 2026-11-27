@@ -1,0 +1,433 @@
+[
+  {
+    "id": "chicken-tofu",
+    "name": "닭가슴살 두부 현미 덮밥",
+    "description": "구운 닭가슴살과 두부, 현미밥에 초록 채소를 곁들인 한 끼.",
+    "image": "/assets/chicken.jpg",
+    "ingredients": [
+      "닭고기",
+      "두부",
+      "대두",
+      "현미",
+      "브로콜리"
+    ],
+    "allergens": [
+      "대두"
+    ],
+    "recipe": {
+      "chicken": 100,
+      "tofu": 65,
+      "rice": 110,
+      "broccoli": 55
+    },
+    "price": 7900,
+    "stock": 60,
+    "tags": [
+      "균형",
+      "현미"
+    ],
+    "phase": "post",
+    "phases": [
+      "post",
+      "pre"
+    ],
+    "nutrition": {
+      "weight": 330,
+      "kcal": 413.1,
+      "carbs": 33.9,
+      "protein": 46.6,
+      "fat": 10.5,
+      "sugar": null,
+      "sodium": 110.0
+    },
+    "kind": "demo",
+    "supplier": null,
+    "allergensKnown": true,
+    "mayContain": [],
+    "allergenNotice": "기획 레시피의 원재료 기준입니다. 실제 상품 제조·교차접촉은 검증 전입니다.",
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "storage": "냉장 수령 시나리오. 실제 제품의 보관 조건과 소비기한은 제조사 표시 확인이 필요합니다.",
+    "expiry": null,
+    "heating": "완조리 식단 콘셉트. 실제 가열 방법과 용기 적합성은 제품 표시 확인이 필요합니다.",
+    "source": "USDA 원재료 자료와 시연 중량으로 계산한 추정값 · 실제 제품 라벨 확인 전",
+    "nutritionBasis": "USDA 원재료 자료와 시연 중량으로 계산한 추정값 · 실제 제품 라벨 확인 전",
+    "nutritionReference": {
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "dataset": "USDA FoodData Central SR Legacy",
+      "asOf": "2018-04",
+      "method": "원재료별 100g 기준 성분 × 레시피 중량 / 100의 합",
+      "records": [
+        {
+          "fdcId": 171477,
+          "food": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+          "grams": 100
+        },
+        {
+          "fdcId": 172475,
+          "food": "Tofu, raw, firm, prepared with calcium sulfate",
+          "grams": 65
+        },
+        {
+          "fdcId": 169704,
+          "food": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+          "grams": 110
+        },
+        {
+          "fdcId": 169967,
+          "food": "Broccoli, cooked, boiled, drained, without salt",
+          "grams": 55
+        }
+      ]
+    }
+  },
+  {
+    "id": "salmon-rice",
+    "name": "구운 연어 현미 도시락",
+    "description": "부드러운 구운 연어와 현미밥, 당근과 브로콜리를 담았어요.",
+    "image": "/assets/salmon.jpg",
+    "ingredients": [
+      "연어",
+      "생선",
+      "현미",
+      "당근",
+      "브로콜리"
+    ],
+    "allergens": [
+      "생선"
+    ],
+    "recipe": {
+      "salmon": 110,
+      "rice": 120,
+      "carrot": 45,
+      "broccoli": 45
+    },
+    "price": 8900,
+    "stock": 50,
+    "tags": [
+      "균형",
+      "현미"
+    ],
+    "phase": "post",
+    "phases": [
+      "post",
+      "pre"
+    ],
+    "nutrition": {
+      "weight": 320,
+      "kcal": 405.7,
+      "carbs": 37.6,
+      "protein": 29.0,
+      "fat": 15.0,
+      "sugar": 2.5,
+      "sodium": 116.4
+    },
+    "kind": "demo",
+    "supplier": null,
+    "allergensKnown": true,
+    "mayContain": [],
+    "allergenNotice": "기획 레시피의 원재료 기준입니다. 실제 상품 제조·교차접촉은 검증 전입니다.",
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "storage": "냉장 수령 시나리오. 실제 제품의 보관 조건과 소비기한은 제조사 표시 확인이 필요합니다.",
+    "expiry": null,
+    "heating": "완조리 식단 콘셉트. 실제 가열 방법과 용기 적합성은 제품 표시 확인이 필요합니다.",
+    "source": "USDA 원재료 자료와 시연 중량으로 계산한 추정값 · 실제 제품 라벨 확인 전",
+    "nutritionBasis": "USDA 원재료 자료와 시연 중량으로 계산한 추정값 · 실제 제품 라벨 확인 전",
+    "nutritionReference": {
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "dataset": "USDA FoodData Central SR Legacy",
+      "asOf": "2018-04",
+      "method": "원재료별 100g 기준 성분 × 레시피 중량 / 100의 합",
+      "records": [
+        {
+          "fdcId": 175168,
+          "food": "Fish, salmon, Atlantic, farmed, cooked, dry heat",
+          "grams": 110
+        },
+        {
+          "fdcId": 169704,
+          "food": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+          "grams": 120
+        },
+        {
+          "fdcId": 170394,
+          "food": "Carrots, cooked, boiled, drained, without salt",
+          "grams": 45
+        },
+        {
+          "fdcId": 169967,
+          "food": "Broccoli, cooked, boiled, drained, without salt",
+          "grams": 45
+        }
+      ]
+    }
+  },
+  {
+    "id": "beef-veg",
+    "name": "소고기 구이 채소 도시락",
+    "description": "구운 소고기와 현미, 익힌 채소를 담아 출근 전에 챙길 수 있어요.",
+    "image": "/assets/beef.jpg",
+    "ingredients": [
+      "소고기",
+      "현미",
+      "당근",
+      "브로콜리"
+    ],
+    "allergens": [
+      "소고기"
+    ],
+    "recipe": {
+      "beef": 105,
+      "rice": 130,
+      "carrot": 55,
+      "broccoli": 45
+    },
+    "price": 8900,
+    "stock": 50,
+    "tags": [
+      "든든한 한 끼"
+    ],
+    "phase": "pre",
+    "phases": [
+      "post",
+      "pre"
+    ],
+    "nutrition": {
+      "weight": 335,
+      "kcal": 374.5,
+      "carbs": 41.0,
+      "protein": 37.2,
+      "fat": 7.2,
+      "sugar": 2.8,
+      "sodium": 117.5
+    },
+    "kind": "demo",
+    "supplier": null,
+    "allergensKnown": true,
+    "mayContain": [],
+    "allergenNotice": "기획 레시피의 원재료 기준입니다. 실제 상품 제조·교차접촉은 검증 전입니다.",
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "storage": "냉장 수령 시나리오. 실제 제품의 보관 조건과 소비기한은 제조사 표시 확인이 필요합니다.",
+    "expiry": null,
+    "heating": "완조리 식단 콘셉트. 실제 가열 방법과 용기 적합성은 제품 표시 확인이 필요합니다.",
+    "source": "USDA 원재료 자료와 시연 중량으로 계산한 추정값 · 실제 제품 라벨 확인 전",
+    "nutritionBasis": "USDA 원재료 자료와 시연 중량으로 계산한 추정값 · 실제 제품 라벨 확인 전",
+    "nutritionReference": {
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "dataset": "USDA FoodData Central SR Legacy",
+      "asOf": "2018-04",
+      "method": "원재료별 100g 기준 성분 × 레시피 중량 / 100의 합",
+      "records": [
+        {
+          "fdcId": 174693,
+          "food": "Beef, loin, top sirloin filet, boneless, separable lean only, trimmed to 0\" fat, all grades, cooked, grilled",
+          "grams": 105
+        },
+        {
+          "fdcId": 169704,
+          "food": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+          "grams": 130
+        },
+        {
+          "fdcId": 170394,
+          "food": "Carrots, cooked, boiled, drained, without salt",
+          "grams": 55
+        },
+        {
+          "fdcId": 169967,
+          "food": "Broccoli, cooked, boiled, drained, without salt",
+          "grams": 45
+        }
+      ]
+    }
+  },
+  {
+    "id": "pumpkin-oat",
+    "name": "단호박 귀리 도시락",
+    "description": "익힌 단호박과 귀리에 호박씨를 얹은 소담한 한 끼.",
+    "image": "/assets/pumpkin.jpg",
+    "ingredients": [
+      "단호박",
+      "귀리",
+      "호박씨"
+    ],
+    "allergens": [
+      "귀리"
+    ],
+    "recipe": {
+      "pumpkin": 100,
+      "oats": 135,
+      "seed": 8
+    },
+    "price": 6500,
+    "stock": 55,
+    "tags": [
+      "가벼운 구성"
+    ],
+    "phase": "post",
+    "phases": [
+      "post",
+      "pre"
+    ],
+    "nutrition": {
+      "weight": 243,
+      "kcal": null,
+      "carbs": null,
+      "protein": null,
+      "fat": null,
+      "sugar": null,
+      "sodium": null
+    },
+    "kind": "demo",
+    "supplier": null,
+    "allergensKnown": true,
+    "mayContain": [],
+    "allergenNotice": "기획 레시피의 원재료 기준입니다. 실제 상품 제조·교차접촉은 검증 전입니다.",
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "storage": "냉장 수령 시나리오. 실제 제품의 보관 조건과 소비기한은 제조사 표시 확인이 필요합니다.",
+    "expiry": null,
+    "heating": "완조리 식단 콘셉트. 실제 가열 방법과 용기 적합성은 제품 표시 확인이 필요합니다.",
+    "source": "밤티 시연 레시피. 실제 상품 및 영양 라벨 확인 전."
+  },
+  {
+    "id": "pollock-soup",
+    "name": "황태 달걀 국밥",
+    "description": "잘게 찢은 황태와 달걀을 넣고 따뜻하게 먹는 국밥.",
+    "image": "/assets/soup.jpg",
+    "ingredients": [
+      "황태",
+      "생선",
+      "달걀",
+      "쌀",
+      "대파"
+    ],
+    "allergens": [
+      "생선",
+      "달걀"
+    ],
+    "recipe": null,
+    "price": 7500,
+    "stock": 40,
+    "tags": [
+      "따뜻한 한 끼"
+    ],
+    "phase": "post",
+    "phases": [
+      "post"
+    ],
+    "nutrition": {
+      "weight": null,
+      "kcal": null,
+      "carbs": null,
+      "protein": null,
+      "fat": null,
+      "sugar": null,
+      "sodium": null
+    },
+    "kind": "demo",
+    "supplier": null,
+    "allergensKnown": true,
+    "mayContain": [],
+    "allergenNotice": "기획 레시피의 원재료 기준입니다. 실제 상품 제조·교차접촉은 검증 전입니다.",
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "storage": "냉장 수령 시나리오. 실제 제품의 보관 조건과 소비기한은 제조사 표시 확인이 필요합니다.",
+    "expiry": null,
+    "heating": "완조리 식단 콘셉트. 실제 가열 방법과 용기 적합성은 제품 표시 확인이 필요합니다.",
+    "source": "밤티 시연 레시피. 실제 상품 및 영양 라벨 확인 전."
+  },
+  {
+    "id": "chicken-rice",
+    "name": "닭가슴살 채소 현미밥",
+    "description": "구운 닭가슴살을 현미밥과 당근, 브로콜리와 함께 담았어요.",
+    "image": "/assets/hero.jpg",
+    "ingredients": [
+      "닭고기",
+      "현미",
+      "당근",
+      "브로콜리"
+    ],
+    "allergens": [],
+    "recipe": {
+      "chicken": 120,
+      "rice": 125,
+      "carrot": 45,
+      "broccoli": 55
+    },
+    "price": 8000,
+    "stock": 60,
+    "tags": [
+      "균형",
+      "현미"
+    ],
+    "phase": "pre",
+    "phases": [
+      "post",
+      "pre"
+    ],
+    "nutrition": {
+      "weight": 345,
+      "kcal": 386.8,
+      "carbs": 39.6,
+      "protein": 42.3,
+      "fat": 5.8,
+      "sugar": 2.6,
+      "sodium": 142.4
+    },
+    "kind": "demo",
+    "supplier": null,
+    "allergensKnown": true,
+    "mayContain": [],
+    "allergenNotice": "기획 레시피의 원재료 기준입니다. 실제 상품 제조·교차접촉은 검증 전입니다.",
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "storage": "냉장 수령 시나리오. 실제 제품의 보관 조건과 소비기한은 제조사 표시 확인이 필요합니다.",
+    "expiry": null,
+    "heating": "완조리 식단 콘셉트. 실제 가열 방법과 용기 적합성은 제품 표시 확인이 필요합니다.",
+    "source": "USDA 원재료 자료와 시연 중량으로 계산한 추정값 · 실제 제품 라벨 확인 전",
+    "nutritionBasis": "USDA 원재료 자료와 시연 중량으로 계산한 추정값 · 실제 제품 라벨 확인 전",
+    "nutritionReference": {
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "dataset": "USDA FoodData Central SR Legacy",
+      "asOf": "2018-04",
+      "method": "원재료별 100g 기준 성분 × 레시피 중량 / 100의 합",
+      "records": [
+        {
+          "fdcId": 171477,
+          "food": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+          "grams": 120
+        },
+        {
+          "fdcId": 169704,
+          "food": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+          "grams": 125
+        },
+        {
+          "fdcId": 170394,
+          "food": "Carrots, cooked, boiled, drained, without salt",
+          "grams": 45
+        },
+        {
+          "fdcId": 169967,
+          "food": "Broccoli, cooked, boiled, drained, without salt",
+          "grams": 55
+        }
+      ]
+    }
+  }
+]

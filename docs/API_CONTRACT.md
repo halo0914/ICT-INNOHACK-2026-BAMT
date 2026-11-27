@@ -1,0 +1,23 @@
+# API 계약
+
+JSON, UTF-8. 응답 성공은 표의 리소스, 실패는 `{error:{code,message}}`이다. 인증이 있는 행은 `Authorization: Bearer <token>` 헤더를 사용한다.
+
+| 방식 및 경로 | 인증 | 요청 또는 결과 |
+| --- | --- | --- |
+| GET `/api/health` | 없음 | DB 조회, 메뉴·시연 권역 수 |
+| GET `/api/catalog` | 없음 | 공공 지역 자료, 시연 상품, 구독안, 예시 근무 주기 |
+| GET `/api/regions/:id` | 없음 | 권역과 해당 산업단지·공급 후보 |
+| POST `/api/sessions` | 없음 | 새 시연 세션 토큰, 201 |
+| GET `/api/account?days=30&phase=post` | 필요 | 프로필, 근무 패턴, 일정, 추천, 구독, 저장 주문 |
+| PATCH `/api/account` | 필요 | `{profile?,pattern?}` 공유 필드만 병합, 변경 가능 일정 재계산 |
+| POST `/api/parse` | 필요 | `{text,consent?}`에서 구조를 제안하고 저장하지 않음 |
+| GET `/api/quote?planId=both&days=14` | 필요 | 상품을 선택했을 때 마감 전 후보 일정. 결제와 상태 변경 없음 |
+| POST `/api/subscription` | 필요 | `{planId}`. 구독 및 모의 주문 저장, 201 |
+| PATCH `/api/subscription` | 필요 | `{status}`. `paused`, `active`, `cancelled` |
+| PATCH `/api/orders/:id` | 필요 | `{action,mealId?}`. `skip`, `restore`, `change`, `complete` |
+| GET `/api/dispatch` | 필요 | 지역 좌표를 쓰는 동일 가상 주문의 거리 비교와 권역별 수요 |
+| POST `/api/dispatch` | 필요 | `{origin:[lat,lon],orders:[{id,coordinate:[lat,lon],receiveAt}]}` 가상 주문 1~30건의 보고서 |
+
+근무 주기는 `{templateId,startDate,cycle:[{kind,start?,end?}],overrides:{[date]:shift|null}}`이다. 날짜와 시계는 한국 시간의 `YYYY-MM-DD`, `HH:mm`이며 ISO 타임스탬프는 UTC 형태로 반환한다. `kind`는 `night`, `day`, `evening`, `off`이다. 주문의 수령 기준은 퇴근일이며 ID의 날짜는 근무 시작일이다. `null` 예외는 해당 날짜를 반복 주기로 복원한다.
+
+프로필은 `areaId, mode, pickupId, commuteMinutes, receiveAfter, sleepAt, preferences`와 선택형 식사 설정을 사용한다. `phase`는 퇴근 `post` 또는 출근 `pre`, `mode`는 자택 `home` 또는 후보지 픽업 `pickup`이다. 주문의 `receipt`에 주문별 수령 권역과 방식을 저장한다. 예상, 잠금, 준비 시각 도달, 시연 완료, 건너뜀과 취소는 별개 상태다. 유효하지 않은 입력에는 400, 없는 주문에 404, 마감 또는 동시 충돌에 409, 불가능한 배송에 422를 반환한다.

@@ -1,0 +1,1036 @@
+const el = (id) => document.getElementById(id);
+const main = el('main');
+const modal = el('modal');
+const routes = [
+  ['home', '홈', 'home'],
+  ['shifts', '근무표', 'calendar'],
+  ['meals', '맞춤 식단', 'bowl'],
+  ['subscription', '구독', 'bag'],
+  ['deliveries', '내 배송', 'truck'],
+  ['profile', '마이페이지', 'person'],
+];
+const paths = {
+  home:'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  calendar:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm2-2v4m10-4v4M3 11h18m-13 4h2m4 0h2m-8 3h2',
+  bowl:'M3 12h18a9 9 0 0 1-6 8H9a9 9 0 0 1-6-8Zm2 9h14M8 8V4m4 4V2m4 6V4',
+  bag:'M5 8h14l1 13H4zM9 9V6a3 3 0 0 1 6 0v3',
+  truck:'M3 6h12v10H3zM15 9h4l3 4v3h-7M8 19a2 2 0 1 0 0 .01m11-.01a2 2 0 1 0 0 .01',
+  person:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v1',
+  arrow:'M4 12h15m-6-6 6 6-6 6',
+  chevron:'m9 6 6 6-6 6',
+  moon:'M20 15A8 8 0 0 1 9 4a9 9 0 1 0 11 11Z',
+  sunrise:'M3 18h18M5 14h14m-11 0a4 4 0 0 1 8 0M12 4v3M5 7l2 2m12-2-2 2M6 21h12',
+  pin:'M19 9c0 5-7 11-7 11S5 14 5 9a7 7 0 1 1 14 0ZM12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  mic:'M9 9V5a3 3 0 0 1 6 0v4a3 3 0 0 1-6 0Zm-4 0a7 7 0 0 0 14 0m-7 7v5m-4 0h8',
+  close:'m6 6 12 12M18 6 6 18',
+  plus:'M12 5v14M5 12h14',
+  info:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-1v6m0-10v.1',
+  check:'m5 12 5 5 9-10',
+};
+const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] ?? paths.info}"></path></svg>`;
+const shiftNames = {night:'야간', day:'주간', evening:'오후', off:'휴무'};
+const orderNames = {
+  scheduled:'예정', planned:'예정', pending:'예정', preview:'미확정', proposed:'미확정', eligible:'미확정',
+  confirmed:'확정', locked:'변경 마감', ready:'수령 가능', completed:'완료', delivered:'완료', skipped:'건너뜀',
+  cancelled:'취소', canceled:'취소', unavailable:'확인 필요', blocked:'확인 필요', paused:'일시정지',
+};
+const subNames = {active:'이용 중', paused:'일시정지', cancelled:'해지됨'};
+const cancelStatuses = ['skipped','cancelled','canceled'];
+const completeStatuses = ['completed','delivered'];
+const appState = {
+  route: routeFromHash(), catalog: null, account: null, token:'', loading:true, error:'',
+  days:30, phase:'after', selectedDate:'', parseDraft:null, patternDraft:null, planId:'',
+  consent:false, recording:null, transcript:'', voiceMessage:'', voiceError:false,
+  activeModal:null, pending:false, noticeTimeout:0, analytics:null, analyticsError:'', quote:null,
+};
+const money = new Intl.NumberFormat('ko-KR');
+const kstDate = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'short'});
+const kstClock = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false});
+const kstISO = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
+const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeImg = (value) => /^\/assets\/[A-Za-z0-9_.-]+\.(?:webp|jpe?g|png|avif)$/.test(value ?? '') ? value : '';
+const list = (value) => Array.isArray(value) ? value : [];
+const splitList = (value) => [...new Set(String(value ?? '').split(/[,;\n]/u).map((s) => s.trim()).filter(Boolean))];
+const dateObj = (value) => { if (!value) return null; const d = new Date(value); return Number.isFinite(+d) ? d : null; };
+const dateLabel = (value) => dateObj(value) ? kstDate.format(dateObj(value)) : '확인 필요';
+const clockLabel = (value) => dateObj(value) ? kstClock.format(dateObj(value)) : '시간 미정';
+const dateAndClock = (value) => dateObj(value) ? `${dateLabel(value)} ${clockLabel(value)}` : '시간 미정';
+const dayKey = (value) => dateObj(value) ? kstISO.format(dateObj(value)) : '';
+const tomorrow = (date) => new Date(Date.parse(date) + 86_400_000).toISOString().slice(0,10);
+const phaseGroup = (value) => /^(before|pre|pre[-_]?shift|pre[-_]?work)$/i.test(value ?? '') ? 'before' : 'after';
+const phaseLabel = (value) => phaseGroup(value) === 'before' ? '출근 전' : '퇴근 후';
+const statusName = (status) => orderNames[status] ?? '확인 필요';
+const priceLabel = (value) => Number.isFinite(value) ? `${money.format(value)}원` : '가격 확인 필요';
+const deliveryTime = (value) => value?.receiveAt ?? value?.targetAt;
+const account = () => appState.account ?? {};
+const profile = () => account().profile ?? {};
+const meals = () => list(appState.catalog?.meals);
+const orders = () => list(account().orders);
+const mealById = (id) => meals().find((m) => m.id === id);
+const areas = () => list(appState.catalog?.areas);
+const areaById = (id) => areas().find((area) => area.id === id);
+const profileArea = () => areaById(profile().areaId);
+const receiptOf = order => order.receipt ?? profile();
+const receiptLabel = order => {
+  const receipt = receiptOf(order);
+  const area = areaById(receipt.areaId);
+  const pickup = list(area?.pickups).find(item => item.id === receipt.pickupId);
+  return [area?.name, receipt.mode === 'pickup' ? (pickup?.name || '거점 픽업') : '자택 수령'].filter(Boolean).join(' · ');
+};
+const plans = () => list(appState.catalog?.plans);
+const subscription = () => account().subscription;
+const isSubscribed = () => ['active','paused'].includes(subscription()?.status);
+const supportedArea = (area) => Boolean(area?.eligible ?? area?.supported);
+const htmlLabel = (value) => typeof value === 'object' && value !== null ? value.name ?? value.label ?? '' : value;
+const sourceName = (value) => typeof value === 'object' && value !== null ? value.name ?? value.title ?? '출처 확인 필요' : value ?? '출처 확인 필요';
+const userSafeLink = (value) => typeof value === 'string' && /^https:\/\/[a-z0-9.-]+(?:[/:?#]|$)/i.test(value) ? value : '';
+const statusControl = (label, action, attrs = '', kind = 'outline') =>
+  `<button class="button button--${kind} button--small" type="button" data-action="${action}" ${attrs}>${label}</button>`;
+const link = (label, route, style = 'primary') =>
+  `<a class="button button--${style}" href="#${route}">${label} ${icon('arrow')}</a>`;
+const notice = (label, type = '') => `<p class="notice ${type ? `notice--${type}` : ''}">${icon(type === 'success' ? 'check' : 'info')}<span>${escape(label)}</span></p>`;
+const select = (name, pairs, value, attrs = '') => `<select name="${name}" ${attrs}>${pairs.map(([key,label]) => `<option value="${escape(key)}" ${String(key) === String(value) ? 'selected' : ''}>${escape(label)}</option>`).join('')}</select>`;
+const field = (label, control, hint = '') => `<label class="field"><span>${escape(label)}</span>${control}${hint ? `<small>${escape(hint)}</small>` : ''}</label>`;
+const textField = (name, value, attrs = '') => `<input name="${name}" value="${escape(value)}" ${attrs}>`;
+const empty = (title, message, action = '') => `<div class="empty"><h3>${escape(title)}</h3><p>${escape(message)}</p>${action}</div>`;
+const errorField = () => '<p class="inline-error" data-form-error role="alert"></p>';
+const pageHead = (title, description) => `<header class="page-head"><h1>${escape(title)}</h1><p>${escape(description)}</p></header>`;
+const navLinks = (mobile = false) => routes.map(([id,label,glyph]) => `<a href="#${id}" ${appState.route === id ? 'aria-current="page"' : ''}>${mobile ? icon(glyph) : ''}<span>${escape(label)}</span></a>`).join('');
+const wordmark = () => '<a class="brand" href="#home" aria-label="밤티 홈"><span class="brand-mark" aria-hidden="true">밤티<span>.</span></span><span class="brand-latin" aria-hidden="true">BAMT</span></a>';
+
+function renderChrome() {
+  el('site-header').innerHTML = `<div class="shell header-inner">${wordmark()}<nav class="top-nav" aria-label="주 메뉴">${navLinks()}</nav>
+    <a class="button button--primary button--small header-cta" href="#${isSubscribed() ? 'deliveries' : 'shifts'}">${isSubscribed() ? '다음 배송' : '배송 준비하기'} ${icon('arrow')}</a></div>`;
+  el('mobile-nav').innerHTML = navLinks(true);
+  el('site-footer').innerHTML = `<div class="shell footer-inner">${wordmark()}<p>밤티는 ICT INNOHACK 시연 서비스입니다. 주문·결제·배송은 시뮬레이션입니다.</p></div>`;
+}
+
+function phaseMatch(meal, value) {
+  const phases = list(meal.phases);
+  return phases.length ? phases.some((item) => phaseGroup(item) === value)
+    : !meal.phase || meal.phase === 'both' || phaseGroup(meal.phase) === value;
+}
+function mealFigure(meal, large = false) {
+  const image = safeImg(meal.image);
+  const source = meal.kind ?? meal.source?.type;
+  return `<figure class="meal-photo ${large ? 'meal-photo--large' : ''}">${image ? `<img src="${escape(image)}" alt="" loading="lazy" decoding="async">` : ''}${source === 'retail' || source === 'verified-product' ? '' : '<figcaption class="photo-note">시연 이미지</figcaption>'}</figure>`;
+}
+function mealCard(meal, recommendation) {
+  const info = meal.nutrition ?? {};
+  const reasons = list(recommendation?.reasons).filter((v) => typeof v === 'string').slice(0, 2).join(' · ');
+  return `<article class="meal-card">${mealFigure(meal)}<div class="meal-body">
+    <div class="food-meta"><span>${escape(phaseLabel(meal.phase))}</span>${Number.isFinite(info.protein) ? `<span>단백질 ${escape(info.protein)}g</span>` : ''}${Number.isFinite(info.kcal) ? `<span>${escape(info.kcal)}kcal</span>` : ''}</div>
+    <h3>${escape(meal.name)}</h3><p>${escape(meal.description ?? '')}</p>
+    ${reasons ? `<p class="meal-reason">${escape(reasons)}</p>` : ''}
+    <div class="card-end"><strong>${escape(priceLabel(meal.price))}</strong>${statusControl('자세히', 'meal-detail', `data-id="${escape(meal.id)}" aria-label="${escape(meal.name)} 자세히"`, 'plain')}</div>
+  </div></article>`;
+}
+function nextOrder() {
+  return orders().filter((row) => ['planned','confirmed','scheduled','locked'].includes(row.status) && dateObj(deliveryTime(row)) && +dateObj(deliveryTime(row)) >= Date.now())
+    .sort((a,b) => Date.parse(deliveryTime(a)) - Date.parse(deliveryTime(b)))[0];
+}
+function homeView() {
+  const next = nextOrder();
+  const homeMeals = meals().filter((m) => phaseMatch(m, 'after')).slice(0, 3);
+  const featured = homeMeals.length ? homeMeals : meals().slice(0, 3);
+  const active = isSubscribed();
+  return `<div class="shell home-wrap">
+    <section class="home-hero ${active ? 'is-active' : ''}">
+      <div class="hero-copy">
+        <div class="hero-eyebrow">${icon('sunrise')} ${escape(active ? '나의 밤티 배송' : '야간·교대근무자를 위한 완조리 도시락')}</div>
+        ${active && next ? `<h1><span>${escape(dateLabel(deliveryTime(next)))}</span><span>${escape(clockLabel(deliveryTime(next)))} 수령</span></h1>
+          <p>${escape(mealById(next.mealId)?.name ?? '추천 식단')} · ${escape(profileArea()?.name ?? '등록된 생활권')}</p>${link('다음 배송 확인', 'deliveries', 'light')}` :
+          `<h1><span>당신의 퇴근 시간에</span><span>맞춘 한 끼.</span></h1><p>교대근무표를 등록하면, 집에 돌아오는 시간에 맞춰 데우기만 하면 되는 도시락을 제안해요.</p>${link(active ? '내 배송 확인' : '근무표 등록하기', active ? 'deliveries' : 'shifts', 'light')}`}
+      </div>
+      <figure class="hero-photo"><img src="/assets/hero.jpg" alt="밥과 닭고기, 채소를 담은 밤티 완조리 도시락 연출 사진" fetchpriority="high"><figcaption>연출 이미지</figcaption></figure>
+    </section>
+    <section class="home-guide" aria-label="이용 순서">
+      <div class="guide-step">${icon('calendar')}<div><strong>근무표 등록</strong><small>교대 주기와 퇴근시간 설정</small></div></div>
+      <div class="guide-step">${icon('bowl')}<div><strong>식단 고르기</strong><small>선호와 기피 재료에 맞춘 완조리 한 끼</small></div></div>
+      <div class="guide-step">${icon('truck')}<div><strong>귀가에 맞춰 수령</strong><small>부산 강서·사하 시범 배송권역</small></div></div>
+    </section>
+    <section class="home-section"><header class="section-heading"><div><h2>퇴근 후, 데우기만 하면 돼요</h2><p>1인분 완조리 도시락</p></div><a class="text-link" href="#meals">식단 전체 ${icon('chevron')}</a></header>
+      ${featured.length ? `<div class="meal-grid">${featured.map((m) => mealCard(m)).join('')}</div>` : empty('식단을 불러올 수 없어요', '잠시 후 다시 연결해 주세요.', statusControl('다시 연결', 'retry'))}
+    </section>
+  </div>`;
+}
+
+function cycleRow(entry, index, length) {
+  const row = entry ?? {};
+  const rowName = `${index + 1}일차`;
+  const kind = row.kind ?? 'off';
+  return `<li class="cycle-row ${kind === 'off' ? 'is-off' : ''}" data-cycle-row>
+    <span class="cycle-label">${rowName}</span>
+    ${select('cycleKind', Object.entries(shiftNames), kind, `aria-label="${rowName} 근무 종류" data-control="cycle-kind"`)}
+    ${textField('cycleStart', row.start ?? '', `type="time" aria-label="${rowName} 출근시간" ${kind === 'off' ? 'disabled' : 'required'}`)}
+    ${textField('cycleEnd', row.end ?? '', `type="time" aria-label="${rowName} 퇴근시간" ${kind === 'off' ? 'disabled' : 'required'}`)}
+    ${statusControl(icon('close'), 'cycle-remove', `data-index="${index}" aria-label="${rowName} 삭제" ${length <= 1 ? 'disabled' : ''}`, 'plain')}
+  </li>`;
+}
+function phaseDaysControl() {
+  return `<div class="segmented" aria-label="조회 기간">
+    ${[14,30].map((days) => `<button type="button" data-action="days" data-id="${days}" aria-pressed="${days === appState.days}">${days}일</button>`).join('')}
+  </div>`;
+}
+function calendarCells(rows, deliveryOnly = false) {
+  const valid = list(rows).filter((row) => dateObj(row.workDate));
+  const weekDays = ['일','월','화','수','목','금','토'];
+  const days = new Map(valid.map((row) => [row.workDate, {...row, arrivals:[]}]));
+  if (!days.size) return empty('표시할 일정이 없어요', '근무 시작일과 주기를 저장해 주세요.');
+  const deliveries = deliveryOnly ? orders() : valid.flatMap((row) => list(row.deliveries));
+  const boundary = tomorrow(valid.at(-1).workDate);
+  for (const order of deliveries) {
+    const receiveDay = dayKey(deliveryTime(order));
+    if (deliveryOnly && receiveDay === boundary && !days.has(boundary)) days.set(boundary,{workDate:boundary,kind:'off',arrivals:[]});
+    const day = days.get(receiveDay);
+    if (day) day.arrivals.push(order);
+  }
+  const pad = dateObj(valid[0].workDate).getUTCDay();
+  const cells = [...days.values()].map((row) => {
+    const status = row.arrivals.some((order) => completeStatuses.includes(order.status)) ? 'complete' :
+      row.arrivals.some((order) => deliveryTime(order) && !cancelStatuses.includes(order.status)) ? 'delivery' :
+      row.arrivals.some((order) => cancelStatuses.includes(order.status)) ? 'cancel' : '';
+    const label = deliveryOnly ? ({complete:'완료', delivery:'배송', cancel:'취소'}[status] ?? shiftNames[row.kind] ?? '휴무') : shiftNames[row.kind] ?? '휴무';
+    const yearMonthDay = row.workDate.slice(8,10);
+    const style = deliveryOnly && status ? status : row.kind;
+    const pressed = row.workDate === appState.selectedDate;
+    const content = `<b>${escape(Number(yearMonthDay))}</b><small>${escape(label)}</small>`;
+    return `<button type="button" class="cal-cell cal-cell--${escape(style)}" data-action="${deliveryOnly ? 'delivery-day' : 'shift-day'}" data-id="${escape(row.workDate)}" aria-label="${escape(dateLabel(row.workDate))} ${escape(label)} 상세" aria-pressed="${pressed}">${content}</button>`;
+  });
+  return `<div class="calendar" aria-label="${deliveryOnly ? '배송' : '근무'} 캘린더">
+    ${weekDays.map((day) => `<span class="weekday">${day}</span>`).join('')}
+    ${Array.from({length:pad}, () => '<span class="cal-cell" aria-hidden="true"></span>').join('')}${cells.join('')}</div>`;
+}
+function shiftCalendar() {
+  const rows = list(account().schedule);
+  return `<section class="panel flow" aria-label="근무 일정 미리보기">
+    <div class="shift-tools"><h2>예정 근무</h2>${phaseDaysControl()}</div>
+    <div class="cal-labels"><span style="--swatch:#ece4f2">야간</span><span style="--swatch:#e9eee0">주간·오후</span><span style="--swatch:#fffcf6">휴무</span></div>
+    ${calendarCells(rows)}
+    <p class="hint">날짜를 선택하면 해당 날의 시작·종료 시간을 확인하거나 근무를 변경할 수 있어요. 야간 근무의 배송일은 실제 퇴근일로 계산합니다.</p>
+  </section>`;
+}
+function shiftsView() {
+  const saved = account().pattern ?? {};
+  const draft = appState.patternDraft ?? saved;
+  const templates = list(appState.catalog?.templates);
+  const cycle = list(draft.cycle).length ? list(draft.cycle) : [{kind:'night',start:'19:00',end:'07:00'}];
+  return `<div class="shell page">${pageHead('교대근무표', '근무 주기와 실제 퇴근시간을 저장하면 14일 또는 30일 일정이 계산돼요.')}
+    <div class="content-grid">
+      <div class="flow">
+        <section class="panel panel--accent">
+          <h2>말하거나 글로 입력하기</h2>
+          <form id="parse-form" class="form-grid">
+            ${field('근무표 또는 식사 선호', `<textarea name="text" id="natural-input" rows="2" maxlength="350" placeholder="야간근무 4일 하고 이틀 쉬어. 저녁 7시에 출근해.">${escape(appState.transcript)}</textarea>`)}
+            ${appState.catalog?.aiAvailable ? '<label class="checkbox-row"><input type="checkbox" name="modelConsent"><span>입력한 문장을 OpenAI에 보내 언어 분석을 추가로 요청합니다.</span></label><p class="hint">기본 분석은 밤티에서 처리합니다. 개인 식별정보 또는 의료정보를 적지 마세요.</p>' : ''}
+            <p id="voice-status" class="${appState.voiceError ? 'inline-error' : 'hint'}" role="status">${escape(appState.voiceMessage)}</p>
+            ${errorField()}
+            <div class="shift-tools">${statusControl(`${icon('mic')} 음성 입력`, 'voice', 'aria-describedby="voice-status"')} <button type="submit" class="button button--primary button--small">설정 미리보기</button></div>
+          </form>
+        </section>
+        <section class="panel">
+          <h2>근무 주기</h2>
+          <form id="pattern-form" class="form-grid">
+            <div class="form-grid form-grid--two">
+              ${field('근무 유형', select('templateId', templates.length ? templates.map((t) => [t.id,t.name]) : [['custom','직접 설정']], draft.templateId, 'data-control="template"'))}
+              ${field('주기를 시작하는 날', textField('startDate', draft.startDate || kstISO.format(new Date()), 'type="date" required'))}
+            </div>
+            <p class="hint">템플릿의 근무 시간은 예시입니다. 실제 사업장 시간에 맞게 각 날을 수정하세요.</p>
+            <ol class="cycle-list">${cycle.map((row,index) => cycleRow(row,index,cycle.length)).join('')}</ol>
+            <div>${statusControl(`${icon('plus')} 주기에 하루 추가`, 'cycle-add', cycle.length >= 30 ? 'disabled' : '', 'plain')}</div>
+            ${errorField()}
+            <div class="form-actions"><button class="button button--primary" type="submit">근무표 저장</button></div>
+          </form>
+        </section>
+      </div>
+      <div class="flow">${shiftCalendar()}
+        <section class="panel panel--quiet"><h2>수령 시간에 반영하는 정보</h2><p class="hint">통근 시간과 수면 예정 시간은 수령 설정에서 바꿀 수 있어요.</p><a class="text-link" href="#subscription">수령 설정 ${icon('chevron')}</a></section>
+      </div>
+    </div></div>`;
+}
+
+function preferenceFields(preferences = profile().preferences ?? {}) {
+  const joined = key => list(preferences[key]).map(htmlLabel).join(', ');
+  return `<div class="form-grid form-grid--three">
+    ${field('좋아하는 재료', textField('likes', joined('likes'), 'placeholder="예: 닭고기, 두부" maxlength="160"'))}
+    ${field('빼고 싶은 재료', textField('avoids', joined('avoids'), 'placeholder="예: 생선" maxlength="160"'))}
+    ${field('알레르기 유발 재료', textField('allergens', joined('allergens'), 'placeholder="예: 달걀, 대두" maxlength="160"'))}
+    ${field('단백질 선호', select('protein', [['any','상관없음'],['high','단백질 중심']], preferences.protein ?? 'any'))}
+    ${field('식사량', select('portion', [['any','상관없음'],['light','가볍게'],['regular','보통']], preferences.portion ?? 'any'))}
+    ${field('나트륨 선호', select('sodium', [['any','상관없음'],['low','낮은 편']], preferences.sodium ?? 'any'))}
+    ${field('한 끼 예산', textField('budget', preferences.budget ?? '', 'type="number" min="1000" max="50000" step="1" inputmode="numeric" placeholder="선택"'), '원 단위')}
+    ${field('식사 목적', select('goal', [['any','상관없음'],['balanced','균형'],['light','부담 적은 식사']], preferences.goal ?? 'any'))}
+  </div>`;
+}
+function mealsView() {
+  const current = appState.phase;
+  const rec = list(account().recommendations).map((row) => ({ ...row, meal:mealById(row.mealId) })).filter((item) => item.meal && phaseMatch(item.meal,current));
+  const candidates = meals().filter((meal) => phaseMatch(meal,current));
+  const weekly = list(account().schedule).slice(0, 7).flatMap((day) => list(day.deliveries))
+    .filter((meal) => meal.mealId && phaseGroup(meal.phase) === current && !cancelStatuses.includes(meal.status));
+  return `<div class="shell page">${pageHead('나에게 맞는 식단', '식사량과 선호 재료를 저장하면 배송 권역과 재고를 확인해 한 끼를 골라요.')}
+    <section class="panel flow">
+      <h2>식사 선호</h2>
+      <form id="preferences-form" class="form-grid">${preferenceFields()}${errorField()}<div class="form-actions"><button class="button button--primary" type="submit">선호 저장하고 다시 추천받기</button></div></form>
+      ${notice('재료 목록은 참고용입니다. 시연 상품의 알레르기 성분과 교차접촉 안전성은 확인되지 않았습니다.')}
+    </section>
+    <section class="meal-catalog">
+      <header class="section-heading"><div><h2>추천 식단</h2><p>${escape(profileArea()?.name ?? '내 생활권')} · 저장한 선호 기준</p></div><div class="segmented" aria-label="식사 시간">
+        <button type="button" data-action="phase" data-id="after" aria-pressed="${current === 'after'}">퇴근 후</button>
+        <button type="button" data-action="phase" data-id="before" aria-pressed="${current === 'before'}">출근 전</button>
+      </div></header>
+      ${rec.length ? `<div class="meal-grid">${rec.map((row) => mealCard(row.meal,row)).join('')}</div>` : `<div class="panel">${empty('현재 조건에 맞는 추천 메뉴가 없어요', '수령 권역, 재고 또는 재료 조건을 확인해 주세요.', link('수령 설정 확인','subscription','outline'))}</div>`}
+    </section>
+    ${weekly.length ? `<section class="meal-catalog panel"><div class="shift-tools"><h2>앞으로 일주일 식단</h2><a class="text-link" href="#deliveries">배송·메뉴 변경 ${icon('chevron')}</a></div><dl class="meta-list">
+      ${weekly.map((row) => `<div><dt>${escape(dateAndClock(deliveryTime(row)))}</dt><dd>${escape(mealById(row.mealId)?.name ?? '확인 필요')}</dd></div>`).join('')}
+    </dl></section>` : ''}
+    ${candidates.length ? `<section class="meal-catalog"><header class="section-heading"><div><h2>${phaseLabel(current)} 메뉴 전체</h2><p>상품별 재료·보관·영양 정보 확인</p></div></header><div class="meal-grid">${candidates.map((meal) => mealCard(meal)).join('')}</div></section>` : ''}
+  </div>`;
+}
+
+const modeFields = (area, mode, selected) => {
+  const options = list(area?.pickups);
+  if (mode !== 'pickup') return '';
+  if (!options.length) return notice('이 권역에서 확인된 픽업 후보지가 없어요. 자택 배송 가능 권역을 확인해 주세요.', 'alert');
+  return `${field('픽업 후보지', select('pickupId', [['','후보지 선택'],...options.map((pick) => [pick.id,pick.name])], selected, 'required data-control="pickup"'))}
+    ${mapView(options, selected)}
+    <p class="hint">후보지의 위치를 표시한 도식입니다. 실제 설치 위치나 냉장 보관·운영 상태는 확인되지 않았습니다.</p>`;
+};
+function mapView(pickups, selected) {
+  const mapped = pickups.map((item, index) => ({...item, index, coordinate:item.coordinate ?? [item.lat,item.lon]}))
+    .filter(({coordinate:[lat,lon]}) => Number.isFinite(lat) && Number.isFinite(lon));
+  if (!mapped.length) return '';
+  const lat = mapped.map((m) => m.coordinate[0]), lon = mapped.map((m) => m.coordinate[1]);
+  const top = Math.max(...lat), bottom = Math.min(...lat), left = Math.min(...lon), right = Math.max(...lon);
+  const pins = mapped.map((p) => {
+    const y = top === bottom ? 50 : 22 + 56 * (top - p.coordinate[0]) / (top - bottom);
+    const x = left === right ? 50 : 13 + 74 * (p.coordinate[1] - left) / (right - left);
+    return `<button type="button" class="map-pin" style="--x:${x}%;--y:${y}%" aria-label="${escape(p.name)} 픽업 후보 선택" aria-pressed="${p.id === selected}" data-action="map-pin" data-id="${escape(p.id)}">${p.index + 1}</button>`;
+  });
+  return `<div class="map" aria-label="픽업 후보의 상대 위치">${pins.join('')}</div>`;
+}
+function windowLabel(value) {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value) && value.length === 2) return value.join(' ~ ');
+  if (value?.start && value?.end) return `${value.start} ~ ${value.end}`;
+  return '운영 시간 미확인';
+}
+function areaFeedback(area) {
+  if (!area) return notice('생활권을 선택해 주세요.');
+  if (!supportedArea(area)) return notice(`${area.name}은 현재 자택 배송 시범 권역 밖이에요.`, 'alert');
+  return notice(`${area.name} 자택 배송 시뮬레이션 가능 · 퇴근 수령 ${windowLabel(area.window)}${area.preWindow ? ` · 출근 수령 ${windowLabel(area.preWindow)}` : ''}`, 'success');
+}
+function profileFields() {
+  const p = profile();
+  const area = profileArea();
+  const mode = p.mode === 'pickup' ? 'pickup' : 'home';
+  return `<div class="form-grid form-grid--two">
+    ${field('거주 생활권', select('areaId', [['','선택해 주세요'],...areas().map((a) => [a.id,a.name])], p.areaId, 'required data-control="area"'))}
+    ${field('수령 방법', select('mode', [['home','자택 앞 수령'],['pickup','픽업 후보 이용']],mode, 'data-control="receive-mode"'))}
+  </div>
+  <div data-area-feedback>${areaFeedback(area)}</div>
+  <div class="form-grid" data-pickup-fields>${modeFields(area, mode, p.pickupId)}</div>
+  <div class="form-grid form-grid--three">
+    ${field('퇴근 후 통근', textField('commuteMinutes',p.commuteMinutes ?? 30,'type="number" min="0" max="180" required inputmode="numeric"'),'분 단위')}
+    ${field('희망 수령시간 이후', textField('receiveAfter',p.receiveAfter,'type="time"'),'선택 · 한국 시간')}
+    ${field('예정 수면시간', textField('sleepAt',p.sleepAt,'type="time"'),'선택 · 한국 시간')}
+  </div>
+  <p class="hint">시연에 필요한 생활권과 시간만 저장합니다. 상세 주소와 의료정보는 입력하지 마세요.</p>`;
+}
+function selectedPlan() { return appState.planId || subscription()?.planId || plans()[0]?.id || ''; }
+function quotePreview() {
+  const plan = selectedPlan();
+  if (appState.quote?.planId !== plan) return '<p class="hint" role="status">선택한 상품의 수령 횟수를 계산하고 있어요.</p>';
+  if (appState.quote.error) return notice(appState.quote.error);
+  const schedule = list(appState.quote.schedule);
+  const choices = schedule.flatMap((row) => list(row.deliveries));
+  const postCount = choices.filter((row) => phaseGroup(row.phase) === 'after' && deliveryTime(row) && row.status !== 'unavailable').length;
+  const preCount = choices.filter((row) => phaseGroup(row.phase) === 'before' && deliveryTime(row) && row.status !== 'unavailable').length;
+  const next = choices.filter(row => deliveryTime(row) && row.status !== 'unavailable')
+    .sort((left, right) => Date.parse(deliveryTime(left)) - Date.parse(deliveryTime(right)))[0];
+  const formatted = next ? dateAndClock(deliveryTime(next)) : '확인 필요';
+  return `<dl class="meta-list">
+    <div><dt>예정 근무</dt><dd>${escape(schedule.filter((r) => r.kind !== 'off').length)}일 / ${escape(appState.days)}일</dd></div>
+    <div><dt>퇴근 후 수령 가능</dt><dd>${escape(postCount)}회</dd></div>
+    ${plan === 'both' ? `<div><dt>출근 전 수령 가능</dt><dd>${escape(preCount)}회</dd></div>` : ''}
+    <div><dt>첫 수령 후보</dt><dd>${escape(formatted)}</dd></div>
+  </dl>`;
+}
+function subscriptionView() {
+  const rows = plans();
+  const selected = selectedPlan();
+  const current = subscription();
+  return `<div class="shell page">${pageHead('구독과 수령', '내 생활권과 퇴근 시간을 기준으로 수령 가능 일정을 확인해요.')}
+    <div class="content-grid">
+      <div class="flow"><section class="panel">
+        <h2>수령 정보</h2>
+        <form class="form-grid" id="receiving-form">${profileFields()}${errorField()}<div class="form-actions"><button class="button button--primary" type="submit">수령 설정 저장</button></div></form>
+      </section>
+      <section class="panel panel--quiet">
+        <h2>배송권역과 공급망</h2>
+        <p class="hint">공공데이터에서 확인한 산업단지와 생활권을 시범 배송권역에 사용합니다. 공급사 및 픽업 장소는 후보로만 표시합니다.</p>
+        <div class="button-row"><a class="text-link" href="#analytics">권역·배송 시뮬레이션 ${icon('chevron')}</a></div>
+      </section></div>
+      <div class="flow">
+        <section class="panel"><h2>수령 일정 미리보기</h2><div id="quote-preview">${quotePreview()}</div><a class="text-link" href="#shifts">근무표 확인 ${icon('chevron')}</a></section>
+        <section class="panel panel--accent"><h2>구독 상품</h2>
+          ${current && current.status !== 'cancelled' ? notice(`현재 ${subNames[current.status] ?? '이용 중'} · ${plans().find((p) => p.id === current.planId)?.name ?? '밤티 구독'}`, 'success') : ''}
+          ${rows.length ? `<form id="subscription-form" class="form-grid">
+            <fieldset class="fieldset"><legend class="sr-only">구독 상품</legend><div class="plan-list">
+              ${rows.map((plan) => `<label class="plan"><input type="radio" name="planId" value="${escape(plan.id)}" ${plan.id === selected ? 'checked' : ''} required><span><strong>${escape(plan.name)}</strong><small class="hint">${list(plan.phases).map(phaseLabel).map(escape).join(' · ')}</small></span><strong class="price">월 ${escape(priceLabel(plan.price))}</strong></label>`).join('')}
+            </div></fieldset>
+            <p class="hint">월 가격은 시연용 가설입니다. 근무 변경이나 건너뛰기에 따른 과금·환불은 발생하지 않습니다.</p>
+            <label class="checkbox-row"><input name="consent" type="checkbox" required ${appState.consent ? 'checked' : ''}><span>시연용 구독 조건과 모의 결제를 확인했습니다.</span></label>
+            ${errorField()}<div class="form-actions"><button class="button button--primary" type="submit" ${isSubscribed() ? 'disabled' : ''}>모의 결제로 구독하기</button></div>
+          </form>` : empty('구독 상품을 불러오지 못했어요', '다시 연결한 후 신청해 주세요.', statusControl('다시 연결', 'retry'))}
+          ${isSubscribed() ? '<a class="text-link" href="#profile">구독 상태 관리</a>' : ''}
+        </section>
+      </div>
+    </div></div>`;
+}
+
+function canEditOrder(order) {
+  return ['planned','confirmed','scheduled'].includes(order.status) && (!order.cutoffAt || Date.parse(order.cutoffAt) > Date.now());
+}
+function orderRow(order) {
+  const ready = order.status === 'ready';
+  const editable = canEditOrder(order);
+  const undo = order.status === 'skipped' && (!order.cutoffAt || Date.parse(order.cutoffAt) > Date.now());
+  const id = escape(order.id);
+  const reason = typeof order.reason === 'string' ? order.reason : order.reason?.message;
+  return `<li class="del-row"><span class="del-mark">${escape(statusName(order.status))}</span>
+    <div><h3>${escape(mealById(order.mealId)?.name ?? (deliveryTime(order) ? '식단 확인 필요' : '수령 불가'))}</h3>
+      <p class="hint">${escape(phaseLabel(order.phase))} · ${escape(dateAndClock(deliveryTime(order)))} · ${escape(receiptLabel(order))}${order.cutoffAt ? ` · 변경 마감 ${escape(dateAndClock(order.cutoffAt))}` : ''}</p>
+      ${reason ? `<p class="hint">${escape(reason)}</p>` : ''}
+      ${editable || undo || ready ? `<div class="button-row">
+        ${editable ? statusControl('메뉴 변경','order-modal',`data-id="${id}" data-order-action="change"`) + statusControl('건너뛰기','order-modal',`data-id="${id}" data-order-action="skip"`,'plain') : ''}
+        ${undo ? statusControl('배송 복구','order-modal',`data-id="${id}" data-order-action="restore"`) : ''}
+        ${ready ? statusControl(receiptOf(order).mode === 'pickup' ? '픽업 확인' : '수령 확인', 'order-modal', `data-id="${id}" data-order-action="complete"`) : ''}
+      </div>` : ''}
+    </div></li>`;
+}
+function deliveryView() {
+  const upcoming = nextOrder();
+  const records = orders();
+  const date = appState.selectedDate;
+  const visible = date ? records.filter((row) => dayKey(deliveryTime(row)) === date || (!deliveryTime(row) && row.workDate === date)) : records;
+  return `<div class="shell page">${pageHead('내 배송', '수령 시각, 메뉴와 주문 상태를 확인하세요. 시연용 일정입니다.')}
+    <div class="content-grid">
+      <div class="flow">
+        ${upcoming ? `<section class="panel delivery-spotlight">${icon('truck')}<div><h2>다음 수령 · ${escape(dateAndClock(deliveryTime(upcoming)))}</h2><p>${escape(mealById(upcoming.mealId)?.name ?? '식단 확인 필요')} · ${escape(receiptLabel(upcoming))}</p></div></section>` : `<section class="panel">${empty('예정된 배송이 없어요', '근무표를 저장하고 모의 구독을 시작하면 수령 일정이 표시돼요.', link(isSubscribed() ? '수령 설정 확인' : '구독 확인','subscription','outline'))}</section>`}
+        <section class="panel flow">
+          <div class="shift-tools"><h2>배송 캘린더</h2>${phaseDaysControl()}</div>
+          <div class="cal-labels"><span style="--swatch:#f6e0cd">배송</span><span style="--swatch:#e9eee0">완료</span><span style="--swatch:#eee9e6">취소</span><span style="--swatch:#ece4f2">야간</span></div>
+          ${calendarCells(account().schedule,true)}
+        </section>
+      </div>
+      <section class="panel">
+        <div class="shift-tools"><h2>${date ? escape(dateLabel(date)) : '주문 내역'}</h2>${date ? statusControl('전체 보기','show-all','','plain') : ''}</div>
+        ${visible.length ? `<ul class="delivery-list">${visible.map(orderRow).join('')}</ul>` : empty('이 기간에 주문이 없어요','캘린더의 다른 날을 선택하거나 수령 설정을 확인해 주세요.')}
+      </section>
+    </div>
+  </div>`;
+}
+function profileView() {
+  const p = profile();
+  const s = subscription();
+  const plan = plans().find((entry) => entry.id === s?.planId);
+  const preferred = list(p.preferences?.likes).map(htmlLabel).join(', ');
+  return `<div class="shell page">${pageHead('마이페이지','내 생활권, 근무표, 식사 선호와 구독을 관리해요.')}
+  <div class="content-grid"><div class="flow">
+    <section class="panel"><h2>내 생활권</h2><dl class="meta-list"><div><dt>생활권</dt><dd>${escape(profileArea()?.name ?? '미등록')}</dd></div><div><dt>수령 방식</dt><dd>${p.mode === 'pickup' ? '픽업 후보' : '자택 앞 수령'}</dd></div><div><dt>통근 시간</dt><dd>${escape(p.commuteMinutes ?? 0)}분</dd></div><div><dt>수면 예정</dt><dd>${escape(p.sleepAt || '미등록')}</dd></div></dl><a class="text-link" href="#subscription">생활권 수정 ${icon('chevron')}</a></section>
+    <section class="panel"><h2>내 설정</h2><dl class="meta-list"><div><dt>근무 주기</dt><dd>${escape(list(account().pattern?.cycle).length)}일</dd></div><div><dt>좋아하는 재료</dt><dd>${escape(preferred || '미등록')}</dd></div></dl><div class="button-row"><a class="text-link" href="#shifts">근무표 수정 ${icon('chevron')}</a><a class="text-link" href="#meals">식사 선호 수정 ${icon('chevron')}</a></div></section>
+  </div>
+  <section class="panel panel--accent">
+    <h2>구독 관리</h2>
+    ${s ? `<dl class="meta-list"><div><dt>구독 상태</dt><dd>${escape(subNames[s.status] ?? '확인 필요')}</dd></div><div><dt>상품</dt><dd>${escape(plan?.name ?? '밤티 구독')}</dd></div><div><dt>시연 구독료</dt><dd>${escape(priceLabel(s.amount ?? plan?.price))}</dd></div></dl>
+    <div class="button-row">${s.status === 'active' ? statusControl('일시정지','sub-state','data-id="paused"') : ''}${s.status === 'paused' ? statusControl('구독 재개','sub-state','data-id="active"') : ''}${s.status !== 'cancelled' ? statusControl('구독 해지','sub-state','data-id="cancelled"','plain') : link('구독 상품 보기','subscription','outline')}</div>` : empty('구독한 상품이 없어요','수령 일정을 확인하고 모의 구독을 시작할 수 있어요.',link('구독 시작','subscription','outline'))}
+    <p class="hint">요금이 청구되지 않습니다. 마감이 지난 주문은 변경이 제한될 수 있어요.</p>
+  </section></div></div>`;
+}
+function dispatchInputs() {
+  const eligible = areas().filter((area) => supportedArea(area) && Array.isArray(area.coordinate));
+  if (!eligible.length) return '';
+  const today = kstISO.format(new Date());
+  const day = tomorrow(today);
+  const first = eligible[0].coordinate;
+  const second = eligible.at(-1).coordinate;
+  const stops = [[first[0] + .006, first[1] + .004, '07:20'], [first[0] + .009, first[1] + .006, '07:35'], [second[0], second[1], '07:45']];
+  const coords = (name, value, axis) => textField(name,Number(value.toFixed(6)),`type="number" min="${axis === 'lat' ? -90 : -180}" max="${axis === 'lat' ? 90 : 180}" step="any" required inputmode="decimal"`);
+  return `<form id="dispatch-form" class="form-grid">
+    <div class="form-grid form-grid--two">
+      ${field('모의 출발 위도',coords('originLat',first[0] + .02,'lat'))}${field('모의 출발 경도',coords('originLon',first[1] - .025,'lon'))}
+    </div>
+    ${field('모의 수령일',textField('date',day,'type="date" required'))}
+    ${stops.map(([lat,lon,time], index) => `<fieldset class="fieldset"><legend>모의 주문 ${index + 1}</legend><div class="form-grid form-grid--three">
+      ${field('위도',coords(`lat${index}`,lat,'lat'))}${field('경도',coords(`lon${index}`,lon,'lon'))}${field('수령 시각',textField(`time${index}`,time,'type="time" required'))}
+    </div></fieldset>`).join('')}
+    ${errorField()}<div class="form-actions"><button class="button button--primary" type="submit">이 조건으로 계산</button></div>
+  </form>`;
+}
+
+function analyticsView() {
+  const info = appState.analytics;
+  const region = info?.region;
+  const candidates = list(region?.suppliers ?? region?.candidates ?? region?.supplierCandidates);
+  const parks = list(region?.complexes ?? region?.industrialComplexes);
+  const route = info?.dispatch;
+  const independent = route?.individualKm ?? route?.baselineKm;
+  const combined = route?.consolidatedKm ?? route?.combinedKm ?? route?.optimizedKm;
+  const groups = list(route?.groups ?? route?.clusters);
+  const dist = (value) => Number.isFinite(value) ? `${value.toFixed(1)} km` : '미확인';
+  return `<div class="shell page">${pageHead('시범 권역 · 배송 분석','생활권 정보와 모의 주문을 사용하는 운영 검증 화면입니다.')}
+    <div class="content-grid">
+    <section class="panel flow"><h2>${escape(profileArea()?.name ?? '현재 생활권')}</h2>${areaFeedback(profileArea())}
+      ${candidates.length ? `<h3>공개 데이터의 공급 후보</h3><ul>${candidates.map((item) => `<li>${escape(htmlLabel(item))}</li>`).join('')}</ul><p class="hint">공급 계약과 생산량은 확인되지 않았습니다.</p>` : '<p class="hint">이 생활권의 공개 공급 후보가 표시되지 않습니다.</p>'}
+      ${parks.length ? `<h3>산업단지</h3><ul>${parks.map((item) => `<li>${escape(htmlLabel(item))}</li>`).join('')}</ul>` : ''}
+      <a class="text-link" href="#subscription">수령 설정 ${icon('chevron')}</a>
+    </section>
+    <section class="panel flow"><h2>공동 배송 시뮬레이션</h2><p class="hint">합성 주문과 직선거리 기반 추정입니다. 실배송 시간과 비용은 별도 검증이 필요합니다.</p>
+      ${appState.analyticsError ? notice(appState.analyticsError,'alert') : ''}
+      ${route ? `<dl class="meta-list"><div><dt>개별 배송</dt><dd>${escape(dist(independent))}</dd></div><div><dt>묶음 배송</dt><dd>${escape(dist(combined))}</dd></div><div><dt>예상 거리 차이</dt><dd>${Number.isFinite(route.reductionPercent) ? escape(route.reductionPercent) + '% 감소' : '미확인'}</dd></div><div><dt>동일 조건의 공동 배송 묶음</dt><dd>${escape(groups.length)}개</dd></div></dl>` : '<p class="hint">공동 배송 계산을 연결하고 있어요.</p>'}
+      ${list(route?.demands).length ? `<h3>권역별 모의 수요</h3><ul>${list(route.demands).map((item) => `<li>${escape(item.name)} · ${escape(item.count)}건</li>`).join('')}</ul>` : ''}
+      <details><summary>모의 주문 직접 입력하기</summary><p class="hint">시연에는 가상 좌표만 넣어 주세요. 입력은 배송이나 주문을 생성하지 않습니다.</p>${dispatchInputs()}</details>
+      <div>${statusControl('기본값 다시 계산','analytics-retry')}</div>
+    </section></div></div>`;
+}
+
+function mealDetail(meal) {
+  const components = list(meal.ingredients).map(htmlLabel).filter(Boolean);
+  const triggers = list(meal.allergens).map(htmlLabel).filter(Boolean);
+  const stock = typeof meal.stock === 'number' ? `${meal.stock}개 · 시연 재고` : meal.stock === false ? '품절' : '확인 필요';
+  const facts = meal.nutrition ?? {};
+  const rows = [['총중량','weight','g'],['열량','kcal','kcal'],['탄수화물','carbs','g'],['단백질','protein','g'],['지방','fat','g'],['당류','sugar','g'],['나트륨','sodium','mg']];
+  const source = sourceName(meal.source);
+  const url = userSafeLink(meal.nutritionReference?.url ?? meal.source?.url);
+  openModal(meal.name, `<div class="detail-stack">
+    ${mealFigure(meal,true)}
+    <p>${escape(meal.description ?? '')}</p>
+    <dl class="meta-list">
+      <div><dt>가격</dt><dd>${escape(priceLabel(meal.price))} · 시연가</dd></div>
+      <div><dt>종류</dt><dd>1인분 완조리 도시락</dd></div>
+      <div><dt>제조</dt><dd>${escape(meal.manufacturer ?? '시연용 · 미확정')}</dd></div>
+      <div><dt>유통</dt><dd>${escape(stock)}</dd></div>
+      <div><dt>주요 재료</dt><dd>${escape(components.join(', ') || '확인 필요')}</dd></div>
+      <div><dt>표시 대상 알레르기 유발 재료</dt><dd>${escape(triggers.join(', ') || '확인 필요')}</dd></div>
+      <div><dt>보관</dt><dd>${escape(meal.storage ?? '확인 필요')}</dd></div>
+      <div><dt>소비기한</dt><dd>${escape(meal.expiry ?? meal.shelfLife ?? '실물 확인 필요')}</dd></div>
+      <div><dt>가열</dt><dd>${escape(meal.heating ?? '실물 안내 확인 필요')}</dd></div>
+    </dl>
+    <h3>공개 영양 참고값</h3>
+    <dl class="nutrition-grid">${rows.map(([name,key,unit]) => `<div><dt>${escape(name)}</dt><dd>${Number.isFinite(facts[key]) ? `${escape(facts[key])} ${unit}` : '미확인'}</dd></div>`).join('')}</dl>
+    <p class="hint">${url ? `<a class="text-link" target="_blank" rel="noopener noreferrer" href="${escape(url)}">${escape(source)} ${icon('chevron')}</a>` : escape(source)}</p>
+    ${notice('시연 메뉴의 영양 수치는 유사 식품 참조값을 표시할 수 있습니다. 상용 상품의 영양 라벨과 교차접촉 여부는 확인되지 않았습니다.')}
+  </div>`,{type:'details'});
+}
+function previewParsed(value) {
+  const found = value.pattern ?? {};
+  const stored = currentPatternDraft();
+  const shiftCycle = list(found.cycle).length ? found.cycle : stored.cycle;
+  const includeShift = Object.keys(found).length > 0;
+  const parsedPrefs = value.profile?.preferences ?? {};
+  const includePrefs = Object.keys(parsedPrefs).length > 0;
+  if (!includeShift && !includePrefs) throw Error(value.note || '인식한 설정이 없어요. 시간을 숫자로 입력하거나 항목을 한 번에 하나씩 말해 보세요.');
+  openModal('입력한 설정 확인', `<form id="parse-modal" class="form-grid">
+    ${value.note ? notice(value.note) : ''}
+    ${includeShift ? `<fieldset class="fieldset"><legend>근무표</legend>
+      ${field('주기를 시작하는 날',textField('startDate',found.startDate ?? stored.startDate,'type="date" required'))}
+      ${list(found.cycle).length ? `<ol class="cycle-list" style="margin-top:9px">${shiftCycle.map((row,index) => cycleRow(row,index,1)).join('')}</ol>` : ''}
+      ${Object.entries(found.overrides ?? {}).map(([date, override]) => `<label class="checkbox-row"><input name="keepOverride" type="checkbox" value="${escape(date)}" checked><span>${escape(dateLabel(date))} · ${escape(shiftNames[override?.kind] ?? '근무표 복원')}${override?.start ? ` ${escape(override.start)}–${escape(override.end)}` : ''}</span></label>`).join('')}
+    </fieldset>` : ''}
+    ${includePrefs ? `<fieldset class="fieldset"><legend>식사 선호</legend>${preferenceFields({...profile().preferences,...parsedPrefs})}</fieldset>` : ''}
+    <p class="hint">근무 시작·종료와 식재료를 확인한 다음 저장하세요.</p>
+    ${errorField()}<div class="form-actions"><button class="button button--outline" type="button" data-action="dialog-close">취소</button><button class="button button--primary" type="submit">확인하고 저장</button></div>
+  </form>`,{type:'parse',result:value});
+}
+function showShiftDay(date) {
+  const row = list(account().schedule).find((day) => day.workDate === date);
+  if (!row) return;
+  const kind = row.kind;
+  const savedOverride = account().pattern?.overrides?.[date];
+  const initial = {start:savedOverride?.start ?? (row.startAt ? clockLabel(row.startAt) : '19:00'),end:savedOverride?.end ?? (row.endAt ? clockLabel(row.endAt) : '07:00')};
+  openModal(dateLabel(date), `<form id="shift-exception-form" class="form-grid">
+    ${notice(kind === 'off' ? '저장된 일정 · 휴무' : `저장된 일정 · ${shiftNames[kind] ?? ''} ${clockLabel(row.startAt)} 시작 · ${dateAndClock(row.endAt)} 종료`)}
+    ${field('이 날짜의 근무',select('kind',[...Object.entries(shiftNames),['default','기본 주기로 되돌리기']],kind,'data-control="exception-kind"'))}
+    <div class="form-grid form-grid--two" data-exception-times ${kind === 'off' ? 'hidden' : ''}>
+      ${field('출근시간',textField('start',initial.start,'type="time"'))}
+      ${field('퇴근시간',textField('end',initial.end,'type="time"'))}
+    </div>
+    <p class="hint">변경 가능한 주문은 업데이트됩니다. 변경 마감이 지난 주문은 상세 내역을 확인해 주세요.</p>
+    ${errorField()}<div class="form-actions"><button type="submit" class="button button--primary">이 날짜만 변경</button></div>
+  </form>`,{type:'exception',date});
+}
+async function showOrderModal(id, action, trigger) {
+  const order = orders().find((entry) => entry.id === id);
+  if (!order) return;
+  const labels = {change:'메뉴 변경',skip:'배송 건너뛰기',restore:'예정 배송 복구',complete:receiptOf(order).mode === 'pickup' ? '모의 픽업 완료' : '모의 수령 완료'};
+  if (!labels[action]) return;
+  let menu = [];
+  if (action === 'change') {
+    trigger.disabled = true;
+    try {
+      const {recommendations} = await api(`/account?days=${appState.days}&phase=${phaseGroup(order.phase) === 'before' ? 'pre' : 'post'}`);
+      const allowed = new Set(list(recommendations).map((entry) => entry.mealId));
+      menu = meals().filter((meal) => allowed.has(meal.id) && meal.id !== order.mealId);
+    } catch (error) { notify(error.message); return; }
+    finally { trigger.disabled = false; }
+    if (!trigger.isConnected || modal.open) return;
+  }
+  const names = menu.map((meal) => [meal.id,`${meal.name}${Number.isFinite(meal.price) ? ` · ${priceLabel(meal.price)}` : ''}`]);
+  openModal(labels[action], `<form id="order-form" class="form-grid">
+    <p>${escape(dateAndClock(deliveryTime(order)))} · ${escape(mealById(order.mealId)?.name ?? '배송')}</p>
+    ${action === 'change' ? (names.length ? field('새 메뉴',select('mealId', [['','메뉴 선택'],...names], '', 'required')) : notice('현재 재고와 식사 선호에 맞는 다른 메뉴가 없어요.','alert')) : ''}
+    ${notice(action === 'complete' ? '시뮬레이션 상태만 업데이트합니다.' : '이번 수령 일정에만 반영합니다. 시연 중 결제 및 환불은 발생하지 않아요.')}
+    ${errorField()}<div class="form-actions"><button type="submit" class="button button--primary" ${action === 'change' && !names.length ? 'disabled' : ''}>${escape(labels[action])}</button></div>
+  </form>`,{type:'order',id,action});
+}
+function showSubscriptionState(next) {
+  const intent = {paused:'구독 일시정지',active:'구독 재개',cancelled:'구독 해지'};
+  if (!intent[next]) return;
+  const descriptions = {
+    paused:'변경 가능한 예정 배송에 일시정지가 반영됩니다.',
+    active:'현재 근무표와 수령 설정을 바탕으로 새 배송 일정을 계산합니다.',
+    cancelled:'구독을 종료합니다. 마감이 지난 주문은 배송 화면에서 상태를 확인해 주세요.',
+  };
+  openModal(intent[next], `<form id="sub-status-form" class="form-grid">${notice(descriptions[next])}${errorField()}
+    <div class="form-actions"><button class="button button--outline" type="button" data-action="dialog-close">닫기</button><button class="button button--primary" type="submit">${intent[next]}</button></div>
+  </form>`,{type:'subscription-state',next});
+}
+function openModal(title, content, context) {
+  const trigger = document.activeElement;
+  if (modal.open) modal.close();
+  appState.activeModal = {...context, trigger};
+  modal.innerHTML = `<header class="dialog-head"><h2 id="modal-title">${escape(title)}</h2>
+    <button type="button" class="button button--plain button--small dialog-close" data-action="dialog-close" aria-label="닫기">${icon('close')}</button></header>${content}`;
+  modal.showModal();
+}
+modal.addEventListener('close', () => {
+  if (modal.open) return;
+  const trigger = appState.activeModal?.trigger;
+  appState.activeModal = null;
+  if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({preventScroll:true});
+});
+
+function routeFromHash() {
+  const value = location.hash.slice(1);
+  return value === 'analytics' || routes.some(([id]) => id === value) ? value : 'home';
+}
+function render({focus = false} = {}) {
+  renderChrome();
+  const views = {
+    home:homeView, shifts:shiftsView, meals:mealsView, subscription:subscriptionView,
+    deliveries:deliveryView, profile:profileView, analytics:analyticsView,
+  };
+  if (appState.error && appState.catalog && ['home','meals'].includes(appState.route)) {
+    main.innerHTML = `<section class="shell">${notice(appState.error)}${statusControl('다시 시도','retry')}</section>${views[appState.route]()}`;
+  } else if (appState.error) {
+    main.innerHTML = `<section class="shell loading">${pageHead('밤티를 연결하지 못했어요',appState.error)}
+      ${statusControl('다시 시도','retry','','primary')}</section>`;
+  } else if (appState.loading) {
+    main.innerHTML = '<section class="shell loading" aria-busy="true"><span class="brand-mark" aria-hidden="true">밤티<span>.</span></span><h1>퇴근 시간에 맞춘 한 끼</h1><p role="status">밤티를 연결하고 있어요.</p></section>';
+  } else {
+    main.innerHTML = (views[appState.route] ?? homeView)();
+  }
+  const routeTitle = routes.find(([id]) => id === appState.route)?.[1];
+  document.title = appState.route === 'home' ? '밤티 BAMT — 당신의 퇴근 시간에 맞춘 한 끼' : `${routeTitle ?? '배송 분석'} | 밤티`;
+  if (focus) main.focus({preventScroll:true});
+}
+function notify(message) {
+  const item = el('status');
+  window.clearTimeout(appState.noticeTimeout);
+  item.textContent = message;
+  appState.noticeTimeout = window.setTimeout(() => { item.textContent = ''; },4800);
+}
+function sayVoice(message,error = false) {
+  appState.voiceMessage = message;
+  appState.voiceError = error;
+  const item = el('voice-status');
+  if (item) {
+    item.className = error ? 'inline-error' : 'hint';
+    item.textContent = message;
+  }
+}
+function startVoice() {
+  if (appState.recording) {
+    try { appState.recording.stop(); } catch { /* Browser may already be stopping. */ }
+    return;
+  }
+  const API = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+  if (!API) { sayVoice('이 브라우저는 음성 인식을 지원하지 않아요. 위 입력칸에 글로 적어 주세요.',true); return; }
+  if (!window.isSecureContext) { sayVoice('음성 인식에는 HTTPS 연결이 필요해요. 글로 입력할 수 있어요.',true); return; }
+  const recorder = new API();
+  recorder.lang = 'ko-KR';
+  recorder.interimResults = true;
+  recorder.continuous = false;
+  let heard = '';
+  let problem = false;
+  appState.recording = recorder;
+  const button = main.querySelector('[data-action="voice"]');
+  if (button) { button.innerHTML = `${icon('mic')} 음성 중지`; button.setAttribute('aria-pressed','true'); }
+  sayVoice('마이크 연결을 기다리는 중이에요.');
+  recorder.onstart = () => sayVoice('듣고 있어요. 근무시간이나 식사 선호를 말해 주세요.');
+  recorder.onresult = (event) => {
+    heard = Array.from(event.results, (result) => result[0]?.transcript ?? '').join(' ').trim().slice(0,350);
+    if (heard) sayVoice(heard);
+  };
+  recorder.onerror = ({error}) => {
+    problem = true;
+    sayVoice(error === 'not-allowed' || error === 'service-not-allowed' ? '마이크 권한을 열거나 글로 입력해 주세요.' :
+      error === 'no-speech' ? '말소리가 들리지 않았어요. 다시 시도하거나 글로 입력해 주세요.' : '음성 인식을 마치지 못했어요. 글로 입력할 수 있어요.',true);
+  };
+  recorder.onend = () => {
+    if (appState.recording !== recorder) return;
+    appState.recording = null;
+    const active = main.querySelector('[data-action="voice"]');
+    if (active) { active.innerHTML = `${icon('mic')} 음성 입력`; active.setAttribute('aria-pressed','false'); }
+    if (problem || appState.route !== 'shifts') return;
+    if (!heard) { sayVoice('말소리가 들리지 않았어요. 글로 입력할 수 있어요.',true); return; }
+    appState.transcript = heard;
+    const input = el('natural-input');
+    if (input) { input.value = heard; input.focus({preventScroll:true}); }
+    sayVoice('음성으로 입력한 글을 확인하거나 수정한 뒤, 설정 미리보기를 눌러 주세요.');
+  };
+  try { recorder.start(); }
+  catch {
+    appState.recording = null;
+    if (button) { button.innerHTML = `${icon('mic')} 음성 입력`; button.setAttribute('aria-pressed','false'); }
+    sayVoice('마이크를 시작하지 못했어요. 위 입력칸에 글로 적어 주세요.',true);
+  }
+}
+function showVoicePermission() {
+  if (appState.recording || !window.isSecureContext || !(window.SpeechRecognition ?? window.webkitSpeechRecognition)) { startVoice(); return; }
+  openModal('음성 입력', `<form id="voice-form" class="form-grid">
+    ${notice('브라우저의 음성 인식 기능으로 문장을 받아 적어요. 이름, 연락처와 상세 주소는 말하지 마세요.')}
+    <div class="form-actions"><button class="button button--outline" type="button" data-action="dialog-close">글로 입력</button><button class="button button--primary" type="submit">마이크 켜기</button></div>
+  </form>`,{type:'voice'});
+}
+async function api(path, {method='GET', body, authenticated = true} = {}) {
+  const headers = new Headers({Accept:'application/json'});
+  if (body !== undefined) headers.set('Content-Type','application/json');
+  if (authenticated && appState.token) headers.set('Authorization',`Bearer ${appState.token}`);
+  let response;
+  try { response = await fetch(`/api${path}`,{method,headers,body:body === undefined ? undefined : JSON.stringify(body)}); }
+  catch { throw Error('서버에 연결할 수 없어요. 네트워크를 확인하고 다시 시도해 주세요.'); }
+  const value = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = value.error?.message ?? (typeof value.error === 'string' ? value.error : value.message);
+    const error = Error(message || (response.status === 503 ? '저장소에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : '요청을 저장하지 못했어요. 입력을 확인해 주세요.'));
+    error.status = response.status;
+    throw error;
+  }
+  return value;
+}
+function cachedSession() {
+  try { return localStorage.getItem('bamt.session') || ''; } catch { return ''; }
+}
+async function freshSession() {
+  const session = await api('/sessions',{method:'POST',body:{},authenticated:false});
+  if (typeof session.token !== 'string') throw Error('새 시연 세션을 만들 수 없어요.');
+  appState.token = session.token;
+  try { localStorage.setItem('bamt.session',session.token); } catch { /* Browser-only session stays usable. */ }
+}
+async function refreshAccount() {
+  const days = appState.days;
+  const phase = appState.phase === 'before' ? 'pre' : 'post';
+  const result = await api(`/account?days=${days}&phase=${phase}`);
+  if (days === appState.days && phase === (appState.phase === 'before' ? 'pre' : 'post')) appState.account = result.account ?? result;
+}
+async function loadQuote() {
+  const planId = selectedPlan(), days = appState.days;
+  if (!planId || !appState.account) return;
+  const preview = el('quote-preview');
+  if (preview) { appState.quote = null; preview.innerHTML = quotePreview(); }
+  let result;
+  try { result = await api(`/quote?planId=${encodeURIComponent(planId)}&days=${days}`); }
+  catch (error) { result = { planId, error: error.message }; }
+  if (planId !== selectedPlan() || days !== appState.days) return;
+  appState.quote = result;
+  if (el('quote-preview')) el('quote-preview').innerHTML = quotePreview();
+}
+async function bootstrap() {
+  if (appState.pending) return;
+  appState.loading = true;
+  appState.error = '';
+  render();
+  const pendingCatalog = api('/catalog',{authenticated:false});
+  try {
+    const setup = async () => {
+      appState.token = cachedSession();
+      if (!appState.token) await freshSession();
+      try { await refreshAccount(); }
+      catch (error) {
+        if (error.status !== 401) throw error;
+        await freshSession();
+        await refreshAccount();
+      }
+    };
+    const [catalog, session] = await Promise.allSettled([pendingCatalog,setup()]);
+    if (catalog.status === 'fulfilled') appState.catalog = catalog.value;
+    if (catalog.status === 'rejected') throw catalog.reason;
+    if (session.status === 'rejected') throw session.reason;
+  } catch(error) { appState.error = error.message; }
+  finally {
+    appState.loading = false;
+    render();
+    if (!appState.error && appState.route === 'analytics') void loadAnalytics();
+    if (!appState.error && appState.route === 'subscription') void loadQuote();
+  }
+}
+function valueObject(form) {
+  return Object.fromEntries(new FormData(form));
+}
+function pullPreferences(form) {
+  const values = valueObject(form);
+  return {
+    likes:splitList(values.likes), avoids:splitList(values.avoids), allergens:splitList(values.allergens),
+    protein:values.protein, portion:values.portion, sodium:values.sodium, goal:values.goal,
+    budget:values.budget === '' ? null : Number(values.budget),
+  };
+}
+function pullCycle(form) {
+  return [...form.querySelectorAll('[data-cycle-row]')].map((row) => {
+    const kind = row.querySelector('[name=cycleKind]').value;
+    return kind === 'off' ? {kind} : {kind,start:row.querySelector('[name=cycleStart]').value,end:row.querySelector('[name=cycleEnd]').value};
+  });
+}
+function currentPatternDraft() {
+  const saved = account().pattern ?? {};
+  const draft = appState.patternDraft ?? saved;
+  const form = el('pattern-form');
+  if (!form) return draft;
+  const data = valueObject(form);
+  return {...draft,templateId:data.templateId ?? 'custom',startDate:data.startDate,cycle:pullCycle(form)};
+}
+function updatePickupMode(form) {
+  if (!form) return;
+  const data = valueObject(form);
+  const area = areaById(data.areaId);
+  const group = form.querySelector('[data-pickup-fields]');
+  if (group) group.innerHTML = modeFields(area,data.mode,data.pickupId ?? '');
+  const section = form.querySelector('[data-area-feedback]');
+  if (section) section.innerHTML = areaFeedback(area);
+}
+async function loadAnalytics() {
+  appState.analyticsError = '';
+  const area = profile().areaId;
+  const [region,dispatch] = await Promise.allSettled([area ? api(`/regions/${encodeURIComponent(area)}`) : Promise.resolve(null),api('/dispatch')]);
+  appState.analytics = {region:region.status === 'fulfilled' ? region.value : null,dispatch:dispatch.status === 'fulfilled' ? dispatch.value : null};
+  if (dispatch.status === 'rejected') appState.analyticsError = dispatch.reason.message;
+  else if (region.status === 'rejected') appState.analyticsError = region.reason.message;
+  if (appState.route === 'analytics') render();
+}
+
+async function mutate(path, method, body, success, close = false) {
+  await api(path,{method,body});
+  if (close && modal.open) modal.close();
+  try { await refreshAccount(); }
+  catch (error) {
+    appState.error = error.message;
+    notify('요청은 접수됐어요. 최신 상태를 다시 불러와 주세요.');
+    render();
+    return;
+  }
+  appState.patternDraft = null;
+  render();
+  if (appState.route === 'subscription') void loadQuote();
+  if (success) notify(success);
+}
+async function submit(event) {
+  const form = event.target;
+  const accepted = ['pattern-form','parse-form','preferences-form','receiving-form','subscription-form','voice-form','parse-modal','shift-exception-form','order-form','sub-status-form','dispatch-form'];
+  if (!(form instanceof HTMLFormElement) || !accepted.includes(form.id)) return;
+  event.preventDefault();
+  if (appState.pending) return;
+  if (form.id === 'voice-form') { modal.close(); startVoice(); return; }
+  const error = form.querySelector('[data-form-error]');
+  const data = valueObject(form);
+  const current = appState.activeModal;
+  if (error) error.textContent = '';
+  appState.pending = true;
+  const button = event.submitter;
+  if (button) button.disabled = true;
+  try {
+    if (form.id === 'pattern-form') {
+      const pattern = currentPatternDraft();
+      await mutate('/account','PATCH',{pattern},'근무 및 수령 일정을 갱신했어요.');
+    } else if (form.id === 'parse-form') {
+      const text = String(data.text ?? '').trim();
+      if (!text) throw Error('근무시간 또는 식사 선호를 먼저 입력해 주세요.');
+      appState.transcript = text;
+      const result = await api('/parse',{method:'POST',body:{text,consent:data.modelConsent === 'on'}});
+      previewParsed(result);
+    } else if (form.id === 'preferences-form') {
+      await mutate('/account','PATCH',{profile:{preferences:pullPreferences(form)}},'저장한 선호를 반영해 다시 추천했어요.');
+    } else if (form.id === 'receiving-form') {
+      if (!data.areaId) throw Error('거주 생활권을 선택해 주세요.');
+      if (data.mode === 'pickup' && !data.pickupId) throw Error('픽업 후보지를 선택하거나 자택 수령으로 바꿔 주세요.');
+      const receiving = {
+        areaId:data.areaId, mode:data.mode, pickupId:data.mode === 'pickup' ? data.pickupId : '',
+        commuteMinutes:Number(data.commuteMinutes), receiveAfter:data.receiveAfter, sleepAt:data.sleepAt,
+      };
+      await mutate('/account','PATCH',{profile:receiving},'수령 조건과 예정 일정을 갱신했어요.');
+    } else if (form.id === 'subscription-form') {
+      if (!data.consent) throw Error('시연용 구독 조건을 먼저 확인해 주세요.');
+      if (!data.planId) throw Error('구독 상품을 선택해 주세요.');
+      appState.planId = data.planId;
+      appState.consent = true;
+      await mutate('/subscription','POST',{planId:data.planId},'모의 결제가 끝났어요. 내 배송을 확인해 보세요.');
+    } else if (form.id === 'parse-modal' && current?.type === 'parse') {
+      const found = current.result;
+      const payload = {};
+      if (Object.keys(found.pattern ?? {}).length > 0) {
+        const pattern = {...found.pattern,startDate:data.startDate};
+        if (list(found.pattern.cycle).length) pattern.cycle = pullCycle(form);
+        if (found.pattern.overrides) {
+          const keep = new FormData(form).getAll('keepOverride');
+          pattern.overrides = Object.fromEntries(keep.map((date) => [date,found.pattern.overrides[date]]));
+        }
+        payload.pattern = pattern;
+      }
+      if (Object.keys(found.profile?.preferences ?? {}).length > 0) payload.profile = {preferences:pullPreferences(form)};
+      await mutate('/account','PATCH',payload,'확인한 내용을 반영했어요.',true);
+    } else if (form.id === 'shift-exception-form' && current?.type === 'exception') {
+      const change = data.kind === 'default' ? null : data.kind === 'off' ? {kind:'off'} : {kind:data.kind,start:data.start,end:data.end};
+      await mutate('/account','PATCH',{pattern:{overrides:{[current.date]:change}}},'선택한 날짜의 근무와 예정 배송을 갱신했어요.',true);
+    } else if (form.id === 'order-form' && current?.type === 'order') {
+      const payload = current.action === 'change' ? {action:current.action,mealId:data.mealId} : {action:current.action};
+      await mutate(`/orders/${encodeURIComponent(current.id)}`,'PATCH',payload,'배송 정보를 저장했어요.',true);
+    } else if (form.id === 'sub-status-form' && current?.type === 'subscription-state') {
+      await mutate('/subscription','PATCH',{status:current.next},'구독 상태를 저장했어요.',true);
+    } else if (form.id === 'dispatch-form') {
+      const origin = [Number(data.originLat),Number(data.originLon)];
+      const orders = [0,1,2].map((index) => ({
+        id:'sample-' + (index + 1), coordinate:[Number(data['lat' + index]),Number(data['lon' + index])],
+        receiveAt:data.date + 'T' + data['time' + index] + ':00+09:00'
+      }));
+      const result = await api('/dispatch',{method:'POST',body:{origin,orders}});
+      appState.analyticsError = '';
+      appState.analytics = {...appState.analytics,dispatch:result};
+      render();
+      notify('입력한 조건의 모의 배송 거리를 계산했어요.');
+    }
+  } catch (problem) {
+    if (error?.isConnected) error.textContent = problem.message;
+    else notify(problem.message);
+  } finally {
+    appState.pending = false;
+    if (button?.isConnected) button.disabled = false;
+  }
+}
+function chooseRoute() {
+  const route = routeFromHash();
+  if (route === appState.route) return;
+  if (modal.open) modal.close();
+  if (appState.recording) {
+    try { appState.recording.abort(); } catch { /* Browser may already be stopping. */ }
+    appState.recording = null;
+  }
+  if (appState.route === 'shifts') appState.patternDraft = currentPatternDraft();
+  appState.route = route;
+  appState.selectedDate = '';
+  render({focus:true});
+  window.scrollTo({top:0,left:0,behavior:'instant'});
+  if (route === 'analytics' && appState.account) void loadAnalytics();
+  if (route === 'subscription' && appState.account) void loadQuote();
+}
+function chooseScheduleOptions(button, key, next) {
+  if (appState.pending || appState[key] === next) return;
+  if (appState.route === 'shifts') appState.patternDraft = currentPatternDraft();
+  appState[key] = next;
+  appState.selectedDate = '';
+  button.disabled = true;
+  void refreshAccount().catch((error) => notify(error.message)).finally(() => render());
+}
+function changeField(event) {
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return;
+  const form = target.closest('form');
+  if (target.name === 'planId') {
+    appState.planId = target.value;
+    void loadQuote();
+  }
+  if (target.name === 'consent') appState.consent = target.checked;
+  switch (target.dataset.control) {
+    case 'template': {
+      const template = list(appState.catalog?.templates).find((item) => item.id === target.value);
+      const draft = currentPatternDraft();
+      appState.patternDraft = {...draft,templateId:target.value,cycle:template?.cycle ?? draft.cycle};
+      render();
+      el('pattern-form')?.querySelector('[name=templateId]')?.focus();
+      break;
+    }
+    case 'cycle-kind': {
+      const row = target.closest('[data-cycle-row]');
+      const off = target.value === 'off';
+      row.classList.toggle('is-off',off);
+      const defaultTimes = {night:['19:00','07:00'],day:['07:00','19:00'],evening:['15:00','23:00']};
+      for (const [index,input] of [...row.querySelectorAll('input[type=time]')].entries()) {
+        input.disabled = off;
+        input.required = !off;
+        if (!off && !input.value) input.value = defaultTimes[target.value]?.[index] ?? '';
+      }
+      break;
+    }
+    case 'exception-kind': {
+      const times = form.querySelector('[data-exception-times]');
+      if (times) times.hidden = target.value === 'off' || target.value === 'default';
+      break;
+    }
+    case 'area':
+    case 'receive-mode':
+    case 'pickup':
+      updatePickupMode(form);
+      if (target.dataset.control === 'pickup') form.querySelector('[data-control=pickup]')?.focus();
+      break;
+  }
+}
+function onClick(event) {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const button = target.closest('button[data-action]');
+  if (!button || button.disabled) return;
+  const {action,id,index,orderAction} = button.dataset;
+  switch(action) {
+    case 'retry': void bootstrap(); break;
+    case 'meal-detail': {
+      const item = mealById(id);
+      if (item) mealDetail(item);
+      break;
+    }
+    case 'cycle-add':
+    case 'cycle-remove': {
+      const draft = currentPatternDraft();
+      const next = action === 'cycle-add' ? [...draft.cycle,{kind:'off'}] : draft.cycle.filter((_,i) => i !== Number(index));
+      if (!next.length || next.length > 30) return;
+      appState.patternDraft = {...draft,cycle:next};
+      render();
+      const rows = el('pattern-form')?.querySelectorAll('[data-cycle-row]');
+      rows?.[action === 'cycle-add' ? next.length - 1 : Math.min(Number(index),next.length - 1)]?.querySelector('select')?.focus();
+      break;
+    }
+    case 'days': chooseScheduleOptions(button,'days',Number(id)); break;
+    case 'phase': chooseScheduleOptions(button,'phase',id); break;
+    case 'shift-day': showShiftDay(id); break;
+    case 'delivery-day': appState.selectedDate = id; render(); main.querySelector('[data-action=show-all]')?.focus({preventScroll:true}); break;
+    case 'show-all': appState.selectedDate = ''; render(); break;
+    case 'voice': showVoicePermission(); break;
+    case 'dialog-close': modal.close(); break;
+    case 'order-modal': void showOrderModal(id,orderAction,button); break;
+    case 'sub-state': showSubscriptionState(id); break;
+    case 'map-pin': {
+      const form = button.closest('form');
+      const field = form?.querySelector('[data-control=pickup]');
+      if (field) { field.value = id; updatePickupMode(form); form.querySelector('[data-control=pickup]')?.focus({preventScroll:true}); }
+      break;
+    }
+    case 'analytics-retry': void loadAnalytics(); break;
+  }
+}
+document.addEventListener('submit',submit);
+document.addEventListener('change',changeField);
+document.addEventListener('click',onClick);
+document.addEventListener('input',(event) => {
+  if (event.target.id === 'natural-input') appState.transcript = event.target.value;
+});
+window.addEventListener('hashchange',chooseRoute);
+void bootstrap();

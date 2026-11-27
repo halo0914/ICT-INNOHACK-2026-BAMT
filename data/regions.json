@@ -1,0 +1,995 @@
+{
+  "areas": [
+    {
+      "id": "busan-gangseo",
+      "name": "부산 강서구",
+      "region": "부산",
+      "district": "강서구",
+      "eligible": true,
+      "coordinate": [
+        35.09501255,
+        128.91178023
+      ],
+      "coordinateLabel": "명지환승센터",
+      "window": {
+        "start": "05:00",
+        "end": "11:00"
+      },
+      "preWindow": {
+        "start": "16:00",
+        "end": "20:00"
+      },
+      "windowPolicy": "simulation",
+      "sourceIds": [
+        "industrial-busan",
+        "food-factories",
+        "tagobus",
+        "resident-population"
+      ],
+      "residents": [
+        {
+          "name": "대저1동",
+          "registered": 5262
+        },
+        {
+          "name": "대저2동",
+          "registered": 5809
+        },
+        {
+          "name": "강동동",
+          "registered": 22794
+        },
+        {
+          "name": "명지1동",
+          "registered": 54425
+        },
+        {
+          "name": "명지2동",
+          "registered": 29416
+        },
+        {
+          "name": "가락동",
+          "registered": 1954
+        },
+        {
+          "name": "녹산동",
+          "registered": 17042
+        },
+        {
+          "name": "가덕도동",
+          "registered": 3984
+        },
+        {
+          "name": "신호동",
+          "registered": 14895
+        }
+      ],
+      "pickups": [
+        {
+          "id": "myeongji",
+          "name": "명지환승센터 인근",
+          "coordinate": [
+            35.09501255,
+            128.91178023
+          ],
+          "stopId": "BSB513440000",
+          "sourceId": "tagobus",
+          "candidate": true,
+          "window": {
+            "start": "06:00",
+            "end": "09:30"
+          },
+          "windowPolicy": "simulation"
+        },
+        {
+          "id": "sinho",
+          "name": "신호마을 인근",
+          "coordinate": [
+            35.08119828,
+            128.87957708
+          ],
+          "stopId": "BSB215250201",
+          "sourceId": "tagobus",
+          "candidate": true,
+          "window": {
+            "start": "06:30",
+            "end": "09:00"
+          },
+          "windowPolicy": "simulation"
+        }
+      ]
+    },
+    {
+      "id": "busan-saha",
+      "name": "부산 사하구",
+      "region": "부산",
+      "district": "사하구",
+      "eligible": true,
+      "coordinate": [
+        35.10580737,
+        128.96738164
+      ],
+      "coordinateLabel": "하단역",
+      "window": {
+        "start": "05:00",
+        "end": "10:00"
+      },
+      "preWindow": {
+        "start": "16:00",
+        "end": "20:00"
+      },
+      "windowPolicy": "simulation",
+      "sourceIds": [
+        "industrial-busan",
+        "food-factories",
+        "tagobus",
+        "resident-population"
+      ],
+      "residents": [
+        {
+          "name": "괴정제1동",
+          "registered": 16241
+        },
+        {
+          "name": "괴정제2동",
+          "registered": 14198
+        },
+        {
+          "name": "괴정제3동",
+          "registered": 11032
+        },
+        {
+          "name": "괴정제4동",
+          "registered": 11409
+        },
+        {
+          "name": "당리동",
+          "registered": 22819
+        },
+        {
+          "name": "하단제1동",
+          "registered": 20568
+        },
+        {
+          "name": "하단제2동",
+          "registered": 25141
+        },
+        {
+          "name": "신평제1동",
+          "registered": 14503
+        },
+        {
+          "name": "신평제2동",
+          "registered": 16517
+        },
+        {
+          "name": "장림제1동",
+          "registered": 13268
+        },
+        {
+          "name": "장림제2동",
+          "registered": 24293
+        },
+        {
+          "name": "다대제1동",
+          "registered": 34173
+        },
+        {
+          "name": "다대제2동",
+          "registered": 24159
+        },
+        {
+          "name": "구평동",
+          "registered": 12003
+        },
+        {
+          "name": "감천제1동",
+          "registered": 15508
+        },
+        {
+          "name": "감천제2동",
+          "registered": 4664
+        }
+      ],
+      "pickups": [
+        {
+          "id": "hadan",
+          "name": "하단역 인근",
+          "coordinate": [
+            35.10580737,
+            128.96738164
+          ],
+          "stopId": "BSB177710301",
+          "sourceId": "tagobus",
+          "candidate": true,
+          "window": {
+            "start": "06:00",
+            "end": "09:30"
+          },
+          "windowPolicy": "simulation"
+        },
+        {
+          "id": "sinpyeong",
+          "name": "신평역 인근",
+          "coordinate": [
+            35.09480258,
+            128.96207567
+          ],
+          "stopId": "BSB177630201",
+          "sourceId": "tagobus",
+          "candidate": true,
+          "window": {
+            "start": "06:30",
+            "end": "09:00"
+          },
+          "windowPolicy": "simulation"
+        }
+      ]
+    },
+    {
+      "id": "busan-sasang",
+      "name": "부산 사상구",
+      "region": "부산",
+      "district": "사상구",
+      "eligible": false,
+      "coordinate": [
+        35.16175832,
+        128.98632263
+      ],
+      "coordinateLabel": "서부시외버스터미널(사상역)",
+      "window": null,
+      "pickups": [],
+      "sourceIds": [
+        "tagobus",
+        "food-factories"
+      ]
+    },
+    {
+      "id": "ulsan",
+      "name": "울산",
+      "region": "울산",
+      "district": "남구",
+      "eligible": false,
+      "coordinate": [
+        35.53915699,
+        129.3123405
+      ],
+      "coordinateLabel": "시청앞",
+      "window": null,
+      "pickups": [],
+      "sourceIds": [
+        "industrial-kicox",
+        "ulsanbus"
+      ]
+    },
+    {
+      "id": "gyeongnam",
+      "name": "경남 창원",
+      "region": "경남",
+      "district": "창원시",
+      "eligible": false,
+      "coordinate": [
+        35.23569746,
+        128.6916432
+      ],
+      "coordinateLabel": "경남도청",
+      "window": null,
+      "pickups": [],
+      "sourceIds": [
+        "tagobus",
+        "industrial-kicox"
+      ]
+    },
+    {
+      "id": "gyeongnam-gimhae",
+      "name": "경남 김해",
+      "region": "경남",
+      "district": "김해시",
+      "eligible": false,
+      "coordinate": [
+        35.2269,
+        128.8903
+      ],
+      "coordinateLabel": "김해시청",
+      "window": null,
+      "pickups": [],
+      "sourceIds": [
+        "tagobus",
+        "industrial-kicox"
+      ]
+    },
+    {
+      "id": "gyeongnam-geoje",
+      "name": "경남 거제",
+      "region": "경남",
+      "district": "거제시",
+      "eligible": false,
+      "coordinate": [
+        34.880555,
+        128.62222667
+      ],
+      "coordinateLabel": "거제시청",
+      "window": null,
+      "pickups": [],
+      "sourceIds": [
+        "tagobus",
+        "industrial-kicox"
+      ]
+    }
+  ],
+  "complexes": [
+    {
+      "id": "industrial-busan-1",
+      "areaId": "busan-saha",
+      "region": "부산",
+      "district": "사하구",
+      "name": "신평ㆍ장림일반산업단지",
+      "type": "일반",
+      "tenants": 943,
+      "employees": 14059,
+      "sourceId": "industrial-busan"
+    },
+    {
+      "id": "industrial-busan-2",
+      "areaId": "busan-gangseo",
+      "region": "부산",
+      "district": "강서구",
+      "name": "녹산국가산업단지",
+      "type": "국가",
+      "tenants": 1548,
+      "employees": 26756,
+      "sourceId": "industrial-busan"
+    },
+    {
+      "id": "industrial-busan-3",
+      "areaId": "busan-gangseo",
+      "region": "부산",
+      "district": "강서구",
+      "name": "신호일반산업단지(경자구역)",
+      "type": "일반",
+      "tenants": 82,
+      "employees": 3395,
+      "sourceId": "industrial-busan"
+    },
+    {
+      "id": "industrial-busan-4",
+      "areaId": "busan-gangseo",
+      "region": "부산",
+      "district": "강서구",
+      "name": "화전일반산업단지(경자구역)",
+      "type": "일반",
+      "tenants": 313,
+      "employees": 6179,
+      "sourceId": "industrial-busan"
+    },
+    {
+      "id": "industrial-busan-5",
+      "areaId": "busan-gangseo",
+      "region": "부산",
+      "district": "강서구",
+      "name": "미음일반산업단지(경자구역)",
+      "type": "일반",
+      "tenants": 388,
+      "employees": 8277,
+      "sourceId": "industrial-busan"
+    },
+    {
+      "id": "industrial-busan-6",
+      "areaId": "busan-gangseo",
+      "region": "부산",
+      "district": "강서구",
+      "name": "국제산업물류도시(1단계)(경자구역)",
+      "type": "일반",
+      "tenants": 559,
+      "employees": 10362,
+      "sourceId": "industrial-busan"
+    },
+    {
+      "id": "industrial-kicox-7",
+      "areaId": "ulsan",
+      "region": "울산",
+      "district": "북구",
+      "name": "매곡",
+      "type": "일반",
+      "tenants": 58,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-8",
+      "areaId": "ulsan",
+      "region": "울산",
+      "district": "북구",
+      "name": "중산",
+      "type": "일반",
+      "tenants": 19,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-9",
+      "areaId": "ulsan",
+      "region": "울산",
+      "district": "북구",
+      "name": "중산2차",
+      "type": "일반",
+      "tenants": 42,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-10",
+      "areaId": "ulsan",
+      "region": "울산",
+      "district": "북구",
+      "name": "매곡2",
+      "type": "일반",
+      "tenants": 12,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-11",
+      "areaId": "ulsan",
+      "region": "울산",
+      "district": "북구",
+      "name": "매곡3",
+      "type": "일반",
+      "tenants": 21,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-12",
+      "areaId": "gyeongnam-geoje",
+      "region": "경남",
+      "district": "거제시",
+      "name": "오비",
+      "type": "일반",
+      "tenants": 4,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-13",
+      "areaId": "gyeongnam",
+      "region": "경남",
+      "district": "창원시",
+      "name": "창원",
+      "type": "일반",
+      "tenants": 60,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-14",
+      "areaId": "gyeongnam-gimhae",
+      "region": "경남",
+      "district": "김해시",
+      "name": "김해GoldenRoot(구 김해)",
+      "type": "일반",
+      "tenants": 165,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-15",
+      "areaId": "gyeongnam-geoje",
+      "region": "경남",
+      "district": "거제시",
+      "name": "모사",
+      "type": "일반",
+      "tenants": 1,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-16",
+      "areaId": "gyeongnam-gimhae",
+      "region": "경남",
+      "district": "김해시",
+      "name": "김해테크노밸리",
+      "type": "일반",
+      "tenants": 388,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-17",
+      "areaId": "gyeongnam-gimhae",
+      "region": "경남",
+      "district": "김해시",
+      "name": "김해사이언스파크",
+      "type": "일반",
+      "tenants": 0,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-18",
+      "areaId": "gyeongnam-geoje",
+      "region": "경남",
+      "district": "거제시",
+      "name": "오비2",
+      "type": "일반",
+      "tenants": 0,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-19",
+      "areaId": "gyeongnam-geoje",
+      "region": "경남",
+      "district": "거제시",
+      "name": "덕곡",
+      "type": "일반",
+      "tenants": 0,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    },
+    {
+      "id": "industrial-kicox-20",
+      "areaId": "gyeongnam-gimhae",
+      "region": "경남",
+      "district": "김해시",
+      "name": "김해대동첨단",
+      "type": "일반",
+      "tenants": 0,
+      "employees": null,
+      "sourceId": "industrial-kicox"
+    }
+  ],
+  "suppliers": [
+    {
+      "id": "factory-busan-357",
+      "areaId": "busan-gangseo",
+      "name": "(주)녹채원",
+      "district": "강서구",
+      "address": "부산광역시 강서구 녹산산업중로 348 (송정동)",
+      "industry": "도시락류 제조업 외 1종",
+      "type": "도시락류 제조업 외 1종",
+      "candidate": true,
+      "status": "candidate",
+      "haccp": null,
+      "publicHours": null,
+      "deliveryAreas": null,
+      "sourceId": "food-factories"
+    },
+    {
+      "id": "factory-busan-961",
+      "areaId": "busan-saha",
+      "name": "(주)레인보우에프엔에스",
+      "district": "사하구",
+      "address": "부산광역시 사하구 장림로 78-23 (장림동)",
+      "industry": "기타 식사용 가공처리 조리식품 제조업",
+      "type": "기타 식사용 가공처리 조리식품 제조업",
+      "candidate": true,
+      "status": "candidate",
+      "haccp": null,
+      "publicHours": null,
+      "deliveryAreas": null,
+      "sourceId": "food-factories"
+    },
+    {
+      "id": "factory-busan-1507",
+      "areaId": "busan-saha",
+      "name": "(주)설국",
+      "district": "사하구",
+      "address": "부산광역시 사하구 을숙도대로748번길 14, 1층 (구평동)",
+      "industry": "기타 식사용 가공처리 조리식품 제조업",
+      "type": "기타 식사용 가공처리 조리식품 제조업",
+      "candidate": true,
+      "status": "candidate",
+      "haccp": null,
+      "publicHours": null,
+      "deliveryAreas": null,
+      "sourceId": "food-factories"
+    },
+    {
+      "id": "factory-busan-1783",
+      "areaId": "busan-gangseo",
+      "name": "(주)신세화에프앤에스",
+      "district": "강서구",
+      "address": "부산광역시 강서구 맥도강변길 851(대저2동)",
+      "industry": "기타 식사용 가공처리 조리식품 제조업",
+      "type": "기타 식사용 가공처리 조리식품 제조업",
+      "candidate": true,
+      "status": "candidate",
+      "haccp": null,
+      "publicHours": null,
+      "deliveryAreas": null,
+      "sourceId": "food-factories"
+    },
+    {
+      "id": "factory-busan-3351",
+      "areaId": "busan-sasang",
+      "name": "(주)파티트리",
+      "district": "사상구",
+      "address": "부산광역시 사상구 삼락천로 182 (모라동) (주)파티트리",
+      "industry": "도시락류 제조업",
+      "type": "도시락류 제조업",
+      "candidate": true,
+      "status": "candidate",
+      "haccp": null,
+      "publicHours": null,
+      "deliveryAreas": null,
+      "sourceId": "food-factories"
+    },
+    {
+      "id": "factory-busan-7471",
+      "areaId": "busan-gangseo",
+      "name": "신아푸드",
+      "district": "강서구",
+      "address": "부산광역시 강서구 대저로29번길 38 (대저1동)",
+      "industry": "기타 식사용 가공처리 조리식품 제조업",
+      "type": "기타 식사용 가공처리 조리식품 제조업",
+      "candidate": true,
+      "status": "candidate",
+      "haccp": null,
+      "publicHours": null,
+      "deliveryAreas": null,
+      "sourceId": "food-factories"
+    }
+  ],
+  "sources": [
+    {
+      "id": "industrial-busan",
+      "name": "부산광역시 산업단지 입주기업",
+      "title": "부산광역시 산업단지 입주기업",
+      "url": "https://www.data.go.kr/data/15088731/fileData.do",
+      "asOf": "2026-08-31",
+      "cadence": "연간",
+      "coverage": "부산",
+      "license": "이용허락범위 제한 없음",
+      "bytes": 1806,
+      "sha256": "089084bbcada730e46a1a6681cbaac10583c7ae5c36a03eabca8dfa80c29a56f",
+      "status": "downloaded",
+      "downloadUrl": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000007703270&fileDetailSn=1",
+      "rowCount": 29,
+      "fields": [
+        "구군명",
+        "산업단지명",
+        "산단구분",
+        "사업기간",
+        "조성면적(만제곱미터)",
+        "산업용지(만제곱미터)",
+        "입주업체(개사)",
+        "고용인원(명)"
+      ]
+    },
+    {
+      "id": "industrial-kicox",
+      "name": "한국산업단지공단 일반산업단지 통계",
+      "title": "한국산업단지공단 일반산업단지 통계",
+      "url": "https://www.data.go.kr/data/15085886/fileData.do",
+      "asOf": "2026-06-30",
+      "cadence": "분기",
+      "coverage": "전국",
+      "license": "이용허락범위 제한 없음",
+      "bytes": 53249,
+      "sha256": "f0ee1986185b21dc5c4fb67bde2b67729c638ce25f6e34dbeb1b446b1374fd4c",
+      "status": "downloaded",
+      "downloadUrl": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000007689090&fileDetailSn=1",
+      "rowCount": 817,
+      "fields": [
+        "유형",
+        "시도",
+        "시군",
+        "단지명",
+        "조성상태",
+        "지정면적(천제곱미터)",
+        "관리면적(천제곱미터)",
+        "산업시설구역_전체면적(천제곱미터)",
+        "산업시설구역_분양대상(천제곱미터)",
+        "산업시설구역_분양(천제곱미터)",
+        "산업시설구역_미분양(천제곱미터)",
+        "산업시설구역_분양률(퍼센트)",
+        "입주업체(개)",
+        "가동업체(개)"
+      ]
+    },
+    {
+      "id": "food-factories",
+      "name": "부산광역시 제조업 공장등록",
+      "title": "부산광역시 제조업 공장등록",
+      "url": "https://www.data.go.kr/data/15005387/fileData.do",
+      "asOf": "2026-06-30",
+      "cadence": "분기",
+      "coverage": "부산",
+      "license": "이용허락범위 제한 없음",
+      "bytes": 2824634,
+      "sha256": "60e86698a2ea5616b13a3fb1224bfbcd80f2a87527d1d5bc007f268984cfef3b",
+      "status": "downloaded",
+      "downloadUrl": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003670482&fileDetailSn=1",
+      "rowCount": 11548,
+      "fields": [
+        "순번",
+        "회사명",
+        "대표자명",
+        "지식산업센터명",
+        "공장대표주소",
+        "전화번호",
+        "팩스번호",
+        "최초설립승인일",
+        "설립승인일",
+        "최초공장등록일",
+        "공장등록일",
+        "공장용지면적(제곱미터)",
+        "제조시설면적(제곱미터)",
+        "부대시설면적(제곱미터)",
+        "업종번호",
+        "업종명",
+        "용도지역"
+      ]
+    },
+    {
+      "id": "tagobus",
+      "name": "국토교통부 버스정류장 위치",
+      "title": "국토교통부 버스정류장 위치",
+      "url": "https://www.data.go.kr/data/15067528/fileData.do",
+      "asOf": "2026-11-09",
+      "cadence": "연간",
+      "coverage": "전국 TAGO 연계 지자체",
+      "license": "이용허락범위 제한 없음",
+      "bytes": 17793024,
+      "sha256": "9f67dc2b46d60e3b985b5b07812c7a0b42296620a243d2e66102df2e2e07f22d",
+      "status": "downloaded",
+      "downloadUrl": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000007759750&fileDetailSn=1",
+      "rowCount": 180996,
+      "fields": [
+        "정류장번호",
+        "정류장명",
+        "위도",
+        "경도",
+        "정보수집일",
+        "모바일단축번호",
+        "도시코드",
+        "도시명",
+        "관리도시명"
+      ]
+    },
+    {
+      "id": "ulsanbus",
+      "name": "울산광역시 버스 정류소 위치",
+      "title": "울산광역시 버스 정류소 위치",
+      "url": "https://www.data.go.kr/data/15052671/fileData.do",
+      "asOf": "2026-05-22",
+      "cadence": "반기",
+      "coverage": "울산",
+      "license": "이용허락범위 제한 없음",
+      "bytes": 275927,
+      "sha256": "f30a97f542e2d9f3b5557f83ddae302b189b3945b5fc2970d8b88f1609fc5385",
+      "status": "downloaded",
+      "downloadUrl": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003644754&fileDetailSn=1",
+      "rowCount": 3972,
+      "fields": [
+        "정류장명",
+        "위도",
+        "경도",
+        "관리부서",
+        "서비스아이디",
+        "권역"
+      ]
+    },
+    {
+      "id": "food-safety",
+      "name": "식품안전국가인증 인증업체현황",
+      "title": "식품안전국가인증 인증업체현황",
+      "url": "https://www.data.go.kr/data/15163536/fileData.do",
+      "asOf": "2026-09-06",
+      "cadence": "연간",
+      "coverage": "전국",
+      "license": "이용허락범위 제한 없음",
+      "bytes": 7171,
+      "sha256": "111237894c59bc1dfd39a013a1b0b57f73508bb91e4826a7b80c7954cc4293b4",
+      "status": "downloaded",
+      "downloadUrl": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000007652536&fileDetailSn=1",
+      "rowCount": 60,
+      "fields": [
+        "구분",
+        "업체명",
+        "제품명",
+        "인증이미지"
+      ]
+    },
+    {
+      "id": "food-retail",
+      "name": "부산 강서구 식품접객업소 현황",
+      "title": "부산 강서구 식품접객업소 현황",
+      "url": "https://www.data.go.kr/data/15006230/fileData.do",
+      "asOf": "2026-09-09",
+      "cadence": "연간",
+      "coverage": "부산 강서구",
+      "license": "이용허락범위 제한 없음",
+      "bytes": 324079,
+      "sha256": "3a522891cf160dd82d8bc002641186eed98b020a94731312734dfabdfb93e327",
+      "status": "downloaded",
+      "downloadUrl": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000007679496&fileDetailSn=1",
+      "rowCount": 3091,
+      "fields": [
+        "업종명",
+        "업소명",
+        "소재지(도로명)",
+        "소재지전화",
+        "데이터기준일자"
+      ]
+    },
+    {
+      "id": "resident-population",
+      "name": "행정안전부 행정동별 주민등록 인구증감",
+      "title": "행정안전부 행정동별 주민등록 인구증감",
+      "url": "https://www.data.go.kr/data/3033254/fileData.do",
+      "asOf": "2026-10-31",
+      "cadence": "월간",
+      "coverage": "전국",
+      "license": "이용허락범위 제한 없음",
+      "bytes": 328837,
+      "sha256": "2131990dc79b09dc4281f6d64564f9b4825f1d55982728adaf30209e899bdd1f",
+      "status": "downloaded",
+      "downloadUrl": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000007754354&fileDetailSn=1",
+      "rowCount": 3621,
+      "fields": [
+        "행정기관코드",
+        "기준연월",
+        "시도명",
+        "시군구명",
+        "읍면동명",
+        "전체 전월인구수",
+        "전월 남자인구수",
+        "전월 여자인구수",
+        "전체 당월인구수",
+        "당월 남자인구수",
+        "당월 여자인구수",
+        "전체 인구증감",
+        "남자 인구증감",
+        "여자 인구증감"
+      ]
+    },
+    {
+      "id": "mfds-nutrition",
+      "name": "식약처 통합 식품 영양",
+      "title": "식약처 통합 식품 영양",
+      "url": "https://www.data.go.kr/data/15100064/standard.do",
+      "asOf": "2026-10-29",
+      "cadence": "매월 병합",
+      "coverage": "전국",
+      "license": "공식 제공 출처 표시",
+      "bytes": 95939324,
+      "sha256": "fc9c21c0825029421e86be507a74badbdba25057d02f8e56bc6f7cd70ffb3fdb",
+      "status": "downloaded",
+      "downloadUrl": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000007750658&fileDetailSn=1",
+      "rowCount": 349101,
+      "fields": [
+        "식품코드",
+        "식품명",
+        "데이터구분코드",
+        "데이터구분명",
+        "영양성분함량기준량",
+        "에너지(kcal)",
+        "수분(g)",
+        "단백질(g)",
+        "지방(g)",
+        "회분(g)",
+        "탄수화물(g)",
+        "당류(g)",
+        "식이섬유(g)",
+        "칼슘(mg)",
+        "철(mg)",
+        "인(mg)",
+        "칼륨(mg)",
+        "나트륨(mg)",
+        "비타민 A(μg RAE)",
+        "레티놀(μg)",
+        "베타카로틴(μg)",
+        "티아민(mg)",
+        "리보플라빈(mg)",
+        "니아신(mg)",
+        "비타민 C(mg)",
+        "비타민 D(μg)",
+        "콜레스테롤(mg)",
+        "포화지방산(g)",
+        "트랜스지방산(g)",
+        "폐기율(%)",
+        "출처코드",
+        "출처명",
+        "식품중량",
+        "수입여부",
+        "원산지국코드",
+        "원산지국명",
+        "품목제조보고번호",
+        "업체명",
+        "제조사명",
+        "수입업체명",
+        "유통업체명",
+        "데이터생성방법코드",
+        "데이터생성방법명",
+        "데이터생성일자",
+        "데이터기준일자"
+      ]
+    },
+    {
+      "id": "labor-southeast",
+      "name": "동남권 경제적 삶 보고서",
+      "title": "동남권 경제적 삶 보고서",
+      "url": "https://mods.go.kr/boardDownload.es?bid=11802&list_no=445571&seq=4",
+      "asOf": "2025년 상반기",
+      "cadence": "보고서",
+      "coverage": "전국·동남권",
+      "license": "출처 인용",
+      "bytes": 1876993,
+      "sha256": "bca920471b859b30a2a23f6a2ef32ff075262c423c46997290ecd85d41f76815",
+      "status": "downloaded"
+    },
+    {
+      "id": "commute-southeast",
+      "name": "동남권 통근이동 현황",
+      "title": "동남권 통근이동 현황",
+      "url": "https://mods.go.kr/boardDownload.es?bid=11802&list_no=445176&seq=3",
+      "asOf": "2025년",
+      "cadence": "격년 조사 비교",
+      "coverage": "동남권",
+      "license": "출처 인용",
+      "bytes": 2089933,
+      "sha256": "82216c64fc68052b18a639baffe5e3d4264ef8b87344300409471b1645d16540",
+      "status": "downloaded"
+    }
+  ],
+  "nutritionReferences": [
+    {
+      "code": "D705-324000000-0001",
+      "name": "콩나물 황태국",
+      "basis": "100ml",
+      "referenceSize": "300ml",
+      "sourceId": "mfds-nutrition",
+      "asOf": "2026-10-29",
+      "supplier": null,
+      "nutrition": {
+        "kcal": 30.0,
+        "carbs": 0.99,
+        "protein": 4.6,
+        "fat": 0.87,
+        "sugar": 0.3,
+        "sodium": 129.0
+      }
+    },
+    {
+      "code": "D314-640080000-0001",
+      "name": "샐러드_닭가슴살",
+      "basis": "100g",
+      "referenceSize": "205g",
+      "sourceId": "mfds-nutrition",
+      "asOf": "2026-10-29",
+      "supplier": null,
+      "nutrition": {
+        "kcal": 120.0,
+        "carbs": 2.31,
+        "protein": 9.63,
+        "fat": 8.03,
+        "sugar": 1.73,
+        "sodium": 312.0
+      }
+    },
+    {
+      "code": "P123-213020300-0651",
+      "name": "흑미연자육밥과우삼겹불고기덮밥도시락",
+      "basis": "100g",
+      "referenceSize": "250g",
+      "sourceId": "mfds-nutrition",
+      "asOf": "2026-10-29",
+      "supplier": "(주)에스런치",
+      "nutrition": {
+        "kcal": 148.0,
+        "carbs": 26.8,
+        "protein": 6.8,
+        "fat": 1.88,
+        "sugar": 4.0,
+        "sodium": 180.0
+      }
+    }
+  ],
+  "about": {
+    "policy": "시연용 배송 가능 권역·시간대",
+    "pickup": "실제 정류장 위치 인근 설치 후보",
+    "coordinate": "WGS84"
+  }
+}

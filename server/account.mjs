@@ -1,0 +1,216 @@
+import { templates, koreaDate, addDays, generateSchedule } from './schedule.mjs';
+import { assignMeals, recommend } from './recommend.mjs';
+
+const BAMT_PLANS = [
+  { id: 'post', name: '퇴근 식단 구독', price: 89000, phases: ['post'] },
+  { id: 'both', name: '퇴근·출근 통합 구독', price: 159000, phases: ['post', 'pre'] }
+];
+const BAMT_KINDS = ['night', 'day', 'evening', 'off'];
+const BAMT_TIME = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
+
+class BamtProblem extends Error {
+  constructor(status, code, message) { super(message); this.status = status; this.code = code; }
+}
+const bamtProblem = (status, code, message) => { throw new BamtProblem(status, code, message); };
+const bamtInvalid = message => bamtProblem(400, 'invalid_input', message);
+const bamtObject = item => item !== null && typeof item === 'object' && !Array.isArray(item);
+
+function bamtDateCode(value) {
+  if (typeof value !== 'string' || !/^20\d{2}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function bamtDefaultAccount(now) {
+  return {
+    profile: {
+      areaId: 'busan-gangseo', mode: 'home', pickupId: '', commuteMinutes: 35, receiveAfter: '', sleepAt: '',
+      preferences: { likes: [], avoids: [], allergens: [], protein: 'any', portion: 'any', sodium: 'any', goal: 'any', budget: null }
+    },
+    pattern: { templateId: 'fixed-night', startDate: koreaDate(now), cycle: templates[0].cycle, overrides: {} },
+    subscription: null, orders: []
+  };
+}
+
+function bamtList(value) {
+  if (!Array.isArray(value) || value.length > 15 || value.some(item => typeof item !== 'string'
+      || !/^[가-힣a-zA-Z0-9\s-]{1,24}$/u.test(item) || !item.trim())) {
+    bamtInvalid('식재료는 이름만 최대 15개 입력해 주세요.');
+  }
+  return [...new Set(value.map(item => item.trim()))];
+}
+
+function bamtPreferencePatch(previous, values) {
+  if (!bamtObject(values)) bamtInvalid('음식 선호를 확인해 주세요.');
+  const next = { ...previous };
+  for (const key of ['likes', 'avoids', 'allergens']) if (key in values) next[key] = bamtList(values[key]);
+  const fields = { protein: ['any', 'high'], portion: ['any', 'light', 'regular'],
+    sodium: ['any', 'low'], goal: ['any', 'light', 'balanced'] };
+  for (const [key, choices] of Object.entries(fields)) {
+    if (!(key in values)) continue;
+    if (!choices.includes(values[key])) bamtInvalid('식사 선호 선택값을 확인해 주세요.');
+    next[key] = values[key];
+  }
+  if ('budget' in values) {
+    const budget = values.budget;
+    if (budget !== null && (!Number.isInteger(budget) || budget < 1000 || budget > 50000)) bamtInvalid('한 끼 예산은 1,000~50,000원 범위입니다.');
+    next.budget = budget;
+  }
+  return next;
+}
+
+function bamtProfilePatch(previous, values, catalog) {
+  if (!bamtObject(values)) bamtInvalid('수령 설정을 확인해 주세요.');
+  const profile = { ...previous };
+  if ('areaId' in values) {
+    const region = catalog.areas.find(area => area.id === values.areaId);
+    if (!region) bamtInvalid('목록에서 생활권을 선택해 주세요.');
+    if (profile.areaId !== region.id) profile.pickupId = '';
+    profile.areaId = region.id;
+  }
+  if ('mode' in values) {
+    if (!['home', 'pickup'].includes(values.mode)) bamtInvalid('수령 방식을 선택해 주세요.');
+    profile.mode = values.mode;
+  }
+  if ('pickupId' in values) profile.pickupId = values.pickupId;
+  if (profile.mode === 'home') profile.pickupId = '';
+  const pickups = catalog.areas.find(area => area.id === profile.areaId)?.pickups ?? [];
+  if (profile.pickupId !== '' && !pickups.some(pickup => pickup.id === profile.pickupId)) bamtInvalid('해당 생활권의 수령 후보지를 선택해 주세요.');
+  if ('commuteMinutes' in values) {
+    if (!Number.isInteger(values.commuteMinutes) || values.commuteMinutes < 0 || values.commuteMinutes > 180) bamtInvalid('통근 시간은 0~180분 범위입니다.');
+    profile.commuteMinutes = values.commuteMinutes;
+  }
+  for (const key of ['receiveAfter', 'sleepAt']) {
+    if (!(key in values)) continue;
+    if (values[key] !== '' && (typeof values[key] !== 'string' || !BAMT_TIME.test(values[key]))) bamtInvalid('수령·수면 시간을 24시간 형식으로 입력해 주세요.');
+    profile[key] = values[key];
+  }
+  if ('preferences' in values) profile.preferences = bamtPreferencePatch(profile.preferences, values.preferences);
+  return profile;
+}
+
+function bamtShift(value) {
+  if (!bamtObject(value) || !BAMT_KINDS.includes(value.kind)) bamtInvalid('근무 유형을 확인해 주세요.');
+  if (value.kind === 'off') return { kind: 'off' };
+  const valid = clock => typeof clock === 'string' && BAMT_TIME.test(clock);
+  if (!valid(value.start) || !valid(value.end) || value.start === value.end) bamtInvalid('서로 다른 출근 시간과 퇴근 시간을 입력해 주세요.');
+  return { kind: value.kind, start: value.start, end: value.end };
+}
+
+function bamtPatternPatch(previous, values) {
+  if (!bamtObject(values)) bamtInvalid('근무 설정을 확인해 주세요.');
+  const pattern = { ...previous };
+  if ('startDate' in values) {
+    if (!bamtDateCode(values.startDate)) bamtInvalid('유효한 근무 시작일을 선택해 주세요.');
+    pattern.startDate = values.startDate;
+  }
+  if ('templateId' in values) {
+    const template = templates.find(item => item.id === values.templateId);
+    if (!template) bamtInvalid('근무 유형을 선택해 주세요.');
+    pattern.templateId = template.id;
+    if (values.templateId !== previous.templateId && !('cycle' in values)) pattern.cycle = template.cycle;
+  }
+  if ('cycle' in values) {
+    if (!Array.isArray(values.cycle) || values.cycle.length < 1 || values.cycle.length > 30) bamtInvalid('근무 주기는 1~30일 범위입니다.');
+    pattern.cycle = values.cycle.map(bamtShift);
+  }
+  if ('overrides' in values) {
+    if (!bamtObject(values.overrides)) bamtInvalid('날짜별 근무 예외를 확인해 주세요.');
+    const overrides = { ...previous.overrides };
+    for (const [date, value] of Object.entries(values.overrides)) {
+      if (!bamtDateCode(date)) bamtInvalid('근무를 변경할 날짜가 올바르지 않습니다.');
+      if (value === null) delete overrides[date];
+      else overrides[date] = bamtShift(value);
+    }
+    if (Object.keys(overrides).length > 120) bamtInvalid('날짜별 근무 예외는 최대 120개까지 저장됩니다.');
+    pattern.overrides = overrides;
+  }
+  return pattern;
+}
+
+export function patchBamtAccount(account, patch, catalog) {
+  return { ...account,
+    profile: 'profile' in patch ? bamtProfilePatch(account.profile, patch.profile, catalog) : account.profile,
+    pattern: 'pattern' in patch ? bamtPatternPatch(account.pattern, patch.pattern) : account.pattern
+  };
+}
+
+function bamtPlan(account) { return BAMT_PLANS.find(plan => plan.id === account.subscription?.planId) ?? BAMT_PLANS[0]; }
+function bamtArea(account, catalog) { return catalog.areas.find(area => area.id === account.profile.areaId); }
+function bamtForecast(account, catalog, now, days, fromDate = koreaDate(now)) {
+  const schedule = generateSchedule({ pattern: account.pattern, profile: account.profile,
+    area: bamtArea(account, catalog), plan: bamtPlan(account), fromDate, days, now });
+  return assignMeals(schedule, catalog.meals, account.profile);
+}
+function bamtAtTime(order, now) {
+  if (order.status !== 'planned' && order.status !== 'locked') return order;
+  if (Date.parse(order.receiveAt) <= now) return { ...order, status: 'ready' };
+  return Date.parse(order.cutoffAt) <= now ? { ...order, status: 'locked' } : order;
+}
+
+function bamtReconcile(account, catalog, now, refreshMenus = false) {
+  const current = koreaDate(now);
+  const prior = bamtForecast(account, catalog, now, 1, addDays(current, -1)).slice(0, 1);
+  const next = [...prior, ...bamtForecast(account, catalog, now, 30, current)];
+  const active = account.subscription?.status === 'active';
+  const { areaId, mode, pickupId } = account.profile;
+  const receipt = { areaId, mode, pickupId };
+  const rows = active ? next.flatMap(work => work.deliveries.filter(item => item.mealId && item.receiveAt
+    && Date.parse(item.cutoffAt) > now).map(item => ({ ...item, workDate: work.workDate, status: 'planned', receipt }))) : [];
+  const eligible = Object.fromEntries(['post', 'pre'].map(phase => [phase,
+    new Set(recommend(catalog.meals, account.profile, phase).map(item => item.mealId))]));
+  const candidates = new Map(rows.map(row => [row.id, row]));
+  const old = new Map(account.orders.map(order => [order.id, bamtAtTime(order, now)]));
+  for (const [id, value] of old) {
+    if (['ready', 'locked', 'completed', 'skipped'].includes(value.status)) { candidates.set(id, value); continue; }
+    const nextOrder = candidates.get(id);
+    if (!nextOrder) {
+      candidates.set(id, value.status === 'cancelled' ? value : { ...value, status: 'cancelled',
+        reason: active ? '근무일 또는 수령 조건이 변경됐어요.' : '구독 상태가 변경됐어요.' });
+    } else if ((!refreshMenus || value.manual) && value.status === 'planned' && eligible[nextOrder.phase].has(value.mealId)) {
+      candidates.set(id, { ...nextOrder, mealId: value.mealId, ...(value.manual && { manual: true }) });
+    }
+  }
+  return { ...account, orders: [...candidates.values()].sort((a, b) => a.receiveAt.localeCompare(b.receiveAt) || a.id.localeCompare(b.id)) };
+}
+
+function bamtView(account, catalog, now, days, phase) {
+  const forecast = bamtForecast(account, catalog, now, days);
+  const orders = new Map(account.orders.map(order => [order.id, order]));
+  const orderDates = new Map();
+  for (const order of account.orders) {
+    if (!orderDates.has(order.workDate)) orderDates.set(order.workDate, []);
+    orderDates.get(order.workDate).push(order);
+  }
+  const schedule = forecast.map(work => {
+    const deliveryIds = new Set(work.deliveries.map(item => item.id));
+    const pastOrders = (orderDates.get(work.workDate) ?? []).filter(order => !deliveryIds.has(order.id));
+    return { ...work, deliveries: [...work.deliveries.map(item => orders.get(item.id) ?? item), ...pastOrders] };
+  });
+  return { ...account, schedule, recommendations: recommend(catalog.meals, account.profile, phase) };
+}
+
+function bamtChangeOrder(account, id, input, catalog, now) {
+  const order = account.orders.find(item => item.id === id);
+  if (!order) bamtProblem(404, 'not_found', '배송 일정을 찾을 수 없어요.');
+  const action = input.action;
+  if (!['skip', 'restore', 'change', 'complete'].includes(action)) bamtInvalid('배송 변경을 선택해 주세요.');
+  const editable = Date.parse(order.cutoffAt) > now;
+  let next;
+  if (action === 'complete' && order.status === 'ready') next = { ...order, status: 'completed' };
+  else if (action === 'skip' && order.status === 'planned' && editable) next = { ...order, status: 'skipped' };
+  else if (action === 'restore' && order.status === 'skipped' && editable && account.subscription?.status === 'active') {
+    next = { ...order, status: 'planned' };
+    const reconciled = bamtReconcile({ ...account, orders: account.orders.map(item => item.id === id ? next : item) }, catalog, now);
+    if (reconciled.orders.find(item => item.id === id)?.status === 'planned') return reconciled;
+    bamtProblem(409, 'order_unavailable', '현재 설정에서는 이 배송을 다시 예약할 수 없어요.');
+  } else if (action === 'change' && order.status === 'planned' && editable) {
+    const chosen = catalog.meals.find(meal => meal.id === input.mealId);
+    const allocated = account.orders.filter(item => item.id !== id && item.mealId === input.mealId
+      && ['planned', 'locked'].includes(item.status)).length;
+    const allowed = recommend(catalog.meals, account.profile, order.phase).some(item => item.mealId === input.mealId);
+    if (!allowed || allocated >= chosen.stock) bamtProblem(422, 'meal_unavailable', '선호·재고·수령 지역 조건을 충족하는 메뉴를 선택해 주세요.');
+    next = { ...order, mealId: input.mealId, manual: true };
+  } else bamtProblem(409, 'order_locked', '배송 변경 마감이 지났거나 현재 상태에서 변경할 수 없어요.');
+  return { ...account, orders: account.orders.map(item => item.id === id ? next : item) };
+}
