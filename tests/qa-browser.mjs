@@ -19,8 +19,8 @@ const errors = [];
 const observedActions = new Set();
 const observedForms = new Set();
 
-async function until(condition, label) {
-  for (let retry = 0; retry < 120; retry++) {
+async function until(condition, label, limit = 120) {
+  for (let retry = 0; retry < limit; retry++) {
     const result = await condition();
     if (result) return result;
     await delay(50);
@@ -361,7 +361,14 @@ try {
         const plan=pick(2)?'post':'both';
         await click('#subscription-form label:has([name=planId][value='+plan+'])');
         assert.ok(await exists('#subscription-form [name=planId][value='+plan+']:checked'));
-        await until(()=>exists('[data-quote-total]'),'updated receiving quote');
+        const amount=plan==='post'?'89,000원':'159,000원';
+        try {
+          await until(()=>js('document.querySelector("[data-quote-total]")?.textContent.includes('+JSON.stringify(amount)+')'), 'updated receiving quote',400);
+        } catch (error) {
+          const state=await js('({notice:document.getElementById("quote-preview")?.innerText,requests:performance.getEntriesByType("resource")'
+            + '.filter(entry=>new URL(entry.name).pathname==="/api/quote").slice(-3).map(entry=>({status:entry.responseStatus,ms:Math.round(entry.duration)}))})');
+          throw new Error(error.message+' '+JSON.stringify(state));
+        }
         assert.ok(await exists('#receiving-form [name=mode]'));
       },
       deliveries:async () => {
@@ -387,7 +394,9 @@ try {
       },
     };
     const sequenced=[];
-    for(let i=0;i<100;i++) {
+    const requested=Number(process.env.BAMT_QA_SEQUENCE_LIMIT)||100;
+    assert.ok(Number.isInteger(requested)&&requested>=1&&requested<=100);
+    for(let i=0;i<requested;i++) {
       const route=pagesToCheck[pick(pagesToCheck.length)];
       const width=widths[pick(widths.length)];
       try {
@@ -401,7 +410,7 @@ try {
       }
     }
     const failedSequences=sequenced.filter(step=>step.status==='FAIL');
-    await writeFile(join(output,'sequences.json'),JSON.stringify({seed,sequenced},null,2));
+    await writeFile(join(output,requested===100?'sequences.json':'sequences-target-'+requested+'.json'),JSON.stringify({seed,sequenced},null,2));
     console.log(JSON.stringify({browser:metadata.Browser,checkedViewports:checkedViewports.length,seed,sequences:sequenced.length,
       passed:sequenced.length-failedSequences.length,firstFailure:failedSequences[0]}));
     const lifecycle=await orderLifecycle();

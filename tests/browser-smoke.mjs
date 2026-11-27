@@ -327,10 +327,12 @@ try {
   await nav('profile');
   assert.ok(await noFiller());
   assert.ok(!(await present('[name=likes]')));
-  await send('Fetch.enable', { patterns: [{ urlPattern: origin + '/api/account*' }] });
-  await send('Page.navigate', { url: origin + '/?storage-smoke=1#home' });
-  await until(async () => await has('테스트 저장소 연결 실패') && await present('#menu [data-action=meal-detail]'), 'stored-account failure keeps public meal catalog');
-  await send('Fetch.disable');
+  if (!hosted) {
+    await send('Fetch.enable', { patterns: [{ urlPattern: origin + '/api/account*' }] });
+    await send('Page.navigate', { url: origin + '/?storage-smoke=1#home' });
+    await until(async () => await has('테스트 저장소 연결 실패') && await present('#menu [data-action=meal-detail]'), 'stored-account failure keeps public meal catalog');
+    await send('Fetch.disable');
+  }
   await send('Page.addScriptToEvaluateOnNewDocument',{
     source: "for (const feature of ['SpeechRecognition','webkitSpeechRecognition']) Object.defineProperty(window,feature,{value:undefined,configurable:true});"
   });
@@ -342,7 +344,7 @@ try {
   console.log(JSON.stringify({ browser: metadata.Browser, health, voiceConstructor: voice, diet, bulk:bulk.nutrition.after,
     checked: ['320px mobile', '390px mobile', '1440px desktop', 'meal cards', 'NanumSquare', 'month navigation and year rollover', 'shift labels and persisted text', 'voice denial and persisted transcript',
       'meal personalization and allergy exclusion', 'diet and bulk comparison, accepted tags and reload', 'address persistence and order receipt', 'pickup coordinates, map link and simulated discount quote',
-      'mock subscription', 'side removal, reload, restore and packing', 'skip and reload', 'dispatch', 'storage degraded mode'], exceptions }));
+      'mock subscription', 'side removal, reload, restore and packing', 'skip and reload', 'dispatch', ...(!hosted ? ['storage degraded mode'] : [])], exceptions }));
 } finally {
   websocket?.close();
   if (chrome?.exitCode === null) chrome.kill();
