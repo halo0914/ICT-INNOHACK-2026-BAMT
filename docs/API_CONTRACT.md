@@ -5,16 +5,17 @@ JSON, UTF-8. 응답 성공은 표의 리소스, 실패는 `{error:{code,message}
 | 방식 및 경로 | 인증 | 요청 또는 결과 |
 | --- | --- | --- |
 | GET `/api/health` | 없음 | DB 조회, 메뉴·시연 권역 수 |
-| GET `/api/catalog` | 없음 | 공공 지역 자료, 시연 상품, 구독안, 예시 근무 주기 |
+| GET `/api/catalog` | 없음 | 공공 지역 자료, 시연 상품과 구성용 음식, 구독안, 예시 근무 주기 |
 | GET `/api/regions/:id` | 없음 | 권역과 해당 산업단지·공급 후보 |
 | POST `/api/sessions` | 없음 | 새 시연 세션 토큰, 201 |
-| GET `/api/account?days=30&phase=post` | 필요 | 프로필, 근무 패턴, 일정, 추천, 구독, 저장 주문 |
+| GET `/api/account?days=30&phase=post` | 필요 | 프로필, 근무 패턴, 일정, KST 기준 `weekly` 7일, 기존 추천, 구독, 저장 주문 |
 | PATCH `/api/account` | 필요 | `{profile?,pattern?}` 공유 필드만 병합, 변경 가능 일정 재계산 |
+| POST `/api/meal-design` | 필요 | `{stateText,likes,allergyStatus,allergens,modelConsent?}`로 식단 구성 및 저장 |
 | POST `/api/parse` | 필요 | `{text,consent?}`에서 구조를 제안하고 저장하지 않음 |
 | GET `/api/quote?planId=both&days=14` | 필요 | 상품을 선택했을 때 마감 전 후보 일정. 결제와 상태 변경 없음 |
-| POST `/api/subscription` | 필요 | `{planId}`. 구독 및 모의 주문 저장, 201 |
+| POST `/api/subscription` | 필요 | `{planId,useMealDesign?}`. 구독 및 모의 주문 저장, 201 |
 | PATCH `/api/subscription` | 필요 | `{status}`. `paused`, `active`, `cancelled` |
-| PATCH `/api/orders/:id` | 필요 | `{action,mealId?}`. `skip`, `restore`, `change`, `complete` |
+| PATCH `/api/orders/:id` | 필요 | `{action,mealId?,foodId?}`. `skip`, `restore`, `change`, `complete`, `exclude-food`, `restore-food` |
 | GET `/api/dispatch` | 필요 | 지역 좌표를 쓰는 동일 가상 주문의 거리 비교와 권역별 수요 |
 | POST `/api/dispatch` | 필요 | `{origin:[lat,lon],orders:[{id,coordinate:[lat,lon],receiveAt}]}` 가상 주문 1~30건의 보고서 |
 
