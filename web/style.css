@@ -123,6 +123,8 @@ h1, h2, h3, h4 { line-height: 1.24; word-break: keep-all; overflow-wrap: anywher
 .panel--flush { padding: 0; }
 .detail-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow-wrap: anywhere; }
 .detail-stack .text-link { white-space: normal; }
+.detail-stack .meta-list dt { flex: 0 0 auto; max-width: 44%; word-break: keep-all; }
+.detail-stack .meta-list dd { min-width: 0; }
 .fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
 .fieldset legend { font-weight: 760; padding: 0; margin-bottom: 7px; }
 .field { display: grid; gap: 6px; min-width: 0; font-size: .88rem; font-weight: 740; }
