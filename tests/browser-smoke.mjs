@@ -117,15 +117,31 @@ try {
 
   await nav('shifts');
   await until(() => present('#pattern-form'), 'shift form');
+  const monthHeading = '[data-calendar-month]';
+  await until(() => present(monthHeading), 'year and month at the top of the working calendar');
+  const initialMonth = await run("document.querySelector('[data-calendar-month]').textContent");
+  assert.match(initialMonth, /^\d{4}년 \d{1,2}월$/u);
+  await until(() => present('[data-action=shift-day][aria-current=date]'), 'today highlighted in the Korean calendar');
+  await click('[data-action=calendar-prev]');
+  assert.notEqual(await run("document.querySelector('[data-calendar-month]').textContent"), initialMonth);
+  await click('[data-action=calendar-next]');
+  assert.equal(await run("document.querySelector('[data-calendar-month]').textContent"), initialMonth);
+  const [initialYear, initialMonthNumber] = initialMonth.match(/\d+/g).map(Number);
+  for (let month = initialMonthNumber; month < 12; month++) await click('[data-action=calendar-next]');
+  assert.ok(await has(`${initialYear}년 12월`));
+  await click('[data-action=calendar-next]');
+  assert.ok(await has(`${initialYear + 1}년 1월`));
+  await until(() => run(`Boolean(document.querySelector('[data-action=shift-day][data-id="${initialYear + 1}-01-01"]'))`), 'server provides January dates after crossing the year');
+  await click('[data-action=calendar-prev]');
+  for (let month = 12; month > initialMonthNumber; month--) await click('[data-action=calendar-prev]');
+  await until(() => present('[data-action=shift-day][aria-current=date]'), 'current month restored');
   for (const width of [320,390,1440]) {
     await dimensions(width, width < 600 ? 844 : 1000, width < 600);
     assert.ok(await run("(()=>{const e=document.querySelector('#pattern-form [data-cycle-row]:not(.is-off)');return e.innerText.includes('근무 구분')&&e.innerText.includes('출근 시간')&&e.innerText.includes('퇴근 시간')&&e.innerText.includes('다음 날')&&e.scrollWidth<=e.clientWidth+1})()"), width + ' shift labels');
     assert.ok(await run("Array.from(document.querySelectorAll('#pattern-form [data-cycle-row]:not(.is-off) input[type=time]')).every(input=>input.clientWidth>=115&&input.labels.length===1)"), width + ' readable time controls');
   }
   await dimensions(390, 844, true);
-  assert.equal(await run("document.querySelectorAll('[data-action=shift-day]').length"), 30);
-  await click('[data-action=days][data-id="14"]');
-  await until(() => run("document.querySelectorAll('[data-action=shift-day]').length===14"), '14-day forecast');
+  assert.ok((await run("document.querySelectorAll('[data-action=shift-day]').length")) >= 28);
   const voice = await run('typeof (window.SpeechRecognition || window.webkitSpeechRecognition)');
   if (voice === 'function') {
     await send('Browser.setPermission', { permission: { name: 'microphone' }, setting: 'denied', origin });
@@ -164,6 +180,8 @@ try {
 
   await nav('meals');
   await until(() => present('#meal-design-form'), 'simplified meal design');
+  assert.ok(await has('어떤 식단을 원하시나요?'));
+  assert.ok(!(await has('요즘 몸 상태는 어떠신가요?')));
   assert.ok(!(await present('[name=likes]')));
   assert.ok(await noFiller());
   if (voice === 'function') {
@@ -194,6 +212,28 @@ try {
     assert.ok(!order.design.parts.some(part => ['side-egg','main-tofu','main-mackerel','side-anchovy','soup-pollock'].includes(part.foodId)));
   }
   await until(() => present('#weekly-meals [data-action=design-detail]'), 'weekly browser design cards');
+  assert.ok(!(await present('#weekly-meals img')));
+  assert.ok(await present('#weekly-meals .weekly-nutrition'));
+  assert.ok(await present('#meal-application [data-nutrition-summary]'));
+  await change('#meal-state-input', '요즘 다이어트를 하고 있어.');
+  await submit('#meal-design-form');
+  await until(() => has('다이어트 맞춤 식단이 적용됐어요'), 'diet conditions active');
+  const diet = (await own()).mealPlanSummary.nutrition.after;
+  assert.ok(diet.kcal > 0);
+  await change('#meal-state-input', '벌크업 중인데 튀긴 음식하고 생선은 빼줘.');
+  await submit('#meal-design-form');
+  await until(() => has('벌크업 맞춤 식단이 적용됐어요'), 'bulking conditions replace diet');
+  const bulk = (await own()).mealPlanSummary;
+  assert.ok(bulk.nutrition.after.kcal > diet.kcal);
+  assert.ok(bulk.nutrition.after.weight > diet.weight);
+  assert.ok(await has('튀김 제외'));
+  assert.ok(await has('생선 제외'));
+  assert.ok(await present('#meal-application [aria-label="변경 전"]'));
+  await run("document.querySelector('#meal-application').scrollIntoView()");
+  await screenshot('meal-application.png');
+  await send('Page.reload');
+  await until(() => has('벌크업 맞춤 식단이 적용됐어요'), 'applied bulking conditions survive reload');
+  assert.ok(await present('#meal-application [data-nutrition-summary]'));
   assert.ok(await noFiller());
   await run("document.querySelector('#weekly-meals').scrollIntoView()");
   await screenshot('meal-results.png');
@@ -205,13 +245,35 @@ try {
   await until(() => has('출근 전 수령 가능'), 'integrated subscription quote');
   await click('#subscription-form [value=post]');
   await change('#receiving-form [name=commuteMinutes]', '43');
+  await change('#receiving-form [name=addressLabel]', '시연 배송지');
+  await change('#receiving-form [name=addressBase]', '부산광역시 강서구 시연로 1');
+  await change('#receiving-form [name=addressDetail]', '모의 수령처');
+  await change('#receiving-form [name=addressInstructions]', '시연 전용');
   await submit('#receiving-form');
   await until(() => has('수령 조건과 예정 일정을 갱신했어요'), 'receiving setting saved');
+  await send('Page.reload');
+  await until(() => run("document.querySelector('#receiving-form [name=addressBase]')?.value === '부산광역시 강서구 시연로 1'"), 'address persisted after reload');
+  assert.equal((await own()).profile.deliveryAddress.label, '시연 배송지');
+  await change('#receiving-form [name=mode]', 'pickup');
+  await change('#receiving-form [name=pickupId]', 'myeongji');
+  await until(() => present('.pickup-map-link'), 'selected pickup coordinate link');
+  assert.ok(await run("new URL(document.querySelector('.pickup-map-link').href).pathname.endsWith(',35.09501255,128.91178023')"));
+  assert.ok(await has('위치 참고 주소'));
+  assert.ok(await present('a[href^="https://map.kakao.com/link/map/"]'));
+  await run("document.querySelector('.pickup-details').scrollIntoView()");
+  await screenshot('pickup-location.png');
+  await submit('#receiving-form');
+  await until(() => has('87,500원'), 'quote includes pickup discount');
+  assert.equal((await own()).profile.deliveryAddress.base, '부산광역시 강서구 시연로 1');
+  await change('#receiving-form [name=mode]', 'home');
+  await submit('#receiving-form');
+  await until(() => run("document.querySelector('[data-quote-total]')?.textContent.includes('89,000원')"), 'home price restored');
   await click('#subscription-form [name=consent]');
   await submit('#subscription-form');
   await until(() => has('모의 결제가 끝났어요'), 'mock subscription persisted');
   await nav('deliveries');
   await until(() => present('[data-order-action=skip]'), 'upcoming delivery entry');
+  assert.ok(await has('부산광역시 강서구 시연로 1'));
   const booked = await own();
   const selected = booked.orders.find(item => item.status === 'planned'
     && item.design?.parts.some(part => part.category === 'side'));
@@ -277,8 +339,9 @@ try {
   assert.ok(await has('글로 입력해 주세요'));
   assert.ok(await present('#natural-input:not(:disabled)'));
   assert.deepEqual(exceptions, []);
-  console.log(JSON.stringify({ browser: metadata.Browser, health, voiceConstructor: voice,
-    checked: ['320px mobile', '390px mobile', '1440px desktop', 'meal cards', 'NanumSquare', 'calendar', 'shift labels and persisted text', 'voice denial and persisted transcript', 'meal construction and allergy exclusion',
+  console.log(JSON.stringify({ browser: metadata.Browser, health, voiceConstructor: voice, diet, bulk:bulk.nutrition.after,
+    checked: ['320px mobile', '390px mobile', '1440px desktop', 'meal cards', 'NanumSquare', 'month navigation and year rollover', 'shift labels and persisted text', 'voice denial and persisted transcript',
+      'meal personalization and allergy exclusion', 'diet and bulk comparison, accepted tags and reload', 'address persistence and order receipt', 'pickup coordinates, map link and simulated discount quote',
       'mock subscription', 'side removal, reload, restore and packing', 'skip and reload', 'dispatch', 'storage degraded mode'], exceptions }));
 } finally {
   websocket?.close();

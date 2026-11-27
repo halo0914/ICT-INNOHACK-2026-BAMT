@@ -74,8 +74,14 @@ function bamtLocalAnalysisNeeded() {
   bamtProblem(503,'local_analysis_needed','외부 분석에 연결하지 못했어요. 기기에서 분석할 수 있어요.');
 }
 
-async function bamtRequestClaude(request, env, domain, text, context) {
-  if (!bamtClaudeConfigured(env)) bamtLocalAnalysisNeeded();
+function bamtIncludesSavedAddress(text, deliveryAddress) {
+  const normalize = value => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const base = normalize(deliveryAddress?.base ?? '');
+  return base.length >= 5 && normalize(text).includes(base);
+}
+
+async function bamtRequestClaude(request, env, domain, text, context, deliveryAddress) {
+  if (!bamtClaudeConfigured(env) || bamtIncludesSavedAddress(text, deliveryAddress)) bamtLocalAnalysisNeeded();
   // The hosting runtime supplies this header. Browser identity and account contents never go upstream.
   const network = request.headers.get('cf-connecting-ip');
   try {
@@ -129,7 +135,7 @@ function bamtSubscribe(account, planId, catalog, now) {
   if (!plan) bamtInvalid('구독 상품을 선택해 주세요.');
   if (!bamtArea(account, catalog)?.eligible) bamtProblem(422, 'unsupported_area', '선택한 생활권은 현재 배송 시연 권역에 포함되지 않아요.');
   const updated = bamtReconcile({ ...account, subscription: {
-    planId, amount: plan.price, status: 'active', payment: 'mock', startedAt: bamtTimeISO(now)
+    planId, ...bamtPricing(plan, account, catalog), status: 'active', payment: 'mock', startedAt: bamtTimeISO(now)
   } }, catalog, now);
   const phases = new Set(updated.orders.filter(order => order.status === 'planned').map(order => order.phase));
   if (!phases.size) {
@@ -200,7 +206,7 @@ export default {
     try {
       if (!pathname.startsWith('/api/')) return bamtStatic(pathname, method);
       if (request.headers.get('sec-fetch-site') === 'cross-site') bamtProblem(403, 'cross_site', '서비스에서 직접 열어 주세요.');
-      if (pathname === '/api/catalog' && method === 'GET') return bamtJson({ ...catalog, plans: BAMT_PLANS, templates,
+      if (pathname === '/api/catalog' && method === 'GET') return bamtJson({ ...catalog, plans: BAMT_PLANS, templates, pickupDiscount: BAMT_PICKUP_DISCOUNT,
         aiAvailable: bamtClaudeConfigured(env), nlpAvailable: true, simulation: true });
       if (pathname.startsWith('/api/regions/') && method === 'GET') return bamtJson(bamtPublicRegion(catalog, pathname.split('/').at(-1)));
       if (!db) bamtProblem(503, 'storage_unavailable', '저장 연결이 일시적으로 어려워요. 메뉴는 탐색할 수 있어요.');
@@ -238,6 +244,9 @@ export default {
         return await run(account => bamtChangeOrder(account, orderId, body, catalog, now));
       }
       const { account } = await bamtReadAccount(db, tokenHash);
+      if (pathname === '/api/calendar' && method === 'GET') {
+        return bamtJson(bamtCalendar(account, catalog, now, searchParams.get('month')));
+      }
       if (pathname === '/api/meal-design' && method === 'POST') {
         bamtAllow(bamtParseRate, tokenHash, 10);
         const input = await bamtReadBody(request);
@@ -247,7 +256,8 @@ export default {
         const useClaude = input.modelConsent === true && Boolean(stateText) && bamtClaudeConfigured(env);
         let analysis = parseHybridMealIntent(stateText, useClaude ? null : bamtNlpHints(input.nlp,'meal'), catalog.foods);
         if (useClaude) {
-          analysis = bamtClaudeMeal(await bamtRequestClaude(request,env,'meal',stateText,{}),stateText,analysis,catalog.foods);
+          analysis = bamtClaudeMeal(await bamtRequestClaude(request,env,'meal',stateText,{},account.profile.deliveryAddress),
+            stateText,analysis,catalog.foods);
           if (!analysis) bamtLocalAnalysisNeeded();
         }
         let previousWeek;
@@ -265,7 +275,7 @@ export default {
         const plan = BAMT_PLANS.find(item => item.id === searchParams.get('planId'));
         if (!plan) bamtInvalid('구독 상품을 선택해 주세요.');
         const preview = bamtForecast({ ...account, subscription: { planId: plan.id } }, catalog, now, days);
-        return bamtJson({ planId: plan.id, schedule: preview.map(row => ({ ...row,
+        return bamtJson({ planId: plan.id, pricing: bamtPricing(plan, account, catalog), schedule: preview.map(row => ({ ...row,
           deliveries: row.deliveries.filter(order => order.cutoffAt && Date.parse(order.cutoffAt) > now)
         })) });
       }
@@ -277,7 +287,7 @@ export default {
         const useClaude = modelConsent === true && bamtClaudeConfigured(env);
         const base = parseBamtInput(normalized, account, now, useClaude ? null : bamtNlpHints(nlp,'shift'));
         if (!useClaude) return bamtJson(base);
-        const extracted = await bamtRequestClaude(request,env,'shift',normalized,bamtClaudeShiftContext(account,now));
+        const extracted = await bamtRequestClaude(request,env,'shift',normalized,bamtClaudeShiftContext(account,now),account.profile.deliveryAddress);
         const preview = bamtClaudeShift(extracted,normalized,base,account);
         if (!preview) bamtLocalAnalysisNeeded();
         return bamtJson(preview);

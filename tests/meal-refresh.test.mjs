@@ -137,3 +137,39 @@ test('an all-locked delivery week keeps the exact saved design and reports the c
   assert.equal(locked.status,'locked');
   assert.deepEqual(locked.design,order.design);
 });
+
+test('saved meal result reports actual nutritional differences and applied conditions for the same guest', async t => {
+  const { call, design } = await mealQa(t);
+  const allergy = { allergyStatus:'specified', allergens:['땅콩'] };
+  const diet = await design('요즘 다이어트를 하고 있어.',allergy);
+  const bulk = await design('요즘 벌크업을 하고 있어.');
+  const compound = await design('벌크업 중인데 튀긴 음식하고 생선은 빼줘.');
+  assert.equal(diet.mealPlanSummary.applied.goal,'diet');
+  assert.equal(bulk.mealPlanSummary.applied.goal,'bulk');
+  assert.notEqual(bulk.mealPlanSummary.applied.provider,'anthropic');
+  assert.deepEqual(bulk.mealPlanSummary.nutrition.before,diet.mealPlanSummary.nutrition.after);
+  assert.ok(bulk.mealPlanSummary.changed > 0);
+  const { before, after } = bulk.mealPlanSummary.nutrition;
+  assert.equal(before.count,after.count);
+  for (const name of ['kcal','weight','protein','carbs']) assert.ok(after[name] > before[name],name);
+  assert.ok(after.kcal >= before.kcal * 1.25);
+  assert.equal(compound.mealPlanSummary.applied.avoidFried,true);
+  assert.ok(compound.mealPlanSummary.applied.avoidIngredients.includes('생선'));
+  const reread = await call('account');
+  assert.deepEqual(reread.mealPlanSummary.applied,compound.mealPlanSummary.applied);
+  assert.deepEqual(reread.mealPlanSummary.nutrition.after,compound.mealPlanSummary.nutrition.after);
+  assert.deepEqual(reread.profile.preferences.allergens,['땅콩']);
+});
+
+test('a midnight shift the following week keeps its pre-shift receipt on the final visible day', async t => {
+  const { call, design } = await mealQa(t);
+  await call('account','PATCH',{pattern:{templateId:'custom',startDate:'2026-12-04',
+    cycle:[{kind:'night',start:'00:00',end:'09:00'}]}});
+  await design('요즘 다이어트를 하고 있어.',{allergens:[],allergyStatus:'none'});
+  const view = await call('subscription','POST',{planId:'both',useMealDesign:true},201);
+  const lastDate = view.weekly.at(-1);
+  const order = lastDate.deliveries.find(slot => slot.id === '2026-12-04-pre');
+  assert.equal(lastDate.date,'2026-12-03');
+  assert.equal(order?.receiveAt,'2026-12-03T14:20:00.000Z');
+  assert.equal(order?.lateSimulation,true);
+});

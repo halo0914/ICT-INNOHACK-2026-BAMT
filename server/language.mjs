@@ -66,6 +66,7 @@ function bamtLanguageDate(value) {
 }
 
 function bamtKoreanClocks(text) {
+  text = text.replace(/밤\s*(?:12|열두)\s*시(?!간)/gu, '00시');
   const expressions = new RegExp(
     '(?:(새벽|아침|오전|오후|저녁|밤|AM|PM)\\s*)?(' + BAMT_CLOCK_NUMBER
     + ')(?:\\s*시(?!간|작)(?:\\s*(반)|\\s*(' + BAMT_NUMBER + ')\\s*분)?|:([0-9]{2})(?![0-9:]))', 'giu');

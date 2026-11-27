@@ -216,7 +216,7 @@ export function parseHybridMealIntent(text, hints, foods) {
   const input = String(text ?? '').normalize('NFKC').toLowerCase().trim();
   const base = parseMealIntent(input);
   if (!input) return { ...base, modelStatus: 'not_needed' };
-  const clauses = input.split(/[,.!?;\n]+|지만|(?:인|하|했|고 있)는?데|인데|으나|그 대신|(?:고|는데)(?=\s+\S+(?:은|는|도|이|가|을|를)\s)/u);
+  const clauses = input.split(/[,.!?;\n]+|지만|(?:인|하|했|고 있)는?데|인데|으나|그 대신|(?:(?<!하)고|는데)(?=\s+\S+(?:은|는|도|이|가|을|를)\s)/u);
   const any = pattern => clauses.some(clause => pattern.test(clause));
   const diet = mealPurposeSignals(clauses, /다이\s*어트|감량|컷팅|커팅|체지방\s*(?:감소|관리)|저칼로리|저열량/u,
     /(?:체중|몸무게|몸\s*중량|살|체지방)(?:을|를|도|은|는)?(?:\s*(?:좀|조금|몇\s*(?:키로|킬로|kg)))?\s*(?:빼|줄|낮|감소|관리)|(?:칼로리|열량).{0,9}(?:줄|낮|제한|조절)|(?:고칼로리|고열량).{0,14}(?:피|제외|말고|안\s*먹)/u);

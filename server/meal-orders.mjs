@@ -116,9 +116,23 @@ export function modularWeeklyPlan(forecast, orders, now, contracted) {
   return result;
 }
 
+const upcomingMeals = week => week.flatMap(day => day.deliveries)
+  .filter(slot => slot.status === 'planned' && slot.design);
+
+function modularNutrition(slots) {
+  if (!slots.length) return null;
+  const totals = { count:slots.length };
+  for (const nutrient of ['kcal','protein','carbs','weight']) {
+    const values = slots.map(slot => slot.design.totals?.[nutrient]);
+    totals[nutrient] = values.every(Number.isFinite)
+      ? Math.round(values.reduce((sum,value) => sum + value,0) / slots.length * 10) / 10 : null;
+  }
+  return totals;
+}
+
 export function modularPlanSummary(week, account, previousWeek) {
   const slots = week.flatMap(day => day.deliveries);
-  const current = slots.filter(slot => slot.status === 'planned' && slot.design);
+  const current = upcomingMeals(week);
   const fixed = slots.filter(slot => ['locked','ready','completed'].includes(slot.status)).length;
   const unavailable = slots.filter(slot => slot.status === 'unavailable').length;
   const signature = slot => JSON.stringify(slot.design?.packing.map(food => [food.foodId, food.grams]));
@@ -127,7 +141,13 @@ export function modularPlanSummary(week, account, previousWeek) {
   const status = account.subscription?.status === 'paused' ? 'paused'
     : current.length ? changed === 0 ? 'unchanged' : 'planned'
       : fixed ? 'locked' : unavailable ? 'unavailable' : 'no_schedule';
-  return { status, editable: current.length, fixed, unavailable, changed };
+  const plan = account.profile.mealDesign;
+  const accepted = current.filter(slot => slot.design.planRevision === plan?.revision && slot.design.goal === plan?.goal);
+  const applied = plan?.appliedAt && accepted.length && status !== 'paused' ? {
+    ...mealConditionDefaults(plan.goal), ...plan.conditions, goal:plan.goal, provider:plan.provider
+  } : null;
+  return { status, editable:current.length, fixed, unavailable, changed, applied,
+    nutrition:{ before:previousWeek ? modularNutrition(upcomingMeals(previousWeek)) : null, after:modularNutrition(current) } };
 }
 
 export function modularChoiceError(order, account, catalog, foodId) {
