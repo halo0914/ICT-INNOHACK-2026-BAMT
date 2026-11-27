@@ -1,4 +1,4 @@
-import { koreaDate } from './schedule.mjs';
+import { koreaDate, templates } from './schedule.mjs';
 import { mealConditionAvoids, mealConditionDefaults } from './meal-design.mjs';
 
 export const BAMT_CLAUDE_MODEL = 'claude-sonnet-5-5';
@@ -220,12 +220,14 @@ export function bamtClaudeShift(value, input, local, account) {
     || value.startDate !== null && !claudeDate(value.startDate)) return null;
   const wrap = (pattern, requestType, questions = [], reference = false) => ({
     pattern, requestType, questions, reference, profile:local.profile, provider:'anthropic', modelStatus:'claude',
-    ...(reference && {note:'시간이 없는 항목은 기존 근무표를 참고했어요. 저장 전에 확인해 주세요.'}),
+    ...(reference && {note:'시간이 없는 항목은 기존 근무표나 대표 근무 시간을 넣었어요. 저장 전에 확인해 주세요.'}),
   });
   if (value.action === 'clarify') return Object.hasOwn(claudeQuestions,value.question)
     && !value.groups.length && !value.overrides.length && value.startDate === null
     ? wrap({},'clarify',[claudeQuestions[value.question]]) : null;
-  if (value.question !== 'none') return null;
+  // A complete cycle without clock times is still a usable draft; missing times come from a reference and are flagged.
+  const timesOnly = value.question === 'times' && value.action === 'create' && value.groups.length > 0;
+  if (value.question !== 'none' && !timesOnly) return null;
   // The local parser's explicit conflict verdict always blocks a proposed change.
   if (local.questions.some(question=>question.includes('서로 다른 조건'))) {
     return wrap({},'clarify',[claudeQuestions.conflict]);
@@ -238,7 +240,8 @@ export function bamtClaudeShift(value, input, local, account) {
   const toShift = row => {
     if (!claudeKinds.includes(row.kind) || [row.start,row.end].some(clock=>clock !== null && !claudeClock(clock))) return null;
     if (row.kind === 'off') return row.start === null && row.end === null ? {kind:'off'} : null;
-    const current = account.pattern.cycle.find(item=>item.kind === row.kind);
+    const current = account.pattern.cycle.find(item=>item.kind === row.kind)
+      ?? templates.flatMap(template=>template.cycle).find(item=>item.kind === row.kind);
     const start = (mentionsClock && row.start) || current?.start;
     const end = (mentionsClock && row.end) || current?.end;
     if (!mentionsClock || row.start === null || row.end === null) reference = true;

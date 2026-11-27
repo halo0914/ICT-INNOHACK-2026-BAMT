@@ -203,3 +203,32 @@ test('a spicy or fried category in Claude exclusions becomes the matching flag i
   assert.equal(bamtClaudeMeal({goal:'balanced', highProtein:false, smallPortion:false, mild:false, noFried:false,
     excluded:[{food:'매운 음식', source:'매운 음식도 괜찮아요'}]}, '매운 음식도 괜찮아요', parseHybridMealIntent('매운 음식도 괜찮아요', null, []), []), null);
 });
+
+test('H2: a complete cycle without clock times becomes a flagged draft instead of a fallback', async t => {
+  const {env,request,guest} = setup(t);
+  env.BAMT_CLAUDE_FETCH = async () => provider({action:'create',question:'times',startDate:null,overrides:[],groups:[
+    {kind:'day',days:3,start:null,end:null},{kind:'evening',days:2,start:null,end:null},{kind:'off',days:2,start:null,end:null},
+  ]});
+  const token = await guest();
+  const {status,data} = await request('parse','POST',{text:'주간 3일, 오후 2일, 휴무 2일',modelConsent:true},token);
+  assert.equal(status,200);
+  assert.equal(data.modelStatus,'claude');
+  assert.deepEqual(data.pattern.cycle.map(day=>day.kind),['day','day','day','evening','evening','off','off']);
+  assert.ok(data.pattern.cycle.filter(day=>day.kind !== 'off').every(day=>day.start && day.end));
+  assert.equal(data.reference,true,'times taken from a reference are flagged for confirmation');
+  assert.match(data.note,/저장 전에 확인/);
+});
+
+test('H2: "4조 2교대" asks for the actual order with the template as an example and proposes nothing', async t => {
+  const {env,request,guest} = setup(t);
+  env.BAMT_CLAUDE_FETCH = async () => provider({action:'clarify',question:'cycle',startDate:null,groups:[],overrides:[]});
+  const token = await guest();
+  for (const body of [{text:'4조 2교대예요.',modelConsent:true},{text:'사조 이교대로 일해요.'}]) {
+    const {status,data} = await request('parse','POST',body,token);
+    assert.equal(status,200);
+    assert.equal(data.requestType,'clarify');
+    assert.equal(data.pattern.cycle,undefined,'no cycle is confirmed for an ambiguous rotation');
+    assert.match(data.questions[0],/4조 2교대는 사업장마다/);
+    assert.match(data.questions[0],/주간 2일, 휴무 2일, 야간 2일, 휴무 2일/);
+  }
+});

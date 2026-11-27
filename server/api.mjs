@@ -144,6 +144,27 @@ async function bamtMutate(db, tokenHash, clock, catalog, edit) {
   bamtProblem(409, 'concurrent_change', '다른 변경사항이 먼저 저장됐어요. 새로고침한 뒤 다시 시도해 주세요.');
 }
 
+// "4조 2교대" names a team rotation but not the order of days, which differs by workplace. When the
+// analysis still needs the cycle, ask with the matching template as an example instead of confirming it.
+function bamtTeamShiftQuestion(result, text) {
+  if (result.requestType !== 'clarify' || result.pattern?.cycle?.length) return result;
+  const match = /([2-4이삼사])\s*조\s*([23이삼])\s*교대/u.exec(text);
+  if (!match) return result;
+  const digit = value => ({ 이:'2', 삼:'3', 사:'4' })[value] ?? value;
+  const name = `${digit(match[1])}조 ${digit(match[2])}교대`;
+  const template = templates.find(item => item.name === name);
+  if (!template) return result;
+  const labels = { day:'주간', evening:'오후', night:'야간', off:'휴무' };
+  const runs = [];
+  for (const shift of template.cycle) {
+    const last = runs.at(-1);
+    if (last?.kind === shift.kind) last.days++;
+    else runs.push({ kind: shift.kind, days: 1 });
+  }
+  const example = runs.map(run => `${labels[run.kind]} ${run.days}일`).join(', ');
+  return { ...result, questions: [`${name}는 사업장마다 근무 순서가 달라요. 예를 들어 "${example}"처럼 실제 근무와 휴무 순서를 알려 주세요.`] };
+}
+
 // Why a new subscription cannot be taken with the current receiving settings, or null. Shared by the quote and subscribe.
 function bamtReceivingBlock(account, catalog) {
   const area = bamtArea(account, catalog);
@@ -337,11 +358,11 @@ export default {
         const normalized = text.trim().normalize('NFC');
         const useClaude = modelConsent === true && bamtClaudeConfigured(env);
         const base = parseBamtInput(normalized, account, now, useClaude ? null : bamtNlpHints(nlp,'shift'));
-        if (!useClaude) return bamtJson(base);
+        if (!useClaude) return bamtJson(bamtTeamShiftQuestion(base, normalized));
         const extracted = await bamtRequestClaude(request,env,'shift',normalized,bamtClaudeShiftContext(account,now),account.profile.deliveryAddress);
         const preview = bamtClaudeShift(extracted,normalized,base,account);
         if (!preview) bamtLocalAnalysisNeeded();
-        return bamtJson(preview);
+        return bamtJson(bamtTeamShiftQuestion(preview, normalized));
       }
       if (pathname === '/api/dispatch' && method === 'GET') return bamtJson(bamtRouteExample(catalog, now));
       if (pathname === '/api/dispatch' && method === 'POST') {
