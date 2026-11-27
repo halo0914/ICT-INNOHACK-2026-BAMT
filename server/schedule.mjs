@@ -141,7 +141,9 @@ export function generateSchedule({ pattern, profile, area, plan, fromDate, days 
       ? pattern.overrides[workDate]
       : dayIndex < 0 ? off : cycle[dayIndex % cycle.length];
     if (!shiftKinds.has(shift?.kind)) throw new RangeError('알 수 없는 근무일 유형입니다.');
-    const row = { workDate, kind: shift.kind, startAt: null, endAt: null, deliveries: [] };
+    const row = { workDate, kind: shift.kind, startAt: null, endAt: null, deliveries: [],
+      // Days before the schedule starts are not rest days; the calendar shows them as unset (V10 L4).
+      ...(dayIndex < 0 && !Object.hasOwn(pattern.overrides ?? {}, workDate) && { beforeStart: true }) };
     if (shift.kind === 'off') return row;
     const start = atTime(workDate, shift.start);
     let end = atTime(workDate, shift.end);

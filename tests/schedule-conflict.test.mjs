@@ -68,3 +68,11 @@ test('L2: the demo-only shift option is gone and a saved demo schedule keeps its
   assert.equal(next.pattern.templateId, 'custom');
   assert.deepEqual(next.pattern.cycle, demoCycle);
 });
+
+test('L4: days before the schedule start are marked unset instead of rest days', async () => {
+  const { generateSchedule } = await import('../server/schedule.mjs');
+  const rows = generateSchedule({ pattern: { startDate: '2026-11-28', cycle: [{ kind: 'night', start: '19:00', end: '07:00' }, { kind: 'off' }] },
+    profile: {}, area: null, fromDate: '2026-11-26', days: 4, now: Date.parse('2026-11-25T00:00:00Z') });
+  assert.deepEqual(rows.map(row => [row.workDate, row.kind, row.beforeStart ?? false]), [
+    ['2026-11-26', 'off', true], ['2026-11-27', 'off', true], ['2026-11-28', 'night', false], ['2026-11-29', 'off', false]]);
+});

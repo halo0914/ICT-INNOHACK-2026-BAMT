@@ -397,3 +397,5 @@ textarea { resize: vertical; }
 .cal-cell .cal-times { font-size: .62rem; font-variant-numeric: tabular-nums; }
 .cal-cell .cal-delivery { font-size: .62rem; font-weight: 700; color: #5a2c17; background: #f6e0cd; border-radius: 4px; padding: 0 3px; font-variant-numeric: tabular-nums; }
 @media (max-width: 420px) { .cal-cell .cal-times, .cal-cell .cal-delivery { font-size: .56rem; letter-spacing: -.02em; } }
+/* V10 L4: days before the schedule starts. */
+.cal-cell--unset { background: repeating-linear-gradient(135deg, var(--paper-light), var(--paper-light) 6px, var(--paper-dark) 6px, var(--paper-dark) 7px); color: var(--muted); }

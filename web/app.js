@@ -84,6 +84,11 @@ const tomorrow = (date) => new Date(Date.parse(date) + 86_400_000).toISOString()
 const phaseGroup = (value) => /^(before|pre|pre[-_]?shift|pre[-_]?work)$/i.test(value ?? '') ? 'before' : 'after';
 const phaseLabel = (value) => phaseGroup(value) === 'before' ? '출근 전' : '퇴근 후';
 const statusName = (status) => orderNames[status] ?? '확인 필요';
+// Display rounding only (V10 L8): weights, kcal and mg as whole numbers, other nutrients to one decimal.
+const amountLabel = (value, unit, key = '') => {
+  const whole = key === 'weight' || unit === 'kcal' || unit === 'mg';
+  return `${money.format(whole ? Math.round(value) : Math.round(value * 10) / 10)}${unit === 'g' && !key ? 'g' : ' ' + unit}`;
+};
 const priceLabel = (value) => Number.isFinite(value) ? `${money.format(value)}원` : '가격 확인 필요';
 const deliveryTime = (value) => value?.receiveAt ?? value?.targetAt;
 const receiveNotice = value => value?.lateSimulation ? ' · 심야 배송 시연' : '';
@@ -220,8 +225,8 @@ function weekDelivery(order) {
   const partsText = parts.map(part => part.name).join(' · ');
   const nutrition = order.design?.totals ?? mealById(order.mealId)?.nutrition;
   const numbers = [
-    Number.isFinite(nutrition?.kcal) && `${money.format(nutrition.kcal)} kcal`,
-    Number.isFinite(nutrition?.protein) && `단백질 ${money.format(nutrition.protein)}g`,
+    Number.isFinite(nutrition?.kcal) && amountLabel(nutrition.kcal,'kcal'),
+    Number.isFinite(nutrition?.protein) && `단백질 ${amountLabel(nutrition.protein,'g','protein')}`,
   ].filter(Boolean).join(' · ');
   const reason = typeof order.reason === 'string' ? order.reason : order.reason?.message;
   return `<div class="weekly-receipt">
@@ -327,7 +332,7 @@ function calendarCells(rows, deliveryOnly = false) {
     const status = row.arrivals.some((order) => completeStatuses.includes(order.status)) ? 'complete' :
       row.arrivals.some((order) => deliveryTime(order) && !cancelStatuses.includes(order.status)) ? 'delivery' :
       row.arrivals.some((order) => cancelStatuses.includes(order.status)) ? 'cancel' : '';
-    const shift = shiftNames[row.kind] ?? '휴무';
+    const shift = row.beforeStart ? '미설정' : shiftNames[row.kind] ?? '휴무';
     // A day changed from the repeating cycle shows its own times (V10 M4).
     const changed = Object.hasOwn(overrides, row.workDate);
     const times = changed && row.kind !== 'off' && row.startAt && row.endAt ? `${clockLabel(row.startAt)}–${clockLabel(row.endAt)}` : '';
@@ -338,7 +343,7 @@ function calendarCells(rows, deliveryOnly = false) {
     const deliveryText = status === 'complete' ? '수령 완료' : arrival ? `배송 ${clockLabel(deliveryTime(arrival))}` : status === 'cancel' ? '배송 취소' : '';
     const deliveryLabel = deliveryText && nextMorning ? deliveryText.replace('배송 ', '배송 ' + nextMorning) : deliveryText;
     const yearMonthDay = row.workDate.slice(8,10);
-    const style = deliveryOnly && status ? status : row.kind;
+    const style = deliveryOnly && status ? status : row.beforeStart ? 'unset' : row.kind;
     const pressed = row.workDate === appState.selectedDate;
     const nextDay = row.endAt && dayKey(row.endAt) !== row.workDate;
     const nextLabel = nextDay ? ' · 다음 날 퇴근' : '';
@@ -448,11 +453,11 @@ function nutritionComparison(nutrition) {
     .filter(([,key]) => Number.isFinite(after[key]));
   if (!reliable.length) return '';
   const differentCount = before?.count && before.count !== after.count;
-  const number = (value, unit) => `${money.format(value)} ${unit}`;
+  const number = (value, unit, key) => amountLabel(value, unit, key);
   return `<div data-nutrition-summary>
     <p class="hint">배송 예정 ${before?.count && !differentCount ? '식단 변경 전후' : '현재 식단'} · 한 끼 평균 참고값${differentCount ? ` · 현재 ${escape(after.count)}건` : ''}</p>
     <dl class="nutrition-grid meal-comparison">${reliable.map(([label,key,unit]) => `<div><dt>평균 ${label}</dt>
-      <dd>${!differentCount && Number.isFinite(before?.[key]) ? `<small aria-label="변경 전">${escape(number(before[key],unit))} →</small>` : ''}<strong aria-label="현재">${escape(number(after[key],unit))}</strong></dd>
+      <dd>${!differentCount && Number.isFinite(before?.[key]) ? `<small aria-label="변경 전">${escape(number(before[key],unit,key))} →</small>` : ''}<strong aria-label="현재">${escape(number(after[key],unit,key))}</strong></dd>
     </div>`).join('')}</dl>
   </div>`;
 }
@@ -523,7 +528,7 @@ function pickupDetails(area, pickup) {
   const isSaved = profile().mode === 'pickup' && profile().areaId === area.id && profile().pickupId === pickup.id;
   const next = isSaved && firstQuoteDelivery();
   return `<div class="pickup-details">
-    <h3>${escape(pickup.name)}</h3>
+    <h3>${escape(pickup.name)} <small class="hint">시연용 픽업 후보지</small></h3>
     <dl class="meta-list">
       <div><dt>위치 참고 주소</dt><dd>${escape(pickup.address || '도로명 주소 확인 중')}</dd></div>
       <div><dt>시연 수령 시간</dt><dd>${escape(windowLabel(pickup.window))}</dd></div>
@@ -532,7 +537,7 @@ function pickupDetails(area, pickup) {
     ${mapped ? `<a class="pickup-map-link" href="${escape(external)}" target="_blank" rel="noopener noreferrer">
       ${icon('pin')}<span><strong>카카오맵에서 위치 확인</strong><small>공개 정류장 좌표 · ${lat.toFixed(6)}, ${lon.toFixed(6)}</small></span>${icon('chevron')}
     </a>` : '<p class="hint">이 후보지의 지도 위치를 확인할 수 없어요.</p>'}
-    <p class="hint">${escape(pickup.instructions || '픽업 시연 후보지입니다. 제휴와 냉장 보관 설비는 미확인 상태입니다.')}</p>
+    <p class="hint">${escape(pickup.instructions || '시연용 픽업 후보지예요. 실제 제휴와 냉장 보관 설비는 확인되지 않았어요.')}</p>
   </div>`;
 }
 function windowLabel(value) {
@@ -541,9 +546,11 @@ function windowLabel(value) {
   if (value?.start && value?.end) return `${value.start} ~ ${value.end}`;
   return '운영 시간 미확인';
 }
-function areaFeedback(area) {
+// The notice follows the chosen receiving method (V10 L3).
+function areaFeedback(area, mode = profile().mode) {
   if (!area) return notice('생활권을 선택해 주세요.');
   if (!supportedArea(area)) return notice(`${josa(area.name,'은','는')} 현재 배송 시범 권역 밖이에요.`, 'alert');
+  if (mode === 'pickup') return notice(`${area.name} 직접 픽업 시연 가능 · 수령 시간은 픽업 후보지마다 달라요. 아래에서 후보지를 확인해 주세요.`, 'success');
   return notice(`${area.name} 맞춤 배송 시연 가능 · 퇴근 수령 ${windowLabel(area.window)}${area.preWindow ? ` · 출근 수령 ${windowLabel(area.preWindow)}` : ''}`, 'success');
 }
 function profileFields() {
@@ -555,7 +562,7 @@ function profileFields() {
     ${field('거주 생활권', select('areaId', [['','선택해 주세요'],...areas().map((a) => [a.id,a.name])], p.areaId, 'required data-control="area"'))}
     ${field('수령 방법', select('mode', [['home','맞춤 배송'],['pickup','직접 픽업']],mode, 'data-control="receive-mode"'))}
   </div>
-  <div data-area-feedback>${areaFeedback(area)}</div>
+  <div data-area-feedback>${areaFeedback(area, mode)}</div>
   <fieldset class="fieldset address-fields" data-address-fields ${mode === 'pickup' ? 'hidden disabled' : ''}>
     <legend>배송지</legend>
     <p class="hint">시연 중에는 가상 주소나 공개 장소를 사용해 주세요.</p>
@@ -820,8 +827,15 @@ function mealDetail(meal) {
 function nutrientSummary(nutrition, includeWeight = false) {
   const rows = includeWeight ? [...nutrientRows, ['총중량', 'weight', 'g']] : nutrientRows;
   return `<dl class="nutrition-grid meal-nutrition">
-    ${rows.map(([label,key,unit]) => `<div><dt>${label}</dt><dd data-nutrient="${key}">${Number.isFinite(nutrition?.[key]) ? `${escape(nutrition[key])} ${unit}` : '미확인'}</dd></div>`).join('')}
+    ${rows.map(([label,key,unit]) => `<div><dt>${label}</dt><dd data-nutrient="${key}">${Number.isFinite(nutrition?.[key]) ? escape(amountLabel(nutrition[key],unit,key)) : '미확인'}</dd></div>`).join('')}
   </dl>`;
+}
+function removedNote(design, excluded) {
+  const removed = list(design.parts).filter(part => excluded.has(part.foodId));
+  if (!removed.length) return '';
+  const grams = removed.reduce((sum, part) => sum + (Number(part.servingGrams) || 0), 0);
+  const kcal = removed.every(part => Number.isFinite(part.nutrition?.kcal)) ? removed.reduce((sum, part) => sum + part.nutrition.kcal, 0) : null;
+  return notice(`반찬 ${removed.length}개를 빼서 도시락이 줄었어요 (−${amountLabel(grams,'g','weight')}${kcal !== null ? `, −${amountLabel(kcal,'kcal')}` : ''}). 대체 반찬은 자동으로 넣지 않아요. 아래 영양 참고값은 뺀 뒤의 값이에요.`);
 }
 function findDesignOrder(id) {
   return orders().find(order => order.id === id) ?? weekly().flatMap(day => list(day.deliveries)).find(order => order.id === id);
@@ -839,13 +853,14 @@ function designDetailBody(order) {
       const wasExcluded = excluded.has(part.foodId);
       const removable = part.category === 'side' || (wasExcluded && part.category === 'soup');
       const label = wasExcluded ? '다시 담기' : '빼기';
-      const sub = [foodCategories[part.category],Number.isFinite(part.servingGrams) ? part.servingGrams + 'g' : '',wasExcluded ? '제외됨' : ''].filter(Boolean).join(' · ');
+      const sub = [foodCategories[part.category],Number.isFinite(part.servingGrams) ? amountLabel(part.servingGrams,'g','weight') : '',wasExcluded ? '제외됨' : ''].filter(Boolean).join(' · ');
       return `<li data-food-id="${escape(part.foodId)}" ${wasExcluded ? 'data-excluded' : ''}>
         <div><strong>${escape(part.name)}</strong><small>${escape(sub)}</small></div>
         ${editable && removable ? statusControl(label,wasExcluded ? 'restore-food' : 'exclude-food',`data-id="${escape(part.foodId)}" aria-label="${escape(part.name)} ${label}"`,'outline') : ''}
       </li>`;
     }).join('')}</ul>
     <p class="inline-error" data-design-error role="alert"></p>
+    ${removedNote(design, excluded)}
     <h3>영양 참고값</h3>
     ${nutrientSummary(design.totals, true)}
     ${design.riskNote ? '<p class="hint">알레르기 교차접촉 여부는 미확인입니다.</p>' : ''}
@@ -1259,7 +1274,7 @@ function updatePickupMode(form) {
   const addressFields = form.querySelector('[data-address-fields]');
   if (addressFields) addressFields.hidden = addressFields.disabled = data.mode === 'pickup';
   const section = form.querySelector('[data-area-feedback]');
-  if (section) section.innerHTML = areaFeedback(area);
+  if (section) section.innerHTML = areaFeedback(area, data.mode);
 }
 async function loadAnalytics() {
   const request = ++appState.analyticsRequest;
@@ -1428,6 +1443,8 @@ function chooseRoute() {
   if (appState.route === 'shifts') appState.patternDraft = currentPatternDraft();
   appState.route = route;
   appState.selectedDate = '';
+  // Entering the shift page starts from the current month (V10 L4).
+  if (route === 'shifts') { appState.calendarMonth = ''; appState.calendar = null; }
   render({focus:true});
   window.scrollTo({top:0,left:0,behavior:'instant'});
   if (route === 'analytics' && appState.account) void loadAnalytics();
