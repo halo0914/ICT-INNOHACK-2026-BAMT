@@ -43,6 +43,13 @@ PILOTS = {
               ("sinpyeong", "신평역 인근", "BSB177630201", "06:30", "09:00"))),
 }
 
+PICKUP_LOCATIONS = {
+    "myeongji": ("부산광역시 강서구 명지동 2307-1", "https://gsg.purpleo.kr/article/14817"),
+    "sinho": ("부산광역시 강서구 신호일로144번길 62", "https://gsg.purpleo.kr/article/19246"),
+    "hadan": ("부산광역시 사하구 낙동남로 1424", "https://gsg.purpleo.kr/article/10154"),
+    "sinpyeong": ("부산광역시 사하구 신평동 662", "https://gsg.purpleo.kr/article/10122"),
+}
+
 
 def read_rows(path):
     raw = path.read_bytes()
@@ -160,12 +167,16 @@ def make_areas(stops, ul_stops, complexes, resident_rows):
             "coordinate": stop_position(stop_id), "coordinateLabel": area_point_name,
             "window": {"start": "05:00", "end": close},
             "preWindow": {"start": "16:00", "end": "20:00"},
+            "lateWindow": {"start": "20:00", "end": "00:30"},
             "windowPolicy": "simulation",
             "sourceIds": source_ids,
             "residents": residents,
             "pickups": [
                 {"id": pickup_id, "name": name, "coordinate": stop_position(pickup_stop),
                  "stopId": pickup_stop, "sourceId": "tagobus", "candidate": True,
+                 "status": "candidate", "address": PICKUP_LOCATIONS[pickup_id][0],
+                 "addressSourceUrl": PICKUP_LOCATIONS[pickup_id][1], "addressType": "stop-reference",
+                 "instructions": "정류장 표지 기준 시연 후보지예요. 현장 수령은 아직 운영하지 않아요.",
                  "window": {"start": opens, "end": closes}, "windowPolicy": "simulation"}
                 for pickup_id, name, pickup_stop, opens, closes in pickup_specs
             ],

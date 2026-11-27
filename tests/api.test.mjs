@@ -1,3 +1,4 @@
+import { ensureTestAddress } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -13,6 +14,7 @@ const setup = t => {
   t.after(() => DB.close());
   const env = { DB, BAMT_TEST_NOW: now };
   async function req(path, { method = 'GET', token, body } = {}) {
+    if (path === 'subscription' && method === 'POST') await ensureTestAddress(async () => (await req('account', { token })).body.profile, profile => req('account', { method: 'PATCH', token, body: { profile } }));
     const response = await worker.fetch(new Request('http://bamt.test/api/' + path, {
       method,
       headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), 'content-type': 'application/json' },
@@ -92,7 +94,34 @@ test('G: parser previews changes and leaves account untouched with provider offl
   assert.deepEqual((await req('account', { token })).body.pattern, original.body.pattern);
 });
 
-test('H: a failed external analyzer returns the safe local draft', async t => {
+test('naturally worded work cycles, clock times and KST start date persist when confirmed', async t => {
+  const { req, session } = setup(t);
+  const token = await session();
+  const preview = text => req('parse', { method: 'POST', token, body: { text } });
+  await req('account', { method: 'PATCH', token, body: { pattern: { startDate: '2026-11-25' } } });
+  const before = (await req('account', { token })).body.pattern;
+  for (const text of ['야간 4일 근무하고 2일 쉬어요.', '4일은 야간, 2일은 휴무예요.']) {
+    const r = await preview(text);
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.pattern.cycle.map(entry => entry.kind), ['night','night','night','night','off','off']);
+  }
+  const clocks = (await preview('오후 7시에 출근해서 오전 7시에 퇴근해요.')).body.pattern.cycle;
+  assert.equal(clocks[0].start, '19:00');
+  assert.equal(clocks[0].end, '07:00');
+  const alternate = (await preview('출근 시간은 오후 8시 30분, 퇴근은 오전 6시.')).body.pattern.cycle;
+  assert.deepEqual([alternate[0].start, alternate[0].end], ['20:30','06:00']);
+  assert.equal((await preview('이번 주기는 오늘부터 시작해요.')).body.pattern.startDate, '2026-11-27');
+  const proposal = (await preview('4일은 야간, 2일은 휴무예요. 출근은 오후 8시, 퇴근은 오전 6시. 오늘부터 시작해요.')).body.pattern;
+  assert.deepEqual((await req('account', { token })).body.pattern, before);
+  const applied = await req('account?days=14', { method: 'PATCH', token, body: { pattern: proposal } });
+  assert.equal(applied.status, 200);
+  assert.equal(applied.body.schedule[0].startAt, '2026-11-27T11:00:00.000Z');
+  assert.equal(applied.body.schedule[0].endAt, '2026-11-27T21:00:00.000Z');
+  assert.equal(applied.body.schedule[4].kind, 'off');
+  assert.equal((await req('account', { token })).body.pattern.startDate, '2026-11-27');
+});
+
+test('H: a legacy key cannot activate an external analyzer', async t => {
   const DB = openDatabase();
   t.after(() => DB.close());
   let attempted = false;
@@ -106,7 +135,8 @@ test('H: a failed external analyzer returns the safe local draft', async t => {
   }), env);
   const result = await reply.json();
   assert.equal(reply.status, 200);
-  assert.equal(attempted, true);
+  assert.equal(attempted, false);
+  assert.equal(result.modelStatus, 'rules');
   assert.equal(result.provider, 'local');
   assert.equal(result.pattern.cycle[0].end, '07:00');
 });
