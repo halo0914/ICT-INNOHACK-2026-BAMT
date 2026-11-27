@@ -1,6 +1,7 @@
 import { koreaDate, addDays, templates, simulateDispatch } from './schedule.mjs';
 import { parseBamtInput } from './language.mjs';
 import { patchBamtAccount } from './account.mjs';
+import { analyzeModularMeal } from './meal-orders.mjs';
 
 const BAMT_MAX_INPUT = 24000;
 const bamtSecurity = {
@@ -158,11 +159,13 @@ export default {
   async fetch(request, env) {
     const { pathname, searchParams } = new URL(request.url);
     const method = request.method;
+    const requestedAt = Date.now();
     const now = bamtNow(env), db = env.DB, catalog = env.BAMT_CATALOG_OVERRIDE ?? BAMT_CATALOG;
     try {
       if (!pathname.startsWith('/api/')) return bamtStatic(pathname, method);
       if (request.headers.get('sec-fetch-site') === 'cross-site') bamtProblem(403, 'cross_site', '서비스에서 직접 열어 주세요.');
-      if (pathname === '/api/catalog' && method === 'GET') return bamtJson({ ...catalog, plans: BAMT_PLANS, templates, aiAvailable: Boolean(env.BAMT_AI_API_KEY), simulation: true });
+      if (pathname === '/api/catalog' && method === 'GET') return bamtJson({ ...catalog, plans: BAMT_PLANS, templates,
+        aiAvailable: Boolean(env.BAMT_AI_API_KEY || env.OPENAI_API_KEY), simulation: true });
       if (pathname.startsWith('/api/regions/') && method === 'GET') return bamtJson(bamtPublicRegion(catalog, pathname.split('/').at(-1)));
       if (!db) bamtProblem(503, 'storage_unavailable', '저장 연결이 일시적으로 어려워요. 메뉴는 탐색할 수 있어요.');
       if (pathname === '/api/health' && method === 'GET') {
@@ -186,8 +189,8 @@ export default {
         });
       }
       if (pathname === '/api/subscription' && method === 'POST') {
-        const { planId } = await bamtReadBody(request);
-        return await run(account => bamtSubscribe(account, planId, catalog, now), 201);
+        const { planId, useMealDesign } = await bamtReadBody(request);
+        return await run(account => bamtSubscribe(useMealDesign === true ? bamtEnableMealDesign(account) : account, planId, catalog, now), 201);
       }
       if (pathname === '/api/subscription' && method === 'PATCH') {
         const { status } = await bamtReadBody(request);
@@ -199,6 +202,20 @@ export default {
         return await run(account => bamtChangeOrder(account, orderId, body, catalog, now));
       }
       const { account } = await bamtReadAccount(db, tokenHash);
+      if (pathname === '/api/meal-design' && method === 'POST') {
+        bamtAllow(bamtParseRate, tokenHash, 10);
+        const input = await bamtReadBody(request);
+        if (typeof input.stateText !== 'string' || input.stateText.length > 400) bamtInvalid('현재 상태는 400자 이내로 입력해 주세요.');
+        bamtSetMealDesign(account, input, null); // Validate preferences before any optional external request.
+        const analysis = await analyzeModularMeal(input.stateText.trim().normalize('NFC'), input.modelConsent === true, env);
+        let previousWeek;
+        const updated = await bamtMutate(db, tokenHash, now, catalog, previous => {
+          previousWeek = bamtWeekly(previous, catalog, now);
+          const withState = bamtSetMealDesign(previous, input, analysis, now, requestedAt);
+          return bamtStoreMealDraft(bamtReconcile(withState, catalog, now, true), catalog, now);
+        });
+        return bamtJson(bamtView(updated, catalog, now, days, phase, previousWeek));
+      }
       if (pathname === '/api/quote' && method === 'GET') {
         const plan = BAMT_PLANS.find(item => item.id === searchParams.get('planId'));
         if (!plan) bamtInvalid('구독 상품을 선택해 주세요.');
@@ -212,8 +229,7 @@ export default {
         const { text, consent } = await bamtReadBody(request);
         if (typeof text !== 'string' || !text.trim() || text.length > 400) bamtInvalid('근무나 선호를 400자 이내로 입력해 주세요.');
         const normalized = text.trim().normalize('NFC');
-        const mayShare = consent === true && !/@|(?:\d[ -]?){7,}/.test(normalized);
-        return bamtJson(await parseBamtInput(normalized, account, env, mayShare, now, env.BAMT_FETCH_MODEL ?? fetch));
+        return bamtJson(await parseBamtInput(normalized, account, env, consent === true, now, env.BAMT_FETCH_MODEL ?? fetch));
       }
       if (pathname === '/api/dispatch' && method === 'GET') return bamtJson(bamtRouteExample(catalog, now));
       if (pathname === '/api/dispatch' && method === 'POST') {

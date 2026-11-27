@@ -2,12 +2,14 @@ import { readdir, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { foodPhotos, mealPhotoFor } from '../web/food-images.js';
 
 const path = name => new URL('../' + name, import.meta.url);
 const type = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg',
-  '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon'
+  '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon',
+  '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8'
 };
 const assets = {};
 async function addAssets(directory, prefix = '') {
@@ -20,9 +22,19 @@ async function addAssets(directory, prefix = '') {
   }
 }
 await addAssets('web');
+for (const photo of foodPhotos) {
+  for (const variant of [photo.small, photo.large].filter(Boolean)) {
+    if (!assets[variant.path]) throw new Error(`Missing food asset ${photo.id}: ${variant.path}`);
+  }
+}
 const json = async name => JSON.parse(await readFile(path('data/' + name + '.json'), 'utf8'));
-const catalog = { ...(await json('regions')), meals: await json('meals') };
-const units = ['schedule', 'recommend', 'language', 'account', 'api'];
+const meals = (await json('meals')).map(meal => ({ ...meal, image: mealPhotoFor(meal.id)?.large?.path ?? null }));
+const foods = await json('foods');
+for (const food of foods) {
+  if (food.image && !assets[food.image]) throw new Error(`Missing component image for ${food.id}`);
+}
+const catalog = { ...(await json('regions')), meals, foods };
+const units = ['schedule', 'recommend', 'model', 'language', 'meal-design', 'meal-orders', 'account', 'api'];
 const code = await Promise.all(units.map(async name => {
   const source = await readFile(path('server/' + name + '.mjs'), 'utf8');
   // The audited Worker uses Web APIs only. Bundle sibling named imports into one entry.
