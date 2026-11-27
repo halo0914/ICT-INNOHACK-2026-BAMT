@@ -390,3 +390,10 @@ textarea { resize: vertical; }
 .weekly-feedback { margin-block: -8px 14px; }
 
 [data-analytics-region], [data-analytics-results] { display: contents; }
+
+/* V10 M4·L10: changed days and deliveries shown together with the shift. */
+.cal-cell--changed { border-bottom: 3px solid var(--plum); }
+.cal-changed { margin-left: 1px; font-weight: 800; color: var(--plum); }
+.cal-cell .cal-times { font-size: .62rem; font-variant-numeric: tabular-nums; }
+.cal-cell .cal-delivery { font-size: .62rem; font-weight: 700; color: #5a2c17; background: #f6e0cd; border-radius: 4px; padding: 0 3px; font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) { .cal-cell .cal-times, .cal-cell .cal-delivery { font-size: .56rem; letter-spacing: -.02em; } }

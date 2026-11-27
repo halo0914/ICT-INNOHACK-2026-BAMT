@@ -304,7 +304,9 @@ function calendarCells(rows, deliveryOnly = false) {
   const weekDays = ['일','월','화','수','목','금','토'];
   const days = new Map(valid.map((row) => [row.workDate, {...row, arrivals:[]}]));
   if (!days.size) return empty('표시할 일정이 없어요', '근무 시작일과 주기를 저장해 주세요.');
-  const deliveries = deliveryOnly ? orders() : valid.flatMap((row) => list(row.deliveries));
+  // The shift calendar shows each shift's own delivery on that shift; the delivery calendar files by arrival day.
+  if (!deliveryOnly) for (const day of days.values()) day.arrivals = list(day.deliveries);
+  const deliveries = deliveryOnly ? orders() : [];
   const boundary = tomorrow(valid.at(-1).workDate);
   for (const order of deliveries) {
     const receiveDay = dayKey(deliveryTime(order));
@@ -314,18 +316,31 @@ function calendarCells(rows, deliveryOnly = false) {
   }
   const pad = dateObj(valid[0].workDate).getUTCDay();
   const today = dayKey(new Date());
+  const overrides = account()?.pattern?.overrides ?? {};
   const cells = [...days.values()].map((row) => {
     const status = row.arrivals.some((order) => completeStatuses.includes(order.status)) ? 'complete' :
       row.arrivals.some((order) => deliveryTime(order) && !cancelStatuses.includes(order.status)) ? 'delivery' :
       row.arrivals.some((order) => cancelStatuses.includes(order.status)) ? 'cancel' : '';
-    const label = deliveryOnly ? ({complete:'완료', delivery:'배송', cancel:'취소'}[status] ?? shiftNames[row.kind] ?? '휴무') : shiftNames[row.kind] ?? '휴무';
+    const shift = shiftNames[row.kind] ?? '휴무';
+    // A day changed from the repeating cycle shows its own times (V10 M4).
+    const changed = Object.hasOwn(overrides, row.workDate);
+    const times = changed && row.kind !== 'off' && row.startAt && row.endAt ? `${clockLabel(row.startAt)}–${clockLabel(row.endAt)}` : '';
+    // Work and delivery are shown together so a delivery never hides the shift (V10 L10).
+    const arrival = row.arrivals.filter((order) => deliveryTime(order) && !cancelStatuses.includes(order.status))
+      .sort((a,b) => Date.parse(deliveryTime(a)) - Date.parse(deliveryTime(b)))[0];
+    const nextMorning = arrival && dayKey(deliveryTime(arrival)) !== row.workDate ? '다음 날 ' : '';
+    const deliveryText = status === 'complete' ? '수령 완료' : arrival ? `배송 ${clockLabel(deliveryTime(arrival))}` : status === 'cancel' ? '배송 취소' : '';
+    const deliveryLabel = deliveryText && nextMorning ? deliveryText.replace('배송 ', '배송 ' + nextMorning) : deliveryText;
     const yearMonthDay = row.workDate.slice(8,10);
     const style = deliveryOnly && status ? status : row.kind;
     const pressed = row.workDate === appState.selectedDate;
     const nextDay = row.endAt && dayKey(row.endAt) !== row.workDate;
-    const nextLabel = nextDay && !deliveryOnly ? ' · 다음 날 퇴근' : '';
-    const content = `<b>${escape(Number(yearMonthDay))}</b><small>${escape(label)}</small>`;
-    return `<button type="button" class="cal-cell cal-cell--${escape(style)}" data-action="${deliveryOnly ? 'delivery-day' : 'shift-day'}" data-id="${escape(row.workDate)}" aria-label="${escape(dateLabel(row.workDate) + ' ' + label + nextLabel)} 상세" ${row.workDate === today ? 'aria-current="date"' : ''} aria-pressed="${pressed}">${content}</button>`;
+    const nextLabel = nextDay ? ' · 다음 날 퇴근' : '';
+    const label = [shift + (changed ? ' · 변경' : ''), times, deliveryLabel].filter(Boolean).join(' · ');
+    const content = `<b>${escape(Number(yearMonthDay))}</b><small>${escape(shift)}${changed ? '<span class="cal-changed" aria-hidden="true">*</span>' : ''}</small>`
+      + (times ? `<small class="cal-times">${escape(times)}</small>` : '')
+      + (deliveryText ? `<small class="cal-delivery">${escape(deliveryText)}</small>` : '');
+    return `<button type="button" class="cal-cell cal-cell--${escape(style)}${changed ? ' cal-cell--changed' : ''}" data-action="${deliveryOnly ? 'delivery-day' : 'shift-day'}" data-id="${escape(row.workDate)}" aria-label="${escape(dateLabel(row.workDate) + ' ' + label + nextLabel)} 상세" ${row.workDate === today ? 'aria-current="date"' : ''} aria-pressed="${pressed}">${content}</button>`;
   });
   return `<div class="calendar" aria-label="${deliveryOnly ? '배송' : '근무'} 캘린더">
     ${weekDays.map((day) => `<span class="weekday">${day}</span>`).join('')}
