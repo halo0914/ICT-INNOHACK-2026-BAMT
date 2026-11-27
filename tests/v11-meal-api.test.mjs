@@ -65,6 +65,24 @@ test('F1: Claude accepts a verified reaction quote and applies the same pending 
   assert.ok(result.mealPreview.parts.every(part=>!part.allergens.includes('달걀')));
 });
 
+test('F1: verified reaction evidence prevails over the model severity label and duplicate exclusion', async t => {
+  const {meal,env} = await guest(t);
+  await meal('계란 위주로 담아 주세요.');
+  env.ANTHROPIC_API_KEY = 'mock-anthropic-test';
+  env.BAMT_CLAUDE_FETCH = async () => Response.json({
+    model:'claude-sonnet-5-5', stop_reason:'end_turn', content:[{type:'text',text:JSON.stringify({
+      goal:'diet', highProtein:false, size:null, mild:false, noFried:false, preferred:[],
+      allergies:[{food:'계란',source:'계란 먹으면 두드러기 나요',kind:'explicit'}],
+      excluded:[{food:'계란',source:'계란 먹으면 두드러기 나요'}],
+    })}],
+  });
+  const result = await meal(reactionText,{modelConsent:true});
+  assert.equal(result.profile.mealDesign.provider,'anthropic');
+  assert.deepEqual(result.profile.preferences.allergens,[]);
+  assert.deepEqual(result.mealUpdate.allergyReview,[{food:'달걀',kind:'uncertain'}]);
+  assert.ok(result.mealPreview.parts.every(part=>!part.allergens.includes('달걀')));
+});
+
 test('F1: an unverifiable Claude allergy claim requests confirmation with no writes or fallback', async t => {
   const {api,meal,env} = await guest(t);
   const saved = await meal('계란 위주로 담아 주세요.');

@@ -1,6 +1,6 @@
 import { koreaDate, shiftDefaults } from './schedule.mjs';
 import { bamtKeepShiftTimes, bamtLanguageReference, bamtShiftClockMentioned, bamtShiftCode } from './language.mjs';
-import { mealAllergyCandidates, mealConditionAvoids, mealConditionDefaults, mealRequestedExcludes, mealRequestedLikes } from './meal-design.mjs';
+import { mealAllergyCandidates, mealCanonicalRequestedFood, mealConditionAvoids, mealConditionDefaults, mealRequestedExcludes, mealRequestedLikes } from './meal-design.mjs';
 
 export const BAMT_CLAUDE_MODEL = 'claude-sonnet-5-5';
 const claudeApiVersion = '2026-10-21';
@@ -165,7 +165,7 @@ export function bamtClaudeMeal(value, input, local, foods) {
   const quotedFood = (entry, keys) => {
     if (!claudeOnlyKeys(entry, keys) || typeof entry.food !== 'string' || typeof entry.source !== 'string') return null;
     const quote = claudeNormalized(entry.source);
-    const food = allowed.get(claudeNormalized(entry.food));
+    const food = mealCanonicalRequestedFood(entry.food,foods) ?? allowed.get(claudeNormalized(entry.food));
     if (!food || quote.length < 3 || !normalizedInput.includes(quote)) return null;
     return food;
   };
@@ -176,8 +176,10 @@ export function bamtClaudeMeal(value, input, local, foods) {
   }
   for (const entry of value.allergies) {
     const food = quotedFood(entry, ['food','source','kind']);
-    if (!food || !mealAllergyCandidates(entry.source, foods).some(item=>item.food === food && item.kind === entry.kind)) return null;
-    if (allergies.get(food) !== 'explicit') allergies.set(food, entry.kind);
+    if (!food || !['explicit','uncertain'].includes(entry.kind)) return null;
+    const evidence = mealAllergyCandidates(entry.source, foods).find(item=>item.food === food);
+    if (!evidence) return null;
+    if (allergies.get(food) !== 'explicit') allergies.set(food, evidence.kind);
   }
   const quotedExclusion = quoted => quoted.length >= 3 && normalizedInput.includes(quoted)
     && /(?:제외|빼|피하|싫|없이|말고|먹지|안먹|못먹|넣지|담지|알레르기|멀리|걸러|사양)/u.test(quoted)
@@ -193,7 +195,9 @@ export function bamtClaudeMeal(value, input, local, foods) {
       flags[category] = true;
       continue;
     }
-    const name = allowed.get(food);
+    const name = mealCanonicalRequestedFood(entry.food,foods) ?? allowed.get(food);
+    if (name && allergies.has(name) && normalizedInput.includes(quoted)
+      && mealAllergyCandidates(entry.source,foods).some(item=>item.food === name)) continue;
     if (!name || !quotedExclusion(quoted)
       || !mealRequestedExcludes(entry.source,foods).includes(name)) return null;
     exclusions.add(name);

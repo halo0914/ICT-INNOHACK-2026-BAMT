@@ -208,6 +208,10 @@ function mealMatchedTerms(text, grammar) {
   return [...new Set([...text.matchAll(grammar.names)].map(([name]) => grammar.aliases.get(name)))];
 }
 
+export function mealCanonicalRequestedFood(name, foods) {
+  return mealGrammarFor(foods).aliases.get(name.normalize('NFKC').trim()) ?? null;
+}
+
 function mealTrailingClause(text, match) {
   return text.slice(match.index + match[0].length).split(/[,.;!?]|지만|는데|으나/u, 1)[0].trimStart();
 }
