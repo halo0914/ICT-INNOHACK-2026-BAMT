@@ -75,3 +75,7 @@
 구독과 가격 결과는 모의 시연의 상태를 반영한다. Claude Mock, 기존 공개 인증 로그, Potion 및 규칙 결과는 별개의 증거다. 외부 라이선스와 지도 URL은 자격 증명 없이 읽기 전용으로 확인했다.
 
 공개 Sites 버전 13에서 신규 합성 게스트의 대표 경로와 이전 합성 게스트 보존을 확인했다. 공개 장애 주입과 인증실패 반복은 생략했다.
+
+## V10 추가 검증
+
+V10 독립 QA 22개 항목의 재현·수정·재검증 결과는 [오류 원장](BUG_REGISTRY.md#v10-독립-qa-22개-항목)에 정리했다. 신규 자동화는 `tests/meal-accumulate.test.mjs`, `tests/receiving-block.test.mjs`, `tests/schedule-conflict.test.mjs`와 `tests/claude.test.mjs`의 H2 사례다.

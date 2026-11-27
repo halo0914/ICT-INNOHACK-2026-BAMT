@@ -85,3 +85,11 @@
 | v8-shift-language.test.mjs | 3 | S-03~06 |
 
 배포 대상 검증에서는 맥락별 상태를 [QA 매트릭스](QA_TEST_MATRIX.md)에 기록한다. 브라우저 조작, 반복 조합 및 독립 NLP 평가의 건수는 Node 테스트 러너 집계와 분리한다.
+
+## V10 변경 기능
+
+- 외부 AI 분석 최초 1회 동의(근무표·식단 공통), 실패 시 기본 분석 안내
+- `POST /api/pattern-check`: 근무 변경 저장 전 변경 마감 배송 충돌 확인(저장 없음)
+- 견적 응답의 `blocked`·`planned`·`perReceipt`, 구독 신청의 수령 가능 검사
+- 식단 요청 병합(`mealDesign.choices`)과 `reset` 초기화
+- 구독 관리의 수령 횟수 집계와 정산 정책 미정 안내
