@@ -109,9 +109,26 @@ const field = (label, control, hint = '') => `<label class="field"><span>${escap
 const textField = (name, value, attrs = '') => `<input name="${name}" value="${escape(value)}" ${attrs}>`;
 const empty = (title, message, action = '') => `<div class="empty"><h3>${escape(title)}</h3><p>${escape(message)}</p>${action}</div>`;
 const errorField = () => '<p class="inline-error" data-form-error role="alert"></p>';
-const claudeConsent = (shift = false) => appState.catalog?.aiAvailable
-  ? `<label class="checkbox-row"><input type="checkbox" name="modelConsent"><span>${shift ? '입력 문장과 현재 근무 주기를' : '입력 문장을'} Anthropic Claude로 보내 분석하기</span></label>`
-  : '';
+// One-time choice for external AI analysis. The choice stays in this browser; requests carry it as modelConsent.
+const aiConsentKey = 'bamt.aiConsent';
+function aiConsent() {
+  try { return localStorage.getItem(aiConsentKey) ?? appState.aiConsent ?? ''; } catch { return appState.aiConsent ?? ''; }
+}
+function setAiConsent(value) {
+  appState.aiConsent = value;
+  try { localStorage.setItem(aiConsentKey, value); } catch { /* Choice stays for this page. */ }
+}
+const aiConsentBlock = (shift = false) => {
+  if (!appState.catalog?.aiAvailable) return '';
+  const [topic, object] = shift ? ['입력한 문장과 현재 근무 주기는','입력한 문장과 현재 근무 주기를'] : ['입력한 문장은','입력한 문장을'];
+  const choice = aiConsent();
+  if (choice === 'yes') return `<p class="hint ai-consent" data-shift="${shift}">${topic} AI 분석을 위해 외부 AI 서비스(Anthropic)로 전송돼요. ${statusControl('AI 분석 끄기','ai-consent','data-id="no"','plain')}</p>`;
+  if (choice === 'no') return `<p class="hint ai-consent" data-shift="${shift}">기본 분석을 사용하고 있어요. ${statusControl('AI 분석 사용하기','ai-consent','data-id="yes"','plain')}</p>`;
+  return `<div class="ai-consent" data-shift="${shift}" role="group" aria-label="AI 분석 사용 여부">
+    <p class="hint">더 정확하게 이해하도록 ${object} 외부 AI 서비스(Anthropic)로 보내 분석할까요? 연락처나 주소로 보이는 문장은 보내지 않아요. 한 번만 선택하면 돼요.</p>
+    <div class="food-chips">${statusControl('동의하고 AI 분석 사용','ai-consent','data-id="yes"','primary')}${statusControl('기본 분석만 사용','ai-consent','data-id="no"')}</div></div>`;
+};
+const aiFallbackNotice = 'AI 분석 연결이 원활하지 않아 기본 분석으로 처리했어요.';
 const pageHead = (title, description) => `<header class="page-head"><h1>${escape(title)}</h1>${description ? `<p>${escape(description)}</p>` : ''}</header>`;
 const navLinks = (mobile = false) => routes.map(([id,label,glyph]) => `<a href="#${id}" ${appState.route === id ? 'aria-current="page"' : ''}>${mobile ? icon(glyph) : ''}<span>${escape(label)}</span></a>`).join('');
 const wordmark = () => '<a class="brand" href="#home" aria-label="밤티 홈"><span class="brand-mark" aria-hidden="true">밤티<span>.</span></span><span class="brand-latin" aria-hidden="true">BAMT</span></a>';
@@ -348,7 +365,7 @@ function shiftsView() {
           <form id="parse-form" class="form-grid">
             ${field('근무 일정', `<textarea name="text" id="natural-input" rows="2" maxlength="350" placeholder="야간 4일 근무하고 2일 쉬어요.">${escape(appState.transcript)}</textarea>`)}
             <p id="voice-status" class="${appState.voiceError ? 'inline-error' : 'hint'}" role="status">${escape(appState.voiceMessage || voiceUnavailable())}</p>
-            ${claudeConsent(true)}
+            ${aiConsentBlock(true)}
             ${errorField()}
             <div class="shift-tools">${voiceControl()} <button type="submit" class="button button--primary button--small">근무표 미리보기</button></div>
           </form>
@@ -425,7 +442,7 @@ function mealApplication() {
     applied.avoidFried && '튀김 제외',
     ...list(applied.avoidIngredients).map(value => value + ' 제외'),
   ].filter(Boolean))] : [];
-  const source = {anthropic:'Claude 분석',claude:'Claude 분석',hybrid:'기기 내 언어 모델과 규칙으로 분석',local:'밤티 규칙으로 분석'}[applied?.provider];
+  const source = {anthropic:'AI 분석으로 적용했어요',claude:'AI 분석으로 적용했어요',hybrid:'기본 분석으로 적용했어요',local:'기본 분석으로 적용했어요'}[applied?.provider];
   return `<section id="meal-application" class="panel meal-application" aria-labelledby="meal-application-title">
     <h2 id="meal-application-title" tabindex="-1">${applied ? `${title ? escape(title) + ' ' : ''}맞춤 식단이 적용됐어요` : '식단 적용 상태'}</h2>
     ${source ? `<p class="hint">${escape(source)}</p>` : ''}
@@ -445,7 +462,7 @@ function mealsView() {
           <div class="shift-tools">${voiceControl()}</div>
           <p id="voice-status" class="hint" role="status">${escape(voiceUnavailable())}</p>
           <p class="hint" id="meal-state-hint">입력 문장은 저장하지 않아요. 이름, 주소, 연락처는 빼 주세요.</p>
-          ${claudeConsent()}
+          ${aiConsentBlock()}
         </div>
         ${allergyFields()}
         ${errorField()}
@@ -1031,24 +1048,27 @@ async function api(path, {method='GET', body, authenticated = true} = {}) {
   }
   return value;
 }
-async function apiWithNlp(path, body, text, domain, consent) {
+// AI analysis is the default path for users who agreed once; the local analyzer runs only without consent or after an AI failure.
+async function apiWithNlp(path, body, text, domain) {
   const stage = domain === 'meal' ? el('meal-stage') : null;
-  if (text && consent && appState.catalog?.aiAvailable) {
-    if (stage) stage.textContent = 'Claude로 요청을 분석하고 식단을 다시 구성하고 있어요.';
+  let fallback = false;
+  if (text && aiConsent() === 'yes' && appState.catalog?.aiAvailable) {
+    if (stage) stage.textContent = 'AI로 요청을 분석하고 식단을 다시 구성하고 있어요.';
     try {
-      return await api(path,{method:'POST',body:{...body,modelConsent:true}});
+      return {value:await api(path,{method:'POST',body:{...body,modelConsent:true}}), fallback};
     } catch (error) {
       if (error.code !== 'local_analysis_needed') throw error;
-      if (stage) stage.textContent = 'Claude 분석을 완료하지 못해 기기에서 다시 분석하고 있어요.';
+      fallback = true;
+      if (stage) stage.textContent = 'AI 분석 연결이 원활하지 않아 기본 분석으로 처리하고 있어요.';
     }
   } else if (stage) {
     stage.textContent = '식단 요청을 분석하고 있어요.';
   }
   const nlp = await analyzeNlp(text,domain);
-  if (stage) stage.textContent = nlp
-    ? '기기에서 입력을 분석했어요. 식단 적용 조건을 확인하고 있어요.'
+  if (stage && !fallback) stage.textContent = nlp
+    ? '입력을 분석했어요. 식단 적용 조건을 확인하고 있어요.'
     : '요청 조건을 확인해 일주일 식단을 다시 구성하고 있어요.';
-  return api(path,{method:'POST',body:{...body,nlp}});
+  return {value:await api(path,{method:'POST',body:{...body,nlp}}), fallback};
 }
 function cachedSession() {
   try { return localStorage.getItem('bamt.session') || ''; } catch { return ''; }
@@ -1231,17 +1251,18 @@ async function submit(event) {
       const text = String(data.text ?? '').trim();
       if (!text) throw Error('근무 일정을 먼저 입력해 주세요.');
       appState.transcript = text;
-      const result = await apiWithNlp('/parse',{text},text,'shift',data.modelConsent === 'on');
+      const {value:result, fallback} = await apiWithNlp('/parse',{text},text,'shift');
       if (appState.route === 'shifts') previewParsed(result);
+      if (fallback) notify(aiFallbackNotice);
     } else if (form.id === 'meal-design-form') {
       const stateText = String(data.stateText ?? '').trim();
       const payload = {...pullAllergyPreferences(form), stateText, expectedRevision:profile().mealDesign?.revision ?? 0};
-      const view = await apiWithNlp(`/meal-design?days=${appState.days}`,payload,stateText,'meal',data.modelConsent === 'on');
+      const {value:view, fallback} = await apiWithNlp(`/meal-design?days=${appState.days}`,payload,stateText,'meal');
       useAccount(view);
       render();
       const summary = view.mealPlanSummary;
       const message = summary?.changed ? `일주일 식단 ${summary.changed}건을 바꿨어요.` : mealPlanNotice(view) || '식단을 확인했어요.';
-      notify(message);
+      notify(fallback ? `${aiFallbackNotice} ${message}` : message);
       const heading = appState.route === 'meals' ? (el('meal-application-title') ?? el('weekly-title')) : null;
       heading?.focus({preventScroll:true});
       heading?.scrollIntoView({block:'start'});
@@ -1425,6 +1446,14 @@ function onClick(event) {
       break;
     }
     case 'photo-credits': showPhotoCredits(); break;
+    case 'ai-consent': {
+      setAiConsent(id === 'yes' ? 'yes' : 'no');
+      // Replace only the consent blocks so text typed into the form stays.
+      main.querySelectorAll('.ai-consent').forEach(node => { node.outerHTML = aiConsentBlock(node.dataset.shift === 'true'); });
+      main.querySelector('.ai-consent button')?.focus({preventScroll:true});
+      notify(id === 'yes' ? '이제부터 AI 분석을 사용해요.' : '기본 분석을 사용해요.');
+      break;
+    }
     case 'cycle-add':
     case 'cycle-remove': {
       const draft = currentPatternDraft();

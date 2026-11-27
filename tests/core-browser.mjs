@@ -286,7 +286,7 @@ async function checkBrowser() {
     }
     const phrase = '나 밤에 4일 일하고 이틀씩 쉬어. 저녁 여덟 시에 들어가서 아침 일곱 시에 나와.';
     await change('#natural-input', phrase);
-    if (catalog.aiAvailable && await present('#parse-form [name=modelConsent]')) await click('#parse-form [name=modelConsent]');
+    if (catalog.aiAvailable && await present('#parse-form [data-action=ai-consent][data-id=yes]')) await click('#parse-form [data-action=ai-consent][data-id=yes]');
     await submit('#parse-form');
     await until(() => present('dialog[open] #parse-modal'), 'conversational shift preview');
     await recordNlp('first shift','shift');
@@ -333,7 +333,7 @@ async function checkBrowser() {
     }
     const state = async (message, goal, accepts = design => design.goal === goal) => {
       await change('#meal-state-input', message);
-      if (catalog.aiAvailable && await present('#meal-design-form [name=modelConsent]')) await click('#meal-design-form [name=modelConsent]');
+      if (catalog.aiAvailable && await present('#meal-design-form [data-action=ai-consent][data-id=yes]')) await click('#meal-design-form [data-action=ai-consent][data-id=yes]');
       await submit('#meal-design-form');
       const updated = await until(async () => {
         const account = await own();
