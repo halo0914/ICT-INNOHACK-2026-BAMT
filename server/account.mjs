@@ -1,6 +1,6 @@
 import { templates, koreaDate, addDays, generateSchedule } from './schedule.mjs';
 import { assignMeals, recommend } from './recommend.mjs';
-import { parseMealIntent, updateMealExclusions } from './meal-design.mjs';
+import { mergeMealDesign, parseMealIntent, updateMealExclusions } from './meal-design.mjs';
 import { assignModularOrders, modularAllergyWarning, modularChoiceError, modularPlanSummary, modularWeeklyPlan } from './meal-orders.mjs';
 
 const BAMT_PLANS = [
@@ -202,7 +202,8 @@ function bamtSetMealDesign(account, input, analysis, now, requestedAt) {
   const history = [...(mealDesignHistory ?? [])];
   if (old?.appliedAt) history.push({ revision: old.revision, recordedAt: old.appliedAt });
   return { ...account, profile: { ...profile, preferences, mealDesignHistory: history.slice(-8),
-    mealDesign: { ...analysis, revision: (old?.revision ?? 0) + 1, appliedAt: new Date(now).toISOString(), requestedAt } } };
+    mealDesign: { ...(input.reset === true ? mergeMealDesign(null, analysis) : mergeMealDesign(old, analysis)),
+      revision: (old?.revision ?? 0) + 1, appliedAt: new Date(now).toISOString(), requestedAt } } };
 }
 function bamtAtTime(order, now) {
   if (order.status !== 'planned' && order.status !== 'locked') return order;

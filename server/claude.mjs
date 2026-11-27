@@ -181,7 +181,18 @@ export function bamtClaudeMeal(value, input, local, foods) {
   if (value.smallPortion || local.conditions.portion === 'small') Object.assign(conditions,{portion:'small',energy:'low'});
   if (flags.mild || local.conditions.spice === 'mild') conditions.spice = 'mild';
   if (flags.noFried || local.conditions.avoidFried) conditions.avoidFried = true;
-  return { goal, conditions, provider:'anthropic', modelStatus:'claude' };
+  // Claude adds what it found; releases ("매운 것도 괜찮아") still come from the local rules.
+  const localChanges = local.changes ?? {};
+  const changes = {
+    ...localChanges,
+    purpose: localChanges.purpose ?? (['diet','bulk'].includes(goal) ? goal : null),
+    protein: localChanges.protein ?? (conditions.protein === 'high' && !['diet','bulk'].includes(goal) ? 'high' : null),
+    size: localChanges.size ?? (conditions.portion === 'small' ? 'small' : null),
+    spice: localChanges.spice ?? (conditions.spice === 'mild' ? 'mild' : null),
+    fried: localChanges.fried ?? (conditions.avoidFried && !mealConditionDefaults(goal).avoidFried ? true : null),
+    added: [...exclusions], released: (localChanges.released ?? []).filter(food => !exclusions.has(food)),
+  };
+  return { goal, conditions, provider:'anthropic', modelStatus:'claude', changes };
 }
 
 const claudeClock = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(value);

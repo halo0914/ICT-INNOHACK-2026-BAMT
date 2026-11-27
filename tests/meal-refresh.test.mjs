@@ -33,8 +33,8 @@ test('same guest chooses different meals after state change; clear ignores the o
   await call('account', 'PATCH', { profile: { preferences: { protein: 'high', allergens: ['달걀'] } } });
   const before = await call('account');
   const light = await design('퇴근하고 바로 잘 거라 너무 무거운 음식은 싫어요');
-  const protein = await design('요즘 운동하고 있어서 단백질을 충분히 먹고 싶어요');
-  const cleared = await design('');
+  const protein = await design('요즘 운동하고 있어서 단백질을 충분히 먹고 싶어요', { reset:true });
+  const cleared = await design('', { reset:true });
   assert.equal(light.profile.mealDesign.goal, 'light');
   assert.equal(protein.profile.mealDesign.goal, 'protein');
   assert.equal(cleared.profile.mealDesign.goal, 'balanced');
@@ -78,7 +78,7 @@ test('expanded recipe catalog participates in portion, protein, spice and weekly
     mild:'매운 음식이나 자극적인 음식은 피하고 싶어요.',
     balanced:'특별히 원하는 식단은 없어요.'
   })) {
-    const response = await design(sentence, allergy);
+    const response = await design(sentence, { ...allergy, reset:true });
     assert.equal(response.profile.mealDesign.goal, key);
     rows[key] = active(response);
     assert.ok(rows[key].length >= 3);
@@ -114,7 +114,7 @@ test('meal design ignores legacy API keys and applies only validated local model
   assert.equal(model.profile.mealDesign.conditions.protein,'high');
   assert.equal(model.profile.mealDesign.conditions.spice,'mild');
   const fallback = await design('가볍게 먹고 싶어요', {
-    modelConsent:true, nlp:{ version:1, domain:'meal', labels:['mild'], allergens:[], kcal:1 }
+    modelConsent:true, reset:true, nlp:{ version:1, domain:'meal', labels:['mild'], allergens:[], kcal:1 }
   });
   assert.equal(fallback.profile.mealDesign.provider,'local');
   assert.equal(fallback.profile.mealDesign.modelStatus,'rules');

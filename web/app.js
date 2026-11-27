@@ -1256,7 +1256,9 @@ async function submit(event) {
       if (fallback) notify(aiFallbackNotice);
     } else if (form.id === 'meal-design-form') {
       const stateText = String(data.stateText ?? '').trim();
-      const payload = {...pullAllergyPreferences(form), stateText, expectedRevision:profile().mealDesign?.revision ?? 0};
+      const reset = form.dataset.reset === 'true';
+      delete form.dataset.reset;
+      const payload = {...pullAllergyPreferences(form), stateText, expectedRevision:profile().mealDesign?.revision ?? 0, ...(reset && {reset:true})};
       const {value:view, fallback} = await apiWithNlp(`/meal-design?days=${appState.days}`,payload,stateText,'meal');
       useAccount(view);
       render();
@@ -1434,7 +1436,12 @@ function onClick(event) {
       const input = el('meal-state-input');
       const example = stateExamples[Number(id)];
       if (input && example) {
-        input.value = example[1];
+        // Quick choices add to what is already typed. Diet and bulk-up replace each other.
+        const rival = {0:1, 1:0}[Number(id)];
+        let text = input.value.trim();
+        if (rival !== undefined) text = text.replace(stateExamples[rival][1], '').trim();
+        if (!text.includes(example[1])) text = text ? `${text} ${example[1]}` : example[1];
+        input.value = text;
         input.focus();
       }
       break;
@@ -1442,6 +1449,7 @@ function onClick(event) {
     case 'meal-state-reset': {
       const form = el('meal-design-form');
       el('meal-state-input').value = '';
+      form.dataset.reset = 'true';
       form.requestSubmit(form.querySelector('button[type=submit]'));
       break;
     }

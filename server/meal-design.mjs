@@ -167,7 +167,7 @@ function mealExclusionGrammar(aliases) {
 const mealDefaultGrammar = mealExclusionGrammar(mealAliasMap);
 const mealCatalogGrammars = new WeakMap();
 
-function explicitMealAvoids(text, foods) {
+function explicitMealAvoids(text, foods, released = new Set()) {
   text = text.replace(/["'“”‘’]/gu, ' ');
   const result = new Set();
   let grammar = mealDefaultGrammar;
@@ -196,8 +196,8 @@ function explicitMealAvoids(text, foods) {
       && !/^(?:지\s*않고|도\s*돼)/u.test(tail);
     for (const [name] of match[1].matchAll(grammar.names)) {
       const canonical = grammar.aliases.get(name);
-      if (cancel) result.delete(canonical);
-      else result.add(canonical);
+      if (cancel) { result.delete(canonical); released.add(canonical); }
+      else { result.add(canonical); released.delete(canonical); }
     }
   }
   return [...result];
@@ -226,7 +226,7 @@ function mealPurposeSignals(clauses, topic, qualified) {
 export function parseHybridMealIntent(text, hints, foods) {
   const input = String(text ?? '').normalize('NFKC').toLowerCase().trim();
   const base = parseMealIntent(input);
-  if (!input) return { ...base, modelStatus: 'not_needed' };
+  if (!input) return { ...base, modelStatus: 'not_needed', changes: mealNoChanges() };
   const clauses = input.split(/[,.!?;\n]+|지만|(?:인|하|했|고 있)는?데|인데|으나|그 대신|(?:(?<!하)고|는데)(?=\s+\S+(?:은|는|도|이|가|을|를)\s)/u);
   const any = pattern => clauses.some(clause => pattern.test(clause));
   const diet = mealPurposeSignals(clauses, /다이\s*어트|감량|컷팅|커팅|체지방\s*(?:감소|관리)|저칼로리|저열량/u,
@@ -258,7 +258,8 @@ export function parseHybridMealIntent(text, hints, foods) {
     if (optionalLabels.includes('diet') && !optionalLabels.includes('bulk') && !diet.veto) purpose = 'diet';
     if (optionalLabels.includes('bulk') && !optionalLabels.includes('diet') && !bulk.veto) purpose = 'bulk';
   }
-  const output = { ...mealConditionDefaults(purpose), avoidIngredients: explicitMealAvoids(input,foods) };
+  const released = new Set();
+  const output = { ...mealConditionDefaults(purpose), avoidIngredients: explicitMealAvoids(input,foods,released) };
   // A restriction on a named ingredient is not evidence for the food group it belongs to.
   const onlyExclusions = output.avoidIngredients.length > 0 && !purpose && !proteinRequested && !lightRequested && !smallRequested;
   if (proteinRequested || !trainingStopped && !proteinRejected && !explicitNeutral && training.test(input)) output.protein = 'high';
@@ -284,8 +285,76 @@ export function parseHybridMealIntent(text, hints, foods) {
   const hybrid = purpose !== activePurpose || JSON.stringify(output) !== beforeHints;
   const goal = purpose ?? (output.spice === 'mild' ? 'mild' : base.goal === 'moderate' ? 'moderate'
     : output.energy === 'low' ? 'light' : output.protein === 'high' ? 'protein' : 'balanced');
+  // What this sentence explicitly asked to change. Earlier choices it does not mention stay as they were.
+  const purposeDefaults = mealConditionDefaults(purpose);
+  const changes = {
+    purpose: purpose ?? (explicitNeutral || diet.veto || bulk.veto ? 'none' : null),
+    protein: proteinRejected ? 'regular' : output.protein === 'high' && purposeDefaults.protein !== 'high' ? 'high' : null,
+    size: output.portion === 'small' ? 'small' : output.portion === 'large' && !purpose ? 'large' : lightVeto ? 'regular' : null,
+    spice: spiceAllowed ? 'any' : output.spice === 'mild' ? 'mild' : null,
+    fried: fryingAllowed ? false : output.avoidFried && !purposeDefaults.avoidFried ? true : null,
+    neutral: explicitNeutral, added: output.avoidIngredients, released: [...released],
+  };
   return { goal, conditions: output, note: mealGoalNotes[goal], provider: hybrid ? 'hybrid' : 'local',
-    modelStatus: hybrid ? 'hybrid' : 'rules' };
+    modelStatus: hybrid ? 'hybrid' : 'rules', changes };
+}
+
+export function mealNoChanges() {
+  return { purpose:null, protein:null, size:null, spice:null, fried:null, neutral:false, added:[], released:[] };
+}
+
+// Explicit choices kept for a user's meal design. Older designs saved without choices are read from their conditions.
+function mealChoicesOf(design) {
+  if (design?.choices) return design.choices;
+  if (!design?.conditions) return null;
+  const purpose = ['diet','bulk'].includes(design.goal) ? design.goal : null;
+  const defaults = mealConditionDefaults(purpose);
+  const conditions = design.conditions;
+  return {
+    purpose,
+    protein: conditions.protein !== defaults.protein ? conditions.protein : null,
+    size: conditions.portion === 'small' ? 'small' : conditions.portion === 'large' && !purpose ? 'large' : null,
+    spice: conditions.spice === 'mild' ? 'mild' : null,
+    fried: conditions.avoidFried && !defaults.avoidFried ? true : null,
+    avoid: [...(conditions.avoidIngredients ?? [])],
+  };
+}
+
+export function mealConditionsFromChoices(choices) {
+  const conditions = { ...mealConditionDefaults(choices.purpose) };
+  if (choices.protein) conditions.protein = choices.protein;
+  if (choices.size === 'small') Object.assign(conditions, { portion:'small', energy:'low' });
+  if (choices.size === 'large') conditions.portion = 'large';
+  if (choices.spice === 'mild') conditions.spice = 'mild';
+  if (typeof choices.fried === 'boolean') conditions.avoidFried = choices.fried;
+  conditions.avoidIngredients = [...choices.avoid];
+  const goal = choices.purpose ?? (conditions.spice === 'mild' ? 'mild' : conditions.energy === 'low' ? 'light'
+    : conditions.protein === 'high' ? 'protein' : 'balanced');
+  return { goal, conditions };
+}
+
+// Applies one request to the saved design: a new purpose replaces the old one, food preferences stay until
+// they are explicitly released, and quantity choices reset only with a purpose change or an explicit neutral request.
+export function mergeMealDesign(previous, analysis) {
+  const changes = analysis.changes ?? mealNoChanges();
+  const prior = mealChoicesOf(previous);
+  const fresh = { purpose:null, protein:null, size:null, spice:null, fried:null, avoid:[] };
+  const base = prior ?? fresh;
+  const purposeChanged = changes.purpose !== null && (changes.purpose === 'none' ? null : changes.purpose) !== base.purpose;
+  const resetQuantity = changes.neutral || purposeChanged;
+  const released = new Set(changes.released);
+  const choices = {
+    purpose: changes.purpose === 'none' ? null : changes.purpose ?? base.purpose,
+    protein: changes.protein ?? (changes.neutral ? null : base.protein),
+    size: changes.size ?? (resetQuantity ? null : base.size),
+    spice: changes.spice ?? base.spice,
+    fried: changes.fried ?? base.fried,
+    avoid: [...new Set([...base.avoid.filter(food => !released.has(food)), ...changes.added])],
+  };
+  // The first request keeps the analyzer's own conditions; later requests are built from the merged choices.
+  const { goal, conditions } = prior ? mealConditionsFromChoices(choices) : analysis;
+  const { changes: _changes, ...rest } = analysis;
+  return { ...rest, goal, conditions, note: mealGoalNotes[goal] ?? analysis.note, choices };
 }
 
 function mealTotals(parts) {
