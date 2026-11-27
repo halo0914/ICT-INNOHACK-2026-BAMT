@@ -121,19 +121,38 @@ export function recommend(meals, profile, phase = 'post', recentIds = []) {
     .sort((a, b) => b.score - a.score || a.mealId.localeCompare(b.mealId));
 }
 
-export function assignMeals(schedule, meals, profile) {
+export function assignMeals(schedule, meals, profile, { now, retained = [], preferred = new Map() } = {}) {
   const counts = new Map(meals.map(meal => [meal.id, meal.stock]));
+  const reserve = id => counts.set(id, Number(counts.get(id) ?? 0) - 1);
+  for (const order of retained) if (order.status === 'locked' && order.mealId) reserve(order.mealId);
+  const retainedIds = new Set(retained.map(order => order.id));
+  const mealsById = new Map(meals.map(meal => [meal.id, meal]));
   const recent = [];
   const byId = new Map();
-  const deliveries = schedule.flatMap(row => row.deliveries).sort((a, b) => String(a.receiveAt).localeCompare(String(b.receiveAt)));
+  const deliveries = schedule.flatMap(row => row.deliveries)
+    .filter(slot => slot.status === 'planned' && !retainedIds.has(slot.id) && (now === undefined || Date.parse(slot.cutoffAt) > now))
+    .sort((a, b) => String(a.receiveAt).localeCompare(String(b.receiveAt)));
+  const preferredSlots = deliveries.filter(slot => preferred.has(slot.id))
+    .sort((a, b) => Number(Boolean(preferred.get(b.id).manual)) - Number(Boolean(preferred.get(a.id).manual)));
+  for (const slot of preferredSlots) {
+    const previous = preferred.get(slot.id);
+    const meal = mealsById.get(previous.mealId);
+    if (!meal || counts.get(meal.id) <= 0 || !available(meal, profile, slot.phase) || !meetsPreferences(meal, profile.preferences ?? {})) continue;
+    reserve(meal.id);
+    byId.set(slot.id, { ...slot, mealId: meal.id, ...(previous.manual && { manual: true }) });
+  }
 
   for (const delivery of deliveries) {
-    if (delivery.status !== 'planned') continue;
+    const saved = byId.get(delivery.id);
+    if (saved) {
+      recent.push(saved.mealId);
+      continue;
+    }
     const options = meals.filter(meal => counts.get(meal.id) > 0);
     const result = recommend(options, profile, delivery.phase, recent);
     const next = result.find(candidate => candidate.mealId !== recent.at(-1)) ?? result[0];
     if (next) {
-      counts.set(next.mealId, counts.get(next.mealId) - 1);
+      reserve(next.mealId);
       recent.push(next.mealId);
       byId.set(delivery.id, { ...delivery, mealId: next.mealId });
     } else {
