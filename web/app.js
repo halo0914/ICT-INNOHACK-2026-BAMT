@@ -617,7 +617,7 @@ function receivingTimes(settings) {
     </fieldset>
     <fieldset class="fieldset form-grid" data-receipt-mode="linked" ${direct ? 'hidden disabled' : ''}>
       <legend>근무 연동 수령 기준</legend>
-      ${field('수령 시간',textField('linkedPostTime',settings.linkedPostTime ?? '','type="time"'),'퇴근일 기준')}
+      ${field('퇴근 후 수령까지',textField('postOffsetMinutes',settings.postOffsetMinutes ?? 0,'type="number" min="0" max="360" required inputmode="numeric"'),'분')}
       <fieldset class="fieldset" data-pre-receipt ${both ? '' : 'hidden disabled'}>
         ${field('출근 몇 분 전에 받을까요?',textField('preOffsetMinutes',settings.preOffsetMinutes ?? 40,'type="number" min="1" max="360" required inputmode="numeric"'),'분')}
       </fieldset>
@@ -1447,9 +1447,8 @@ async function submit(event) {
           ...(direct && selectedPlan() === 'both' ? (!data.sameReceiptDates && {preDates}) : (Array.isArray(saved.preDates) && {preDates:saved.preDates})),
           pre:data.preReceipt ?? saved.pre ?? '',
           post:data.postReceipt ?? saved.post ?? '',
-          linkedPostTime:data.linkedPostTime ?? saved.linkedPostTime ?? '',
           preOffsetMinutes: direct || data.preOffsetMinutes === undefined ? (saved.preOffsetMinutes ?? 40) : Number(data.preOffsetMinutes),
-          postOffsetMinutes:saved.postOffsetMinutes ?? 0,
+          postOffsetMinutes: direct ? (saved.postOffsetMinutes ?? 0) : Number(data.postOffsetMinutes),
         },
       };
       if (data.mode === 'home') {
