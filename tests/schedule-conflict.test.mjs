@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
 import { openDatabase } from '../server/local-db.mjs';
-import { testAddress } from './support/address.mjs';
+import { linkedReceiptProfile } from './support/address.mjs';
 
 // V10 H1 / DEMO C: a shift change after the cutoff keeps the locked delivery and reports the conflict.
 const night = end => ({ templateId: 'custom', startDate: '2026-11-27',
@@ -22,7 +22,7 @@ test('DEMO C: a locked 07:35 delivery stays when the shift now ends at 09:00, an
     return data;
   };
   token = (await call('sessions', 'POST')).token;
-  await call('account', 'PATCH', { profile: { deliveryAddress: testAddress, commuteMinutes: 35 }, pattern: night('07:00') });
+  await call('account', 'PATCH', { profile:linkedReceiptProfile, pattern:night('07:00') });
   await call('subscription', 'POST', { planId: 'post' });
   const first = (await call('account')).orders.find(order => order.workDate === '2026-11-27');
   assert.equal(first.receiveAt, '2026-11-27T22:35:00.000Z', '07:35 KST on 11/28');
@@ -43,18 +43,19 @@ test('DEMO C: a locked 07:35 delivery stays when the shift now ends at 09:00, an
   assert.deepEqual(kept.scheduleConflict, { expectedAt: '2026-11-28T00:35:00.000Z', reason: null });
 });
 
-test('M6: a delivery ruled out only by the sleep time says so instead of a generic hours message', async () => {
+test('M6: receipt reasons use actual receipt windows and ignore saved sleep times', async () => {
   const { generateSchedule } = await import('../server/schedule.mjs');
   const regions = (await import('../data/regions.json', { with: { type: 'json' } })).default;
   const area = (regions.areas ?? regions).find(item => item.id === 'busan-gangseo');
   const pattern = { startDate: '2026-11-28', cycle: [{ kind: 'night', start: '19:00', end: '07:00' }, { kind: 'off' }] };
   const plan = { phases: ['post'] };
   const slot = profile => generateSchedule({ pattern, area, plan, fromDate: '2026-11-28', days: 1,
-    now: Date.parse('2026-11-27T06:30:00Z'), profile: { mode: 'home', commuteMinutes: 35, ...profile } })[0].deliveries[0];
+    now: Date.parse('2026-11-27T06:30:00Z'), profile:{ mode:'home', ...profile } })[0].deliveries[0];
   assert.equal(slot({}).status, 'planned');
-  const blocked = slot({ sleepAt: '07:00' });
+  assert.deepEqual(slot({sleepAt:'07:00', commuteMinutes:35}),slot({}));
+  const blocked = slot({ receiptSchedule:{ mode:'linked', postOffsetMinutes:240 } });
   assert.equal(blocked.status, 'unavailable');
-  assert.match(blocked.reason, /수면시간 이후/);
+  assert.equal(blocked.reasonCode,'delivery_hours');
 });
 
 test('L2: the demo-only shift option is gone and a saved demo schedule keeps its cycle', async () => {

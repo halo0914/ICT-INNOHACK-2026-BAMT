@@ -69,7 +69,7 @@ try {
   const value = selector => js(selected(selector) + '?.value');
   const currentPage = route => ({
     home:'.home-hero', shifts:'#pattern-form', meals:'#meal-design-form',
-    subscription:'#receiving-form', deliveries:'.page-head', profile:'.page-head', analytics:'#dispatch-form',
+    subscription:'#receiving-form', deliveries:'.page-head', profile:'.page-head',
   }[route] ?? '.page-head');
   async function click(selector) {
     const position = await until(() => js('(() => { const el=' + selected(selector)
@@ -83,15 +83,10 @@ try {
     await send('Input.dispatchMouseEvent',{type:'mouseReleased',...point});
   }
   async function nav(route) {
-    if (route === 'analytics') {
-      await nav('subscription');
-      await click('main a[href="#analytics"]');
-    } else {
-      const nav = await js('getComputedStyle(document.getElementById("mobile-nav")).display!=="none"') ? '#mobile-nav' : '.top-nav';
-      await click(nav + ' a[href="#' + route + '"]');
-    }
+    const nav = await js('getComputedStyle(document.getElementById("mobile-nav")).display!=="none"') ? '#mobile-nav' : '.top-nav';
+    await click(nav + ' a[href="#' + route + '"]');
     await until(() => js('location.hash==="#' + route + '" || (' + JSON.stringify(route) + '==="home" && !location.hash)'),route);
-    if(route !== 'analytics') await until(() => js('document.querySelector("#mobile-nav a[aria-current=page]")?.getAttribute("href")==='
+    await until(() => js('document.querySelector("#mobile-nav a[aria-current=page]")?.getAttribute("href")==='
       + JSON.stringify('#' + route)),route + ' nav selection');
     await until(() => exists(currentPage(route)),route + ' layout');
   }
@@ -110,7 +105,7 @@ try {
     const result=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
     await writeFile(join(output,name+'.png'),Buffer.from(result.data,'base64'));
   }
-  const getAccount = () => js('(async()=>{const r=await fetch("/api/account",{headers:{authorization:"Bearer "+localStorage.getItem("bamt.session")}});const a=await r.json();return {overrides:a.pattern.overrides,first:a.pattern.cycle[0],commute:a.profile.commuteMinutes,subscription:a.subscription?.status,orders:(a.orders??[]).map(o=>({id:o.id,status:o.status}))};})()');
+  const getAccount = () => js('(async()=>{const r=await fetch("/api/account",{headers:{authorization:"Bearer "+localStorage.getItem("bamt.session")}});const a=await r.json();return {overrides:a.pattern.overrides,first:a.pattern.cycle[0],receiptTime:a.profile.receiptSchedule?.post,subscription:a.subscription?.status,orders:(a.orders??[]).map(o=>({id:o.id,status:o.status}))};})()');
   async function delayRequest(method,path) {
     await js('(() => {const next=window.fetch.bind(window);window.__qaIntercepted=false;window.fetch=async (input,init) => {'
       + 'const url=new URL(input,location.href);if(url.pathname===' + JSON.stringify(path) + '&&(init?.method??"GET")===' + JSON.stringify(method)
@@ -157,19 +152,27 @@ try {
     await until(() => js('window.__qaIntercepted'),'held date save');
     await key('Escape');
     await until(async () => !(await exists('dialog[open]')),'dismissed saved dialog');
-    await click('#site-footer [data-action=photo-credits]');
-    await until(() => exists('dialog[open]'),'photo credits');
+    const other = await js('Array.from(document.querySelectorAll("[data-action=shift-day]")).find(node=>node.dataset.id!==' + JSON.stringify(today) + ')?.dataset.id');
+    await click('[data-action=shift-day][data-id="'+other+'"]');
+    await until(() => exists('dialog[open]'),'different shift date');
     const newTitle=await js('document.querySelector("dialog[open] h2").textContent');
     await js('window.__qaRelease()');
     await until(async () => (await getAccount()).overrides?.[today]?.kind==='off','stored date exception');
     await until(() => js('document.getElementById("status").textContent.includes("선택한 날짜")'),'date save completion');
     assert.equal(await js('document.querySelector("dialog[open] h2")?.textContent'),newTitle,
-      'a completed date save must not dismiss a subsequently opened credits dialog');
+      'a completed date save must not dismiss a subsequently opened date dialog');
   });
 
   await regression('UI-RACE-02', async () => {
     await nav('subscription');
-    await change('#receiving-form [name=commuteMinutes]','42');
+    await click('#subscription-form label:has([name=planId][value=both])');
+    await change('#receiving-form [name=postReceipt]','08:42');
+    await change('#receiving-form [name=preReceipt]','17:37');
+    await change('#receiving-form [name=addressBase]','부산광역시 강서구 시연로 1');
+    const day = await js('new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()+86400000))');
+    const choice = '[data-receipt-calendar=post] [data-action=receipt-date][data-id="'+day+'"]';
+    if (!(await exists(choice))) await click('[data-receipt-calendar=post] [data-action=receipt-month][data-id="1"]');
+    await click(choice);
     await delayRequest('PATCH','/api/account');
     await click('#receiving-form button[type=submit]');
     await until(() => js('window.__qaIntercepted'),'held receiving save');
@@ -177,43 +180,36 @@ try {
     await change('#pattern-form [name=cycleStart]','22:13');
     assert.equal(await value('#pattern-form [name=cycleStart]'),'22:13');
     await js('window.__qaRelease()');
-    await until(async () => (await getAccount()).commute===42,'stored receiving edit');
+    await until(async () => (await getAccount()).receiptTime==='08:42','stored receiving edit');
     await until(() => js('document.getElementById("status").textContent.includes("수령 조건")'),'receiving save completion');
     assert.equal(await value('#pattern-form [name=cycleStart]'),'22:13','a receiving save must not discard a newer shift draft');
   });
 
-  await regression('UI-RACE-03', async () => {
+  await regression('UI-RETIRED-03', async () => {
     await nav('subscription');
-    await delayRequest('GET','/api/dispatch');
-    await click('main a[href="#analytics"]');
-    await until(() => js('window.__qaIntercepted'),'held analytics read');
-    await click('main details:has(#dispatch-form) summary');
-    await change('#dispatch-form [name=originLat]','35.234');
-    await js('window.__qaRelease()');
-    await until(() => js('document.querySelector("main").innerText.includes("예상 거리 차이")'),'analytics loaded');
-    assert.equal(await value('#dispatch-form [name=originLat]'),'35.234','analytics results must preserve an in-progress simulation input');
-    assert.ok(await exists('main details[open]'), 'analytics results must preserve the expanded form');
+    assert.ok(!(await exists('a[href="#analytics"], [name=originLat]')));
+    await js('location.hash="analytics"');
+    await until(() => exists(currentPage('home')), 'retired route returns to home');
+    assert.equal(await js('fetch("/api/dispatch").then(r=>r.status)'),404);
   });
-
-
 
   await regression('UI-API-01', async () => {
     await nav('subscription');
-    await change('#receiving-form [name=commuteMinutes]','56');
+    await change('#receiving-form [name=postReceipt]','08:56');
     await js('(() => {const prior=window.fetch.bind(window);window.fetch=(input,init)=>{'
       +'if(new URL(input,location.href).pathname!=="/api/account"||init?.method!=="PATCH")return prior(input,init);'
       +'window.fetch=prior;return Promise.resolve(new Response("connection reset by test proxy",{status:200,headers:{"content-type":"text/html"}}));};})()');
     await click('#receiving-form button[type=submit]');
     await until(() => js('!document.querySelector("#receiving-form button[type=submit]")?.disabled'),'failed receiving form returns control');
     assert.match(await js('document.querySelector("#receiving-form [data-form-error]")?.textContent'),/응답|저장하지 못/);
-    assert.equal((await getAccount()).commute,42,'a malformed response never changes stored settings');
-    assert.equal(await value('#receiving-form [name=commuteMinutes]'),'56','retryable input is retained');
+    assert.equal((await getAccount()).receiptTime,'08:42','a malformed response never changes stored settings');
+    assert.equal(await value('#receiving-form [name=postReceipt]'),'08:56','retryable input is retained');
   });
 
   await regression('UI-API-02', async () => {
     await send('Page.reload');
     await until(() => exists('#receiving-form button[type=submit]'),'reloaded receiving form');
-    await change('#receiving-form [name=commuteMinutes]','57');
+    await change('#receiving-form [name=postReceipt]','08:57');
     await js('(() => {const priorFetch=window.fetch.bind(window);const priorTimeout=window.setTimeout.bind(window);window.__qaResetTimeout=()=>{window.setTimeout=priorTimeout;};'
       +'window.setTimeout=(fn,ms,...args)=>priorTimeout(fn,ms===20000?100:ms,...args);'
       +'window.fetch=(input,init)=>{if(new URL(input,location.href).pathname!=="/api/account"||init?.method!=="PATCH")return priorFetch(input,init);'
@@ -223,8 +219,8 @@ try {
     try {
       await until(() => js('document.querySelector("#receiving-form [data-form-error]")?.textContent.includes("늦")'),'timeout displayed and submit returns');
       assert.ok(await exists('#receiving-form button[type=submit]:not(:disabled)'));
-      assert.equal(await value('#receiving-form [name=commuteMinutes]'),'57');
-      assert.equal((await getAccount()).commute,42,'timeout does not fake a saved value');
+      assert.equal(await value('#receiving-form [name=postReceipt]'),'08:57');
+      assert.equal((await getAccount()).receiptTime,'08:42','timeout does not fake a saved value');
     } finally {
       await js('window.__qaAbortRelease?.();window.__qaResetTimeout?.()');
     }
@@ -281,7 +277,7 @@ try {
       actionTypes:[...observedActions].sort(),forms:[...observedForms].sort()}));
   } else {
     const widths = [320,360,390,430,768,1024,1440,1920];
-    const pagesToCheck = ['home','shifts','meals','subscription','deliveries','profile','analytics'];
+    const pagesToCheck = ['home','shifts','meals','subscription','deliveries','profile'];
     const checkedViewports=[];
     for (const width of widths) {
       await viewport(width);
@@ -378,19 +374,8 @@ try {
         await until(()=>exists('[data-action=days][data-id="30"][aria-pressed=true]'),'30-day schedule');
       },
       profile:async () => {
-        await click('#site-footer [data-action=photo-credits]');
-        assert.ok(await exists('dialog[open]'));
-        assert.ok(await js('Array.from(document.querySelectorAll("dialog a[href]")).every(a=>a.origin===location.origin ? a.pathname==="/assets/fonts/NanumSquare-OFL.txt" : a.protocol==="https:"&&a.rel.includes("noopener"))'));
-        await key('Escape');
-        await until(async()=>!(await exists('dialog[open]')),'closed photo credits');
-      },
-      analytics:async () => {
-        await click('main details:has(#dispatch-form) summary');
-        assert.ok(await exists('main details[open] #dispatch-form'));
-        await click('[data-action=analytics-retry]');
-        await until(()=>exists('[data-analytics-results] .meta-list'),'recalculated standard dispatch');
-        assert.ok(await exists('main details[open] #dispatch-form'));
-        await click('main details:has(#dispatch-form) summary');
+        assert.ok(await exists('#site-footer .footer-license[href="/assets/fonts/NanumSquare-OFL.txt"]'));
+        assert.ok(!(await exists('#site-footer [data-action=photo-credits]')));
       },
     };
     const sequenced=[];

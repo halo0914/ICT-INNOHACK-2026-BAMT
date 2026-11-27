@@ -1,4 +1,4 @@
-import { ensureTestAddress } from './support/address.mjs';
+import { ensureTestAddress, linkedPattern, linkedReceiptProfile } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -18,7 +18,11 @@ function mealFixture(t) {
     }), env);
     return { status: res.status, data: await res.json() };
   }
-  async function guest() { return (await request('sessions', 'POST')).data.token; }
+  async function guest() {
+    const { token } = (await request('sessions','POST')).data;
+    assert.equal((await request('account','PATCH',token,{ profile:linkedReceiptProfile, pattern:linkedPattern })).status,200);
+    return token;
+  }
   return { env, request, guest };
 }
 
@@ -63,7 +67,7 @@ test('C–F: exclusions, nutritional totals and packing survive reads and replan
   const { request, guest } = mealFixture(t);
   const token = await guest();
   await request('meal-design', 'POST', token, {
-    stateText: '단백질을 먹고 싶어요', likes: ['브로콜리'], allergyStatus: 'none', allergens: []
+    stateText: '단백질을 먹고 싶어요. 브로콜리도 담아 주세요.', allergyStatus: 'none', allergens: []
   });
   const subscribed = await request('subscription', 'POST', token, { planId: 'post', useMealDesign: true });
   assert.equal(subscribed.status, 201);
@@ -109,7 +113,7 @@ test('C–F: exclusions, nutritional totals and packing survive reads and replan
 test('a new allergy flags a locked meal without editing its order or packing', async t => {
   const { env, request, guest } = mealFixture(t);
   const token = await guest();
-  await request('meal-design', 'POST', token, { stateText: '단백질', likes: ['계란'], allergens: [], allergyStatus: 'none' });
+  await request('meal-design', 'POST', token, { stateText: '단백질을 먹고 싶어요. 계란도 담아 주세요.', allergens: [], allergyStatus: 'none' });
   const subscription = await request('subscription', 'POST', token, { planId: 'post', useMealDesign: true });
   const old = subscription.data.orders.find(row => row.design?.parts.some(part => part.foodId === 'side-egg'));
   assert.ok(old);

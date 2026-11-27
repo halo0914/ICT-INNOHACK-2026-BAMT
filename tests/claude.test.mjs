@@ -8,7 +8,7 @@ import { openDatabase } from '../server/local-db.mjs';
 const fixtureCredential = 'synthetic-test-credential';
 const mealText = '다이어트 중이고 단백질은 충분히 챙기고 생선은 빼 주세요.';
 const goodMeal = {
-  goal:'diet', highProtein:true, smallPortion:false, mild:false, noFried:false,
+  goal:'diet', highProtein:true, size:null, preferred:[], allergies:[], mild:false, noFried:false,
   excluded:[{food:'생선',source:'생선은 빼 주세요'}],
 };
 const goodShift = {action:'create',question:'none',startDate:null,overrides:[],groups:[
@@ -189,18 +189,18 @@ test('Worker-compatible manual redirects never forward the Anthropic authorizati
 test('a spicy or fried category in Claude exclusions becomes the matching flag instead of rejecting the whole analysis', () => {
   const text = '요즘 다이어트 중인데 단백질은 충분히 먹고 싶고 매운 음식은 빼주세요.';
   const local = parseHybridMealIntent(text, null, []);
-  const result = bamtClaudeMeal({goal:'diet', highProtein:true, smallPortion:false, mild:false, noFried:false,
+  const result = bamtClaudeMeal({goal:'diet', highProtein:true, size:null, preferred:[], allergies:[], mild:false, noFried:false,
     excluded:[{food:'매운 음식', source:'매운 음식은 빼주세요'}]}, text, local, []);
   assert.equal(result?.provider, 'anthropic');
   assert.equal(result.goal, 'diet');
   assert.equal(result.conditions.protein, 'high');
   assert.equal(result.conditions.spice, 'mild');
   assert.deepEqual(result.conditions.avoidIngredients, []);
-  const fried = bamtClaudeMeal({goal:'balanced', highProtein:false, smallPortion:false, mild:false, noFried:false,
+  const fried = bamtClaudeMeal({goal:'balanced', highProtein:false, size:null, preferred:[], allergies:[], mild:false, noFried:false,
     excluded:[{food:'튀김', source:'튀김은 빼 주세요'}]}, '튀김은 빼 주세요', parseHybridMealIntent('튀김은 빼 주세요', null, []), []);
   assert.equal(fried?.conditions.avoidFried, true);
   // The quote must still be a real exclusion from the input.
-  assert.equal(bamtClaudeMeal({goal:'balanced', highProtein:false, smallPortion:false, mild:false, noFried:false,
+  assert.equal(bamtClaudeMeal({goal:'balanced', highProtein:false, size:null, preferred:[], allergies:[], mild:false, noFried:false,
     excluded:[{food:'매운 음식', source:'매운 음식도 괜찮아요'}]}, '매운 음식도 괜찮아요', parseHybridMealIntent('매운 음식도 괜찮아요', null, []), []), null);
 });
 

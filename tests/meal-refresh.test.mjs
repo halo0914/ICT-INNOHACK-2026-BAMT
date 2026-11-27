@@ -1,4 +1,4 @@
-import { ensureTestAddress } from './support/address.mjs';
+import { ensureTestAddress, linkedPattern, linkedReceiptProfile } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -21,6 +21,7 @@ async function mealQa(t, options = {}) {
     return value;
   }
   token = (await call('sessions', 'POST', null, 201)).token;
+  await call('account', 'PATCH', { profile:linkedReceiptProfile, pattern:linkedPattern });
   const design = (stateText, extra = {}) => call('meal-design', 'POST', { stateText, ...extra });
   return { call, design, DB, env };
 }
@@ -165,7 +166,8 @@ test('saved meal result reports actual nutritional differences and applied condi
 
 test('a midnight shift the following week keeps its pre-shift receipt on the final visible day', async t => {
   const { call, design } = await mealQa(t);
-  await call('account','PATCH',{pattern:{templateId:'custom',startDate:'2026-12-04',
+  await call('account','PATCH',{profile:{ receiptSchedule:{ ...linkedReceiptProfile.receiptSchedule, preOffsetMinutes:40 } },
+    pattern:{templateId:'custom',startDate:'2026-12-04',
     cycle:[{kind:'night',start:'00:00',end:'09:00'}]}});
   await design('요즘 다이어트를 하고 있어.',{allergens:[],allergyStatus:'none'});
   const view = await call('subscription','POST',{planId:'both',useMealDesign:true},201);

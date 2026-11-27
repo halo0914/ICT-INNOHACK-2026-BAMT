@@ -91,7 +91,9 @@ try {
   await until(() => run("Boolean(document.querySelector('.hero-photo img')?.naturalWidth)"), 'desktop hero photo');
   assert.equal(await run("new URL(document.querySelector('.hero-photo img').currentSrc).pathname"), '/assets/hero.jpg');
   assert.ok(await has('앞으로 일주일 식단'));
-  assert.ok(await has('전체 메뉴'));
+  assert.ok(await has('메뉴 예시'));
+  assert.ok(await present('footer .footer-license[href="/assets/fonts/NanumSquare-OFL.txt"]'));
+  assert.ok(!(await present('a[href="#analytics"], [data-action=photo-credits]')));
   assert.ok(await noFiller());
   assert.equal(await run("document.querySelectorAll('#menu [data-menu-id]').length"), 6);
   assert.ok(await run("Array.from(document.querySelectorAll('#menu [data-menu-id]')).every(el=>el.querySelector('img')&&el.querySelector('.menu-price')&&el.querySelector('h3'))"));
@@ -115,6 +117,33 @@ try {
   }
   await dimensions(390, 844, true);
 
+  await nav('subscription');
+  await until(() => present('#receiving-form [name=scheduleMode]'), 'direct receipt form');
+  assert.equal(await run("document.querySelector('#receiving-form [name=scheduleMode]').value"), 'direct');
+  assert.ok(!(await present('[name=commuteMinutes], [name=sleepAt], [name=receiveAfter], [name=originLat]')));
+  assert.equal((await own()).pattern.configured,false);
+  await until(() => present('#subscription-form button[type=submit]:disabled'), 'unset receipt blocks mock payment');
+  await change('#receiving-form [name=postReceipt]', '07:35');
+  const days = await run("[1,2].map(offset=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+offset*86400000)))");
+  for (const day of days) {
+    const selector = `[data-receipt-calendar="post"] [data-action=receipt-date][data-id="${day}"]`;
+    if (!(await present(selector))) await click('[data-receipt-calendar="post"] [data-action=receipt-month][data-id="1"]');
+    await click(selector);
+  }
+  await change('#receiving-form [name=addressBase]', '부산광역시 강서구 시연로 1');
+  await submit('#receiving-form');
+  await until(() => has('수령 조건과 예정 일정을 갱신했어요'), 'direct receipt saved without a work pattern');
+  const direct = (await own()).profile.receiptSchedule;
+  assert.equal(direct.post,'07:35');
+  assert.deepEqual(direct.dates,days);
+  assert.equal((await own()).pattern.configured,false);
+  await until(() => present('#quote-preview [data-quote-total]'), 'direct receipt can be quoted before shifts');
+  for (const width of [320,375,390,430,768,1024,1440]) {
+    await dimensions(width,width < 768 ? 844 : 1000,width < 768);
+    assert.ok(await run('document.documentElement.scrollWidth <= innerWidth'), width + ' receipt screen overflow');
+    await screenshot(`v11-receiving-${width}.png`);
+  }
+  await dimensions(1440,1000,false);
   await nav('shifts');
   await until(() => present('#pattern-form'), 'shift form');
   const monthHeading = '[data-calendar-month]';
@@ -177,6 +206,7 @@ try {
   await send('Page.reload');
   await until(() => run("document.querySelector('#pattern-form [name=cycleStart]')?.value==='20:00'"), 'shift edit persisted after reload');
   assert.equal((await own()).pattern.cycle[0].start, '20:00');
+  assert.equal((await own()).profile.receiptSchedule.post, '07:35', 'shift changes cannot replace a direct time');
 
   await nav('meals');
   await until(() => present('#meal-design-form'), 'simplified meal design');
@@ -184,22 +214,36 @@ try {
   assert.ok(!(await has('요즘 몸 상태는 어떠신가요?')));
   assert.ok(!(await present('[name=likes]')));
   assert.ok(await noFiller());
+  assert.ok(await present('#meal-design-form button[type=submit]:disabled'));
+  await change('#meal-state-input', '달걀 알레르기가 있고 새우도 못 먹어요.');
+  await submit('#meal-design-form');
+  await until(() => present('[data-action=allergy-confirm][data-id="달걀"]'), 'ingredient safety review');
+  await click('[data-action=allergy-confirm][data-id="달걀"]');
+  await submit('#meal-confirm-form');
+  await until(async () => (await own()).profile.preferences.allergens.includes('달걀'), 'explicit allergy confirmation');
+  await click('[data-action=meal-state-reset]');
+  await submit('#meal-confirm-form');
+  await until(async()=>!(await present('dialog[open]')), 'confirmed preferences reset');
+  assert.ok((await own()).profile.preferences.allergens.includes('달걀'), 'reset retains allergy');
   if (voice === 'function') {
     await click('#meal-design-form [data-action=voice]');
     await until(() => present('dialog[open] #voice-form'), 'meal voice permission explanation');
     await submit('#voice-form');
     await until(() => present('#meal-design-form #voice-status.inline-error'), 'meal voice failure leaves manual input');
   }
+  const beforeVoice = (await own()).profile.mealDesign?.revision;
   await run(`window.SpeechRecognition=class{
     start(){this.onstart();this.onresult({results:[[{transcript:'운동하고 있어요'}]]});this.onend()}
   }`);
   await click('#meal-design-form [data-action=voice]');
   await submit('#voice-form');
   await until(() => run("document.querySelector('#meal-state-input').value==='운동하고 있어요'"), 'voice transcript available for review');
-  assert.ok(!(await own()).profile.mealDesign, 'voice transcription does not submit a meal design');
+  assert.equal((await own()).profile.mealDesign?.revision,beforeVoice,'voice transcription does not submit a meal design');
   await change('#meal-state-input', '운동 후 단백질을 충분히 먹고 싶어요.');
   await click("label:has([name=allergyStatus][value=specified])");
-  for (const allergy of ['대두','달걀']) await click(`label:has([name=allergens][value="${allergy}"])`);
+  for (const allergy of ['대두','달걀']) if (!(await present(`[name=allergens][value="${allergy}"]:checked`))) {
+    await click(`label:has([name=allergens][value="${allergy}"])`);
+  }
   await change('#meal-design-form [name=allergenCustom]', '생선');
   await submit('#meal-design-form');
   const planned = await until(async () => {
@@ -242,10 +286,13 @@ try {
   await until(() => present('#subscription-form [name=consent]'), 'mock subscription form');
   assert.ok(await noFiller());
   await click('#subscription-form [value=both]');
-  await until(() => has('출근 전 수령 가능'), 'integrated subscription quote');
+  await until(() => present('#receiving-form [name=preReceipt]:not(:disabled)'), 'integrated receipt field');
+  await change('#receiving-form [name=preReceipt]', '17:37');
+  await submit('#receiving-form');
+  await until(async () => (await own()).profile.receiptSchedule.pre === '17:37', 'exact pre-shift receipt saved');
+  await until(async () => await has('159,000원') && await present('#quote-preview [data-quote-total]'), 'integrated subscription quote');
+  assert.ok(await run("document.querySelector('#quote-preview [data-quote-total]').textContent.includes('159,000원')"));
   await click('#subscription-form [value=post]');
-  await change('#receiving-form [name=commuteMinutes]', '43');
-  await change('#receiving-form [name=addressLabel]', '시연 배송지');
   await change('#receiving-form [name=addressBase]', '부산광역시 강서구 시연로 1');
   await change('#receiving-form [name=addressDetail]', '모의 수령처');
   await change('#receiving-form [name=addressInstructions]', '시연 전용');
@@ -253,7 +300,7 @@ try {
   await until(() => has('수령 조건과 예정 일정을 갱신했어요'), 'receiving setting saved');
   await send('Page.reload');
   await until(() => run("document.querySelector('#receiving-form [name=addressBase]')?.value === '부산광역시 강서구 시연로 1'"), 'address persisted after reload');
-  assert.equal((await own()).profile.deliveryAddress.label, '시연 배송지');
+  assert.equal((await own()).profile.deliveryAddress.base, '부산광역시 강서구 시연로 1');
   await change('#receiving-form [name=mode]', 'pickup');
   await change('#receiving-form [name=pickupId]', 'myeongji');
   await until(() => present('.pickup-map-link'), 'selected pickup coordinate link');
@@ -321,13 +368,57 @@ try {
   await send('Page.reload');
   await until(() => present('[data-order-action=restore]'), 'skipped order after reload');
 
-  await nav('analytics');
-  await until(async () => await has('직선거리') && await has('시뮬레이션'), 'dispatch analytics');
+  await run("location.hash='analytics'");
+  await until(() => present('#weekly-title'), 'retired analytics falls back to home');
+  assert.ok(!(await present('#dispatch-form, a[href="#analytics"]')));
   assert.ok(await run('document.documentElement.scrollWidth <= innerWidth'));
   await nav('profile');
   assert.ok(await noFiller());
   assert.ok(!(await present('[name=likes]')));
   if (!hosted) {
+    const simulateAi = () => {
+      const real = window.fetch.bind(window);
+      window.mockClaudeError = 429;
+      window.fetch = async (url, options) => {
+        const path = new URL(url,location.href).pathname;
+        if (path === '/api/catalog') {
+          const response = await real(url,options);
+          return Response.json({...await response.json(),aiAvailable:true});
+        }
+        if (['/api/parse','/api/meal-design'].includes(path) && JSON.parse(options?.body || '{}').modelConsent === true) {
+          if (window.mockClaudeError === 0) throw Error('simulated network loss');
+          if (window.mockClaudeError === 429) return Response.json({error:{code:'too_many_requests'}},
+            {status:429,headers:{'retry-after':'30'}});
+          return Response.json({error:{code:'model_unavailable'}},{status:503});
+        }
+        return real(url,options);
+      };
+    };
+    await send('Page.addScriptToEvaluateOnNewDocument',{source:'('+simulateAi.toString()+')()'});
+    await send('Page.navigate',{url:origin+'/?ai-smoke=1#shifts'});
+    await until(()=>present('[data-action=ai-consent][data-id=yes]'),'synthetic provider available');
+    await click('[data-action=ai-consent][data-id=yes]');
+    await change('#natural-input','주주야야비비휴휴 순서로 돌아가요.');
+    await submit('#parse-form');
+    await until(()=>present('#parse-modal'),'paid quota can fall back to an unsaved exact shift draft');
+    assert.equal(await run("document.querySelectorAll('#parse-modal [data-cycle-row]').length"),8);
+    assert.ok(await has('AI 분석 연결이 원활하지 않아 기본 분석으로 처리했어요'));
+    await click('dialog [data-action=dialog-close]');
+    await nav('meals');
+    await run('window.mockClaudeError=503');
+    const prior = (await own()).profile.mealDesign.revision;
+    await change('#meal-state-input','평소보다 식사량을 조금 줄여줘.');
+    await submit('#meal-design-form');
+    await until(async()=> (await own()).profile.mealDesign.revision > prior && await has('기본 분석으로 처리했어요'),
+      'pre-write model outage safely falls back once');
+    const saved = (await own()).profile.mealDesign.revision;
+    await run('window.mockClaudeError=0');
+    await change('#meal-state-input','다이어트 식단으로 만들어줘.');
+    await submit('#meal-design-form');
+    await until(()=>has('이번 요청을 적용했는지 확인할 수 없어요'),'network failure distinguishes previous result');
+    assert.equal((await own()).profile.mealDesign.revision,saved,'ambiguous meal mutation must not be replayed');
+    assert.ok(!(await has('AI 분석으로 적용했어요')));
+    assert.ok(!(await has('기본 분석으로 적용했어요')));
     await send('Fetch.enable', { patterns: [{ urlPattern: origin + '/api/account*' }] });
     await send('Page.navigate', { url: origin + '/?storage-smoke=1#home' });
     await until(async () => await has('테스트 저장소 연결 실패') && await present('#menu [data-action=meal-detail]'), 'stored-account failure keeps public meal catalog');
@@ -342,9 +433,10 @@ try {
   assert.ok(await present('#natural-input:not(:disabled)'));
   assert.deepEqual(exceptions, []);
   console.log(JSON.stringify({ browser: metadata.Browser, health, voiceConstructor: voice, diet, bulk:bulk.nutrition.after,
-    checked: ['320px mobile', '390px mobile', '1440px desktop', 'meal cards', 'NanumSquare', 'month navigation and year rollover', 'shift labels and persisted text', 'voice denial and persisted transcript',
+    checked: ['320–1440px seven widths', 'meal cards', 'NanumSquare license', 'month navigation and year rollover', 'shift labels and persisted text', 'voice denial and persisted transcript',
       'meal personalization and allergy exclusion', 'diet and bulk comparison, accepted tags and reload', 'address persistence and order receipt', 'pickup coordinates, map link and simulated discount quote',
-      'mock subscription', 'side removal, reload, restore and packing', 'skip and reload', 'dispatch', ...(!hosted ? ['storage degraded mode'] : [])], exceptions }));
+      'direct receipt without shifts', 'integrated exact times', 'allergy survives baseline reset', 'mock subscription', 'side removal, reload, restore and packing', 'skip and reload', 'retired dispatch route',
+      ...(!hosted ? ['429 and 503 fallback','ambiguous network failure without mutation replay','storage degraded mode'] : [])], exceptions }));
 } finally {
   websocket?.close();
   if (chrome?.exitCode === null) chrome.kill();

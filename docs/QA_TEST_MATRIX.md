@@ -79,3 +79,16 @@
 ## V10 추가 검증
 
 V10 독립 QA 22개 항목의 재현·수정·재검증 결과는 [오류 원장](BUG_REGISTRY.md#v10-독립-qa-22개-항목)에 정리했다. 신규 자동화는 `tests/meal-accumulate.test.mjs`, `tests/receiving-block.test.mjs`, `tests/schedule-conflict.test.mjs`와 `tests/claude.test.mjs`의 H2 사례다.
+# V11 회귀 및 사용자 흐름
+
+| 검사 | 기대 동작 | 근거 |
+| --- | --- | --- |
+| A · 신규 게스트 | 근무표 없이 선택한 날짜와 희망 시각으로 견적과 모의 구독 | `v11-receiving-api.test.mjs`, 격리 Chrome |
+| B · 연결 일정 | 출퇴근 수정이 근무 연동 일정에 반영되고 직접 지정 시각은 유지 | `v11-receiving.test.mjs`, 격리 Chrome |
+| C · 근무 분석 | 혼합 7일·코드 8일, 명시된 일수와 시각 유지, 불명확하면 확인 | `v11-shift-language.test.mjs`, `v11-shift-api.test.mjs` |
+| D · 식단 목표 | 다이어트와 벌크업의 실중량·영양이 달라지고 음식 선호에 따라 실제 선택 변경 | `v11-meal-intent.test.mjs`, `v11-meal-api.test.mjs`, 격리 Chrome |
+| E · 알레르기 | 확인 후보를 우선 제외, 등록 확인, 기본 식단 초기화 후 보존 | `v11-meal-api.test.mjs`, 격리 Chrome |
+| F · AI 장애 | 429·503 대체, 불확실한 네트워크 실패는 중복 저장 없이 안내 | `v11-public.test.mjs`, 격리 Chrome |
+| G · 제거 및 라이선스 | 좌표·분석 페이지 및 API 제거, 픽업·OFL 유지 | `v11-public.test.mjs`, 격리 Chrome |
+| H · 구버전 호환 | 통근·수면 값 무시, 연말의 마감 주문 보존 | `v11-receiving-api.test.mjs`, `v11-receiving.test.mjs` |
+| I · 통합 구독 | 서로 다른 두 희망 시각, 유효 장소, 차단 이유 및 픽업 할인 | `v11-receiving-api.test.mjs`, 격리 Chrome |

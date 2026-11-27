@@ -76,14 +76,16 @@ test('QA-DOM-06 negative statements about an allergy do not exclude that food', 
   assert.deepEqual(parseHybridMealIntent('소고기는 알레르기가 있어요',[],foodData).conditions.avoidIngredients,['소고기']);
 });
 
-test('QA-DOM-07 evening receivers can choose the next morning as their sleep time', () => {
-  const [row] = generateSchedule({
+test('QA-DOM-07 evening receivers can choose the exact post-shift interval regardless of old sleep preferences', () => {
+  const request = {
     pattern:{ startDate:'2027-01-01', cycle:[{ kind:'evening', start:'15:00', end:'23:10' }] },
-    profile:{ mode:'home', commuteMinutes:20, sleepAt:'08:00' }, area, plan:{ phases:['post'] },
+    profile:{ mode:'home', receiptSchedule:{mode:'linked',postOffsetMinutes:20} }, area, plan:{ phases:['post'] },
     fromDate:'2027-01-01', days:1, now,
-  });
+  };
+  const [row] = generateSchedule(request);
   assert.equal(row.deliveries[0].receiveAt,'2027-01-01T14:30:00.000Z');
   assert.equal(row.deliveries[0].lateSimulation,true);
+  assert.deepEqual(generateSchedule({...request,profile:{...request.profile,commuteMinutes:123,sleepAt:'08:00'}}),[row]);
 });
 
 const minutes = value => Number(value.slice(0,2))*60 + Number(value.slice(3,5));
@@ -107,7 +109,7 @@ const inWindow = (time,window) => {
 };
 const product = axes => axes.reduce((rows,levels)=>rows.flatMap(row=>levels.map(level=>[...row,level])),[[]]);
 
-test('QA-DOM-08 exhausts 11,520 shift, clock, phase, receipt, commute and date combinations', t => {
+test('QA-DOM-08 exhausts 11,520 shift, clock, phase, receipt, interval and date combinations', t => {
   const dates=['2026-11-30','2026-12-31','2027-01-01','2027-02-28','2028-02-28','2028-02-29','2028-12-31','2029-01-01'];
   const clocks=[['00:00','09:00'],['00:01','08:00'],['09:00','18:00'],['12:00','23:10'],['18:00','06:00'],
     ['22:00','00:01'],['23:10','08:00'],['23:59','00:00'],['23:59','23:58'],['15:00','23:10']];
@@ -117,30 +119,39 @@ test('QA-DOM-08 exhausts 11,520 shift, clock, phase, receipt, commute and date c
     { label:'outside', mode:'home', area:areas.find(candidate=>candidate.eligible===false) },
   ];
   let cases=0, planned=0, late=0;
-  for (const [date,[startClock,endClock],kind,phases,receipt,commuteMinutes] of product(
+  for (const [date,[startClock,endClock],kind,phases,receipt,postOffsetMinutes] of product(
     [dates,clocks,['day','evening','night','off'],[['pre'],['post'],['pre','post']],modes,[0,20,60,180]]
   )) {
-    const label=[date,startClock,endClock,kind,phases.join('+'),receipt.label,commuteMinutes].join('/');
+    const label=[date,startClock,endClock,kind,phases.join('+'),receipt.label,postOffsetMinutes].join('/');
     const shift=kind==='off'?{kind}:{kind,start:startClock,end:endClock};
     const start=kstMs(date,startClock);
     const finish=kstMs(date,endClock)+(endClock<startClock?dayMs:0);
     const offDate=isoDate(Date.parse(date+'T00:00Z')+dayMs);
     const input={ pattern:{startDate:date,cycle:[shift,{ kind:'off' }]}, area:receipt.area,
-      profile:{mode:receipt.mode,pickupId:receipt.pickupId,commuteMinutes}, plan:{phases}, days:2, fromDate:date, now:start-2*dayMs };
+      profile:{mode:receipt.mode,pickupId:receipt.pickupId,receiptSchedule:{mode:'linked',postOffsetMinutes}},
+      plan:{phases}, days:2, fromDate:date, now:start-2*dayMs };
     cases++;
     const observed=generateSchedule(input);
     assert.deepEqual(generateSchedule(input),observed,label);
     const [row,offDay]=observed;
     assert.equal(row.kind,kind,label);assert.equal(row.workDate,date,label);
-    assert.deepEqual(offDay,{workDate:offDate,kind:'off',startAt:null,endAt:null,deliveries:[]},label);
+    assert.deepEqual(offDay,{workDate:offDate,kind:'off',startAt:null,endAt:null,deliveries:[],
+      receivingIssue:{code:'day_off',message:'근무 연동 일정의 휴무일이에요.'}},label);
     assert.equal(row.startAt,kind==='off'?null:new Date(start).toISOString(),label);
     assert.equal(row.endAt,kind==='off'?null:new Date(finish).toISOString(),label);
-    const lateEvening=kind==='evening' && receipt.label==='home' && (endClock>='23:00'||endClock<startClock);
-    const eligiblePhases=kind==='night'?phases:lateEvening?phases.filter(phase=>phase==='post'):[];
+    const eligiblePhases=kind==='off'?[]:phases;
     assert.deepEqual(row.deliveries.map(delivery=>delivery.phase),eligiblePhases,label);
     assert.equal(new Set(row.deliveries.map(delivery=>delivery.id)).size,row.deliveries.length,label);
     for (const order of row.deliveries) {
       assert.equal(order.id,date+'-'+order.phase,label);
+      const expected = order.phase==='pre' ? start-40*minuteMs : finish+postOffsetMinutes*minuteMs;
+      const clock = clockAt(new Date(expected).toISOString());
+      assert.equal(Date.parse(order.requestedAt),expected,label);
+      const place=receipt.mode==='pickup'?receipt.area.pickups[0]:receipt.area;
+      const operational=[place.window, place.preWindow];
+      const simulation=receipt.label==='home' && receipt.area.windowPolicy==='simulation' && inWindow(clock,receipt.area.lateWindow);
+      const accepted=receipt.label!=='outside' && (operational.some(window=>inWindow(clock,window)) || simulation);
+      assert.equal(Boolean(order.receiveAt),Boolean(accepted),label);
       if(!order.receiveAt) {
         assert.equal(order.status,'unavailable',label);
         assert.equal(order.cutoffAt,null,label);
@@ -151,16 +162,13 @@ test('QA-DOM-08 exhausts 11,520 shift, clock, phase, receipt, commute and date c
       assert.equal(order.status,'planned',label);
       assert.equal(Date.parse(order.cutoffAt),timestamp-480*minuteMs,label);
       assert.notEqual(receipt.label,'outside',label);
-      if(order.phase==='pre')assert.ok(timestamp>=start-90*minuteMs&&timestamp<=start-15*minuteMs,label);
-      else assert.ok(timestamp>=finish+(receipt.mode==='home'?commuteMinutes*minuteMs:0)&&timestamp<=finish+360*minuteMs,label);
-      const place=receipt.mode==='pickup'?receipt.area.pickups[0]:receipt.area;
-      const window=order.phase==='pre'?(place.preWindow??place.window):place.window;
+      assert.equal(timestamp,expected,label);
       if (order.lateSimulation) {
         late++;
         assert.equal(receipt.label,'home',label);
         assert.equal(receipt.area.windowPolicy,'simulation',label);
         assert.ok(inWindow(clockAt(order.receiveAt),receipt.area.lateWindow),label);
-      } else assert.ok(inWindow(clockAt(order.receiveAt),window),label);
+      } else assert.ok(operational.some(window=>inWindow(clock,window)),label);
     }
   }
   assert.equal(cases,11520);
@@ -183,7 +191,7 @@ test('QA-DOM-09 seeded shift and route properties exercise 1,024 irregular cases
     const indexOfOverride=pick(days);
     const overrideDate=isoDate(Date.parse(startDate+'T00:00Z')+indexOfOverride*dayMs);
     const pattern={startDate,cycle,overrides:{[overrideDate]:{kind:'off'}}};
-    const actual=generateSchedule({pattern,profile:{mode:'home',commuteMinutes:pick(210)},area,plan:{phases:['post','pre']},
+    const actual=generateSchedule({pattern,profile:{mode:'home',receiptSchedule:{mode:'linked',postOffsetMinutes:pick(210)}},area,plan:{phases:['post','pre']},
       days,now:kstMs(startDate)-dayMs,fromDate:startDate});
     assert.equal(actual.length,days,'shift '+index);
     actual.forEach((row,i)=>{

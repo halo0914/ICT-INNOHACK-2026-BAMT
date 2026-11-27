@@ -1,4 +1,4 @@
-import { ensureTestAddress } from './support/address.mjs';
+import { ensureTestAddress, linkedPattern, linkedReceiptProfile } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -19,6 +19,7 @@ async function guestFixture(t) {
     return result;
   }
   token=(await api('sessions','POST',null,201)).token;
+  await api('account','PATCH',{profile:linkedReceiptProfile,pattern:linkedPattern});
   return {env,api,subscribe:()=>api('subscription','POST',{planId:'post'},201)};
 }
 
@@ -101,7 +102,7 @@ test('QA-STATE-04 a pending external analysis cannot change a meal after its cut
   await started;
   env.BAMT_TEST_NOW=original.cutoffAt;
   release(Response.json({model:'claude-sonnet-5-5',stop_reason:'end_turn',
-    content:[{type:'text',text:JSON.stringify({goal:'bulk',highProtein:true,smallPortion:false,
+    content:[{type:'text',text:JSON.stringify({goal:'bulk',highProtein:true,size:null, preferred:[], allergies:[],
       mild:false,noFried:false,excluded:[]})}]}));
   const updated=await recovery;
   const frozen=updated.orders.find(x=>x.id===original.id);

@@ -1,4 +1,4 @@
-import { ensureTestAddress } from './support/address.mjs';
+import { ensureTestAddress, linkedPattern, linkedReceiptProfile } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -22,7 +22,11 @@ const setup = t => {
     }), env);
     return { status: response.status, body: await response.json() };
   }
-  async function session() { return (await req('sessions', { method: 'POST' })).body.token; }
+  async function session() {
+    const token = (await req('sessions', { method:'POST' })).body.token;
+    await req('account', { method:'PATCH', token, body:{ profile:linkedReceiptProfile, pattern:linkedPattern } });
+    return token;
+  }
   return { req, session, env };
 };
 
@@ -154,7 +158,7 @@ test('D and E: integrated quote includes pre-shift at home and rejects pickup wi
   } })).status, 200);
   const stopped = await req('subscription', { method: 'POST', token, body: { planId: 'both' } });
   assert.equal(stopped.status, 422);
-  assert.equal(stopped.body.error.code, 'incomplete_plan');
+  assert.equal(stopped.body.error.code, 'pickup_hours');
 });
 
 test('B: early cutoff locks the exact receipt configuration, even after changing area', async t => {

@@ -1,4 +1,4 @@
-import { ensureTestAddress } from './support/address.mjs';
+import { ensureTestAddress, linkedPattern, linkedReceiptProfile } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -26,7 +26,9 @@ test('배송지 저장은 게스트끼리 격리되고 예정 주문과 확정 �
   const { env, request, session } = demo(t);
   const guest = await session();
   const stranger = await session();
-  const saved = await request('account', 'PATCH', guest, { profile: { deliveryAddress: address } });
+  const saved = await request('account', 'PATCH', guest, {
+    profile: { ...linkedReceiptProfile, deliveryAddress: address }, pattern:linkedPattern,
+  });
   assert.equal(saved.status, 200);
   assert.deepEqual(saved.data.profile.deliveryAddress, address);
 
@@ -61,7 +63,9 @@ test('픽업 할인은 서버의 미리보기와 저장한 모의 결제 금액�
   assert.equal(pickupDiscount, 1500);
   assert.equal(home.data.pricing, null, 'home delivery without an address shows no payment amount');
   assert.equal(home.data.blocked.code, 'no_address');
-  await request('account', 'PATCH', guest, { profile: { deliveryAddress: address } });
+  await request('account', 'PATCH', guest, {
+    profile: { ...linkedReceiptProfile, deliveryAddress:address }, pattern:linkedPattern,
+  });
   const addressed = await request('quote?planId=post', 'GET', guest);
   assert.deepEqual(addressed.data.pricing, { baseAmount: 89000, pickupDiscount: 0, amount: 89000 });
   const pickup = areas.find(area => area.id === 'busan-gangseo').pickups.find(item => item.candidate);
@@ -108,7 +112,7 @@ test('근무 달력은 한국 시간 기준으로 31일과 연도 경계를 조�
   const { env, request, session } = demo(t);
   env.BAMT_TEST_NOW = '2026-12-30T06:30:00.000Z';
   const guest = await session();
-  await request('account', 'PATCH', guest, { pattern: {
+  await request('account', 'PATCH', guest, { profile:linkedReceiptProfile, pattern: {
     startDate: '2026-12-31', cycle: [{ kind: 'night', start: '23:10', end: '08:00' }, { kind: 'off' }]
   } });
 
@@ -145,7 +149,7 @@ test('배송지 정보는 동의된 Claude 요청에도 전송하지 않는다',
     seen.push(message);
     const value = Object.hasOwn(message, 'currentPattern')
       ? { action: 'clarify', question: 'conflict', startDate: null, overrides: [], groups: [] }
-      : { goal: 'diet', highProtein: false, smallPortion: false, mild: false, noFried: false, excluded: [] };
+      : { goal: 'diet', highProtein: false, size: null, preferred: [], allergies: [], mild: false, noFried: false, excluded: [] };
     return Response.json({ model: payload.model, stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(value) }] });
   };
 

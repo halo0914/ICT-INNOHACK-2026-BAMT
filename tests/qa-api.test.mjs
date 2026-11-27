@@ -1,4 +1,4 @@
-import { ensureTestAddress } from './support/address.mjs';
+import { ensureTestAddress, linkedPattern, linkedReceiptProfile } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -7,7 +7,7 @@ import { openDatabase } from '../server/local-db.mjs';
 const fixedNow = '2026-11-27T06:30:00Z';
 const demoShift = { kind: 'night', start: '19:00', end: '07:00' };
 const demoAddress = { label: '시연 배송지', base: '가상시 시연구 예시길 15', detail:'시연동', instructions: '안내소 테스트' };
-const modelValue = { goal:'diet', highProtein:false, smallPortion:false, mild:false, noFried:false, excluded:[] };
+const modelValue = { goal:'diet', highProtein:false, size:null, preferred:[], allergies:[], mild:false, noFried:false, excluded:[] };
 
 function fixture(t, options = {}) {
   const DB = openDatabase();
@@ -41,7 +41,7 @@ test('QA-API-01 one limited meal stock is shared across both sides of midnight',
   }] };
   const token = await session();
   const setup = await send('account','PATCH',token,{
-    profile:{receiveAfter:'10:30'},
+    profile:{...linkedReceiptProfile,receiptSchedule:{mode:'linked',postOffsetMinutes:210}},
     pattern:{ startDate:'2026-11-26', cycle:[demoShift] },
   });
   assert.equal(setup.status,200);
@@ -62,7 +62,7 @@ test('QA-API-01 one limited meal stock is shared across both sides of midnight',
 test('QA-API-02 calendar retains the late delivery simulation flag on a saved order', async t => {
   const { send, session } = fixture(t);
   const token = await session();
-  await send('account','PATCH',token,{ pattern:{
+  await send('account','PATCH',token,{ profile:linkedReceiptProfile, pattern:{
     startDate:'2026-11-28', cycle:[{kind:'night',start:'23:10',end:'08:00'}],
   } });
   const checkout=await send('subscription','POST',token,{planId:'both'});
@@ -106,7 +106,7 @@ test('QA-API-05 overlapping SQLite writes preserve a single subscription and gue
   const { call, send, session }=fixture(t);
   const [owner,guest]=await Promise.all([session(),session()]);
   const [address,pattern]=await Promise.all([
-    send('account','PATCH',owner,{profile:{deliveryAddress:demoAddress}}),
+    send('account','PATCH',owner,{profile:{...linkedReceiptProfile,deliveryAddress:demoAddress}}),
     send('account','PATCH',owner,{pattern:{cycle:[demoShift,{kind:'off'}]}}),
   ]);
   assert.equal(address.status,200);
@@ -126,16 +126,18 @@ test('QA-API-05 overlapping SQLite writes preserve a single subscription and gue
   assert.equal(stranger.data.subscription,null);
   assert.deepEqual(stranger.data.orders,[]);
   assert.equal(stranger.headers.get('cache-control'),'no-store');
-  const rejected=await call('account',{method:'PATCH',token:owner,site:'cross-site',body:{profile:{commuteMinutes:10}}});
+  const rejected=await call('account',{method:'PATCH',token:owner,site:'cross-site',body:{
+    profile:{receiptSchedule:{mode:'direct',dates:['2026-11-28'],post:'17:37'}},
+  }});
   assert.equal(rejected.status,403);
-  assert.equal((await send('account','GET',owner)).data.profile.commuteMinutes,35);
+  assert.equal((await send('account','GET',owner)).data.profile.receiptSchedule.mode,'linked');
 });
 
 test('QA-API-06 malformed JSON and body size cannot leave partial account changes', async t => {
   const { call, send, session }=fixture(t);
   const token=await session();
   const before=(await send('account','GET',token)).data.profile;
-  for (const raw of ['null','[]','{', '{"profile":{"commuteMinutes":9999}}']) {
+  for (const raw of ['null','[]','{', '{"profile":{"receiptSchedule":{"mode":"linked","postOffsetMinutes":9999}}}']) {
     const response=await call('account',{method:'PATCH',token,raw});
     assert.equal(response.status,400);
   }
@@ -176,6 +178,7 @@ test('QA-API-08 checkout quote honors modular meal availability using identical 
   const { data:catalog }=await send('catalog');
   env.BAMT_CATALOG_OVERRIDE={...catalog,foods:[]};
   const token=await session();
+  await send('account','PATCH',token,{profile:linkedReceiptProfile,pattern:linkedPattern});
   const count = quote => quote.data.schedule.flatMap(row=>row.deliveries)
     .filter(delivery=>delivery.status==='planned').length;
   const legacy=await send('quote?planId=post','GET',token);
@@ -198,7 +201,7 @@ test('QA-API-09 quote and checkout retain a carryover receipt from the previous 
     available:true, ingredients:['현미'], allergens:[], allergensKnown:true,
   }] };
   const token=await session();
-  await send('account','PATCH',token,{profile:{receiveAfter:'10:30'},
+  await send('account','PATCH',token,{profile:{...linkedReceiptProfile,receiptSchedule:{mode:'linked',postOffsetMinutes:210}},
     pattern:{startDate:'2026-11-26',cycle:[demoShift]}});
   const quote=await send('quote?planId=post','GET',token);
   assert.equal(quote.status,200);

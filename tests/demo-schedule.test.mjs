@@ -10,11 +10,11 @@ const account = { pattern: { templateId:'fixed-night', startDate, cycle:template
 const area = { eligible:true, window:{ start:'05:00',end:'11:00' },
   preWindow:{ start:'16:00',end:'20:00' }, lateWindow:{ start:'20:00',end:'00:30' }, windowPolicy:'simulation' };
 
-function demo(text, phase, commuteMinutes = 20) {
+function demo(text, phase, postOffsetMinutes = 20) {
   const result = parseBamtInput(text, account, now);
   assert.deepEqual(result.questions, []);
   const pattern = { ...account.pattern, ...result.pattern };
-  const [row] = generateSchedule({ pattern, profile:{mode:'home',commuteMinutes}, area,
+  const [row] = generateSchedule({ pattern, profile:{mode:'home',receiptSchedule:{mode:'linked',postOffsetMinutes}}, area,
     plan:{ phases:[phase] }, fromDate:startDate, now, days:1 });
   return { pattern, row, order:row.deliveries[0] };
 }
@@ -34,7 +34,7 @@ test('밤 12시 means 00:00 and a 40-minute lead lands on the previous local day
   assert.equal(order.receiveAt,'2026-12-30T14:20:00.000Z');
 });
 
-test('late post-shift delivery follows commute and respects a changed time', () => {
+test('late post-shift delivery follows the selected interval and respects a changed time', () => {
   const { order } = demo('오후 3시에 출근하고 밤 11시 10분에 퇴근해.', 'post');
   assert.equal(order.receiveAt,'2026-12-31T14:30:00.000Z');
   assert.equal(order.lateSimulation,true);
@@ -62,11 +62,12 @@ test('a structured evening shift ending at 23:10 still receives the simulated po
   const draft = bamtClaudeShift(value,sentence,local,account);
   assert.equal(draft?.pattern?.cycle[0]?.kind,'evening');
   const pattern = { ...account.pattern, ...draft.pattern };
-  const args = {pattern,profile:{mode:'home',commuteMinutes:20},area,plan:{phases:['pre','post']},fromDate:startDate,now,days:1};
+  const args = {pattern,profile:{mode:'home',receiptSchedule:{mode:'linked',postOffsetMinutes:20}},area,plan:{phases:['pre','post']},fromDate:startDate,now,days:1};
   const [row] = generateSchedule(args);
-  assert.equal(row.deliveries.length,1);
-  assert.equal(row.deliveries[0].receiveAt,'2026-12-31T14:30:00.000Z');
-  assert.equal(row.deliveries[0].lateSimulation,true);
+  assert.equal(row.deliveries.length,2);
+  assert.equal(row.deliveries[0].reasonCode,'delivery_hours');
+  assert.equal(row.deliveries[1].receiveAt,'2026-12-31T14:30:00.000Z');
+  assert.equal(row.deliveries[1].lateSimulation,true);
   const [ordinaryEvening] = generateSchedule({...args,pattern:{...pattern,cycle:[{kind:'evening',start:'14:00',end:'22:00'}]}});
-  assert.deepEqual(ordinaryEvening.deliveries,[]);
+  assert.equal(ordinaryEvening.deliveries[1].receiveAt,'2026-12-31T13:20:00.000Z');
 });

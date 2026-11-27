@@ -85,7 +85,7 @@ test('an ingredient exclusion stays until it is released, and reset starts over'
 test('Claude results merge the same way as local analysis', () => {
   const previous = mergeMealDesign(null, parseHybridMealIntent('요즘 다이어트를 하고 있어요. 매운 음식은 빼주세요.', null, []));
   const text = '이제 벌크업을 하고 싶어.';
-  const claude = bamtClaudeMeal({ goal: 'bulk', highProtein: false, smallPortion: false, mild: false, noFried: false, excluded: [] },
+  const claude = bamtClaudeMeal({ goal: 'bulk', highProtein: false, size: null, preferred: [], allergies: [], mild: false, noFried: false, excluded: [] },
     text, parseHybridMealIntent(text, null, []), []);
   const merged = mergeMealDesign(previous, claude);
   assert.equal(merged.goal, 'bulk');

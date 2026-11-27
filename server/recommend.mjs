@@ -1,3 +1,5 @@
+import { mealSafetyAllergens } from './meal-design.mjs';
+
 const aliases = {
   '닭고기': ['닭', '닭가슴살', '치킨', 'chicken'],
   '쇠고기': ['소고기', '한우', '불고기', 'beef'],
@@ -58,7 +60,7 @@ function available(meal, profile, phase) {
 }
 
 function meetsPreferences(meal, prefs) {
-  const allergens = labels(prefs.allergens);
+  const allergens = mealSafetyAllergens(prefs);
   const avoids = labels(prefs.avoids);
   const budget = Number(prefs.budget);
   if (budget > 0 && (!Number.isFinite(meal.price) || meal.price > budget)) return false;

@@ -58,6 +58,7 @@ async function runCase(row) {
     const address={label:'QA',base:'부산광역시 가상로 18',detail:'A',instructions:''};
     await request('account','PATCH',{
       profile:{areaId:row.area,mode:row.mode,
+        receiptSchedule:{mode:'linked'},
         ...(row.mode==='pickup'&&{pickupId:area.pickups[0].id}),
         ...(row.address==='saved'&&{deliveryAddress:address})},
       pattern:{templateId:'custom',startDate:'2026-11-28',cycle:[

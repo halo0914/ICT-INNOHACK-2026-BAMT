@@ -1,5 +1,5 @@
 import { addDays, koreaDate } from './schedule.mjs';
-import { composeMeal, mealConditionDefaults, mealIntentPermits, mealPackCapacity, mealPartPermitted, updateMealExclusions } from './meal-design.mjs';
+import { composeMeal, mealConditionDefaults, mealIntentPermits, mealPackCapacity, mealPartPermitted, mealPreferenceMatches, mealSafetyAllergens, updateMealExclusions } from './meal-design.mjs';
 
 function modularFoodAvailable(food, areaId, preferences, usage, stockUnits) {
   return food?.available === true && food.areaIds?.includes(areaId)
@@ -37,17 +37,26 @@ export function assignModularOrders(schedule, account, catalog, refreshMenus, no
       modularCountParts(usage, order.design);
     }
   }
-  return schedule.map(work => ({ ...work, deliveries: work.deliveries.map(slot => {
-    if (!slot.receiveAt || slot.status !== 'planned') return slot;
+  const planned = schedule.flatMap(work => work.deliveries).filter(slot => slot.receiveAt && slot.status === 'planned')
+    .sort((a,b) => a.receiveAt.localeCompare(b.receiveAt) || a.id.localeCompare(b.id));
+  const chosen = new Map();
+  const storedOrder = id => existing.get(id) ?? draft.get(id);
+  const mains = design => (design?.parts ?? []).filter(part => part.category === 'main' && !design.excludedIds?.includes(part.foodId))
+    .map(part => part.foodId);
+  let previousMains = [];
+  const assign = (slot, index) => {
     const previous = existing.get(slot.id);
     if (previous && (['ready', 'locked', 'completed', 'skipped'].includes(previous.status)
         || previous.status === 'planned' && Date.parse(previous.cutoffAt) <= now)) {
+      if (previous.status !== 'skipped') previousMains = mains(previous.design);
       return { ...slot, mealId: previous.mealId, design: previous.design };
     }
     if (Date.parse(slot.cutoffAt) <= now) return { ...slot, status: 'unavailable', reason: '이 수령 시간의 변경 마감이 지났어요.' };
-    const oldDesign = previous?.design ?? draft.get(slot.id)?.design;
+    const stored = storedOrder(slot.id);
+    const oldDesign = stored?.design;
+    const moved = stored?.receiveAt && stored.receiveAt !== slot.receiveAt;
     let design;
-    if (!refreshMenus && oldDesign?.planRevision === mealDesign.revision
+    if (!refreshMenus && !moved && oldDesign?.planRevision === mealDesign.revision
       && modularPreserve(oldDesign, foods, areaId, preferences, allowed, usage)) {
       design = oldDesign;
     } else {
@@ -55,9 +64,11 @@ export function assignModularOrders(schedule, account, catalog, refreshMenus, no
       const oldParts = oldDesign?.parts.filter(part => removed.has(part.foodId)) ?? [];
       const sideLimit = oldParts.some(part => part.category === 'side')
         ? oldDesign.parts.filter(part => part.category === 'side' && !removed.has(part.foodId)).length : undefined;
+      const adjacent = planned[index + 1];
       design = composeMeal({
         foods: foods.filter(food => !removed.has(food.id)), areaId, preferences,
         goal: mealDesign.goal, conditions: mealDesign.conditions, usage, recent: recent.slice(-32), phase: slot.phase,
+        adjacentMains:[...previousMains, ...(adjacent && !refreshMenus ? mains(storedOrder(adjacent.id)?.design) : [])],
         sideLimit, omitSoup: oldParts.some(part => part.category === 'soup')
       });
       if (design && removed.size) {
@@ -68,12 +79,15 @@ export function assignModularOrders(schedule, account, catalog, refreshMenus, no
     if (!design) return { ...slot, status: 'unavailable', reason: '재료와 공급 조건을 모두 충족하는 조합을 만들지 못했어요.' };
     modularCountParts(usage, design);
     recent.push(...design.packing.map(part => part.foodId));
+    previousMains = mains(design);
     return { ...slot, mealId: null, design };
-  }) }));
+  };
+  for (const [index, slot] of planned.entries()) chosen.set(slot.id, assign(slot,index));
+  return schedule.map(work => ({ ...work, deliveries:work.deliveries.map(slot=>chosen.get(slot.id) ?? slot) }));
 }
 
 export function modularAllergyWarning(order, foods, preferences) {
-  if (!['locked', 'ready'].includes(order.status) || !preferences.allergens?.length) return null;
+  if (!['locked', 'ready'].includes(order.status) || !mealSafetyAllergens(preferences).length) return null;
   const legacy = order.mealId && foods.find(food => food.id === order.mealId);
   const parts = order.design
     ? order.design.parts.filter(part => !order.design.excludedIds.includes(part.foodId))
@@ -92,10 +106,11 @@ export function modularWeeklyPlan(forecast, orders, now, contracted) {
   });
   for (const work of forecast) {
     for (const order of work.deliveries) {
-      const mark = order.receiveAt ?? (order.phase === 'pre' ? work.startAt : work.endAt);
-      if (!mark) continue;
+      const mark = order.receiveAt ?? order.requestedAt ?? (order.phase === 'pre' ? work.startAt : work.endAt);
+      const date = order.receiveDate ?? (mark && koreaDate(mark));
+      if (!date) continue;
       if (contracted && order.status === 'planned' && !orders.some(saved => saved.id === order.id)) continue;
-      deliveries.set(order.id, { ...order, date: koreaDate(mark), preview: order.status === 'planned' });
+      deliveries.set(order.id, { ...order, date, preview: order.status === 'planned' });
     }
   }
   for (const order of orders) {
@@ -134,6 +149,14 @@ function modularNutrition(slots) {
   return totals;
 }
 
+export function modularPreferenceResults(designs, preferredFoods = []) {
+  return preferredFoods.map(food => {
+    const count = designs.filter(design => design.parts.some(part => !design.excludedIds?.includes(part.foodId)
+      && mealPreferenceMatches(part,food))).length;
+    return { food, matched:count > 0, count };
+  });
+}
+
 export function modularPlanSummary(week, account, previousWeek) {
   const slots = week.flatMap(day => day.deliveries);
   const current = upcomingMeals(week);
@@ -147,10 +170,12 @@ export function modularPlanSummary(week, account, previousWeek) {
       : fixed ? 'locked' : unavailable ? 'unavailable' : 'no_schedule';
   const plan = account.profile.mealDesign;
   const accepted = current.filter(slot => slot.design.planRevision === plan?.revision && slot.design.goal === plan?.goal);
+  const preferenceResults = modularPreferenceResults(accepted.map(slot=>slot.design), plan?.conditions?.preferredIngredients);
   const applied = plan?.appliedAt && accepted.length && status !== 'paused' ? {
-    ...mealConditionDefaults(plan.goal), ...plan.conditions, goal:plan.goal, provider:plan.provider
+    ...mealConditionDefaults(plan.goal), ...plan.conditions, goal:plan.goal, provider:plan.provider,
+    preferredIngredients:preferenceResults.filter(result=>result.matched).map(result=>result.food),
   } : null;
-  return { status, editable:current.length, fixed, unavailable, changed, applied,
+  return { status, editable:current.length, fixed, unavailable, changed, applied, preferenceResults,
     nutrition:{ before:previousWeek ? modularNutrition(upcomingMeals(previousWeek)) : null, after:modularNutrition(current) } };
 }
 

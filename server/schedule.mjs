@@ -10,6 +10,7 @@ const morning = { kind: 'day', start: '06:00', end: '14:00' };
 const evening = { kind: 'evening', start: '14:00', end: '22:00' };
 const late = { kind: 'night', start: '22:00', end: '06:00' };
 const off = { kind: 'off' };
+export const shiftDefaults = { day, evening, night };
 
 export const templates = [
   { id: 'fixed-night', name: '고정 야간근무', cycle: [night, night, night, night, off, off] },
@@ -18,7 +19,6 @@ export const templates = [
   // Representative examples only; workplaces differ, so the UI asks the user to check days and times.
   { id: 'three-shift', name: '3교대 예시 (각 2일, 휴무 2일)', cycle: [morning, morning, evening, evening, late, late, off, off] },
   { id: 'four-two', name: '4조 2교대', cycle: [day, day, off, off, night, night, off, off] },
-  { id: 'four-three', name: '4조 3교대', cycle: [morning, morning, evening, evening, late, late, off, off] },
   { id: 'custom', name: '직접 설정', cycle: [night, off] },
 ];
 
@@ -59,71 +59,77 @@ function rangesFor(window, desired) {
   });
 }
 
-function chooseReceipt(window, earliest, latest) {
-  for (const [open, close] of rangesFor(window, earliest)) {
-    const receipt = Math.max(open, earliest);
-    if (receipt < close && receipt <= latest) return receipt;
-  }
-  return null;
+export function receivingSettings(profile) {
+  const settings = profile?.receiptSchedule ?? {};
+  return { mode: 'linked', dates: [], pre: '', post: '', preOffsetMinutes: 40, postOffsetMinutes: 0, ...settings };
 }
 
-function postWindow(profile, end, mode) {
-  const commute = Math.max(0, Math.min(240, Number(profile.commuteMinutes) || 0));
-  let earliest = end + (mode === 'pickup' ? 0 : commute * MINUTE);
-  const dateOfArrival = koreaDate(earliest);
-  const requested = atTime(dateOfArrival, profile.receiveAfter);
-  if (mode === 'home' && Number.isFinite(requested)) earliest = Math.max(earliest, requested);
-  let latest = end + 6 * 60 * MINUTE;
-  if (Number.isFinite(minutesOf(profile.sleepAt))) {
-    const endDate = koreaDate(end);
-    let sleep = atTime(endDate, profile.sleepAt);
-    if (end >= atTime(endDate, '18:00') && sleep < end) sleep += DAY;
-    latest = Math.min(latest, sleep - MINUTE);
+export function receivingPlace(profile, area, requireAddress) {
+  if (!area?.eligible) return { issue: { code:'unsupported_area', message:'선택한 생활권은 현재 배송 시범 권역에 포함되지 않아요.' } };
+  if (profile.mode === 'pickup') {
+    const pickup = area.pickups?.find(place => place.id === profile.pickupId && place.candidate === true);
+    return pickup ? { windows:[pickup.window, pickup.preWindow] }
+      : { issue: { code:'no_pickup', message:'픽업 후보지를 선택하거나 맞춤 배송으로 바꿔 주세요.' } };
   }
-  return [earliest, latest];
+  if (requireAddress && !profile.deliveryAddress?.base) {
+    return { issue: { code:'no_address', message:'맞춤 배송을 받으려면 배송지를 먼저 등록해 주세요.' } };
+  }
+  const late = area.windowPolicy === 'simulation' ? area.lateWindow : null;
+  return { windows:[area.window, area.preWindow], late };
 }
 
-function planDelivery({ workDate, phase, start, end, now, profile, area }) {
-  const base = { id: workDate + '-' + phase, phase, receiveAt: null, cutoffAt: null, status: 'unavailable', mealId: null };
-  if (!area?.eligible) return { ...base, reason: '현재 이 생활권은 시범 배송 범위 밖입니다.' };
-  const mode = profile.mode ?? 'home';
-  const place = mode === 'pickup'
-    ? area.pickups?.find(candidate => candidate.id === profile.pickupId && candidate.candidate === true)
-    : area;
-  if (!place) return { ...base, reason: '수령할 픽업 후보지를 선택해 주세요.' };
-
-  const pick = (settings) => {
-    const [earliest, latest] = phase === 'pre'
-      ? [start - 90 * MINUTE, start - 15 * MINUTE]
-      : postWindow(settings, end, mode);
-    const regular = chooseReceipt((phase === 'pre' ? place.preWindow : null) ?? place.window, earliest, latest);
-    const lateHome = mode === 'home' && area.windowPolicy === 'simulation' ? area.lateWindow : null;
-    const late = phase === 'pre'
-      ? (regular === null ? chooseReceipt(lateHome, start - 40 * MINUTE, latest) ?? chooseReceipt(lateHome, earliest, latest) : null)
-      : chooseReceipt(lateHome, earliest, latest);
-    const lateSimulation = late !== null && (regular === null || late < regular);
-    return { receipt: lateSimulation ? late : regular, lateSimulation };
-  };
-  const { receipt, lateSimulation } = pick(profile);
-  if (receipt === null) {
-    // Name the constraint that actually ruled the delivery out (V10 M6).
-    const sleepOnly = phase !== 'pre' && Number.isFinite(minutesOf(profile.sleepAt))
-      && pick({ ...profile, sleepAt: '' }).receipt !== null;
-    const reason = sleepOnly ? '받을 수 있는 시간이 예정 수면시간 이후예요. 수면시간이나 수령 방식을 확인해 주세요.'
-      : mode === 'pickup' ? '선택한 픽업 장소의 운영시간과 수령 가능 시간이 맞지 않아요.'
-      : '받을 수 있는 시간이 시범 배송 가능시간에 포함되지 않아요.';
-    return { ...base, reason };
+function nearestReceipt(ranges, desired, earliest, latest) {
+  let closest = null;
+  for (const [open, close] of ranges) {
+    const min = Math.max(open, earliest);
+    const max = Math.min(close - MINUTE, latest);
+    if (min > max) continue;
+    const candidate = Math.min(max, Math.max(min, desired));
+    if (closest === null || Math.abs(candidate - desired) < Math.abs(closest - desired)) closest = candidate;
   }
-  const delivery = { ...base, receiveAt: asIso(receipt), cutoffAt: asIso(receipt - CUTOFF_HOURS * 60 * MINUTE),
-    ...(lateSimulation && { lateSimulation }) };
-  if (receipt <= now) return { ...delivery, reason: '수령 예정 시간이 지났습니다.' };
-  if (receipt - CUTOFF_HOURS * 60 * MINUTE <= now) {
-    return { ...delivery, status: 'planned', reason: '주문 접수 및 변경 마감 시간이 지났습니다.' };
-  }
-  return { ...delivery, status: 'planned', reason: phase === 'pre' ? '출근 전에 수령할 수 있는 시간입니다.' : '퇴근 후 수령할 수 있는 시간입니다.' };
+  return closest;
 }
 
-export function generateSchedule({ pattern, profile, area, plan, fromDate, days = 30, now = Date.now() }) {
+function planDelivery({ row, phase, now, profile, place, settings, selected }) {
+  const direct = settings.mode === 'direct';
+  const workDate = direct ? null : row.workDate;
+  const phaseTime = direct ? settings[phase]
+    : phase === 'pre' ? Date.parse(row.startAt) - settings.preOffsetMinutes * MINUTE
+      : Date.parse(row.endAt) + settings.postOffsetMinutes * MINUTE;
+  const desired = direct ? atTime(row.workDate, phaseTime) : phaseTime;
+  const hasDesired = Number.isFinite(desired);
+  const base = { id:(direct ? 'direct-' : '') + row.workDate + '-' + phase, phase, workDate,
+    receiveDate:hasDesired ? koreaDate(desired) : direct ? row.workDate : null, requestedAt:hasDesired ? asIso(desired) : null,
+    receiveAt:null, cutoffAt:null, status:'unavailable', mealId:null, scheduleMode:settings.mode };
+  const blocked = (reasonCode, reason) => ({ ...base, reasonCode, reason });
+  if (place.issue) return blocked(place.issue.code, place.issue.message);
+  if (!hasDesired) return blocked('missing_time', phase === 'pre' ? '출근 전 희망 수령시간을 입력해 주세요.' : '희망 수령시간을 입력해 주세요.');
+  if (direct && selected.length === 2 && settings.pre === settings.post) {
+    return blocked('same_receipt_time', '두 수령시간을 다르게 선택해 주세요.');
+  }
+  if (desired <= now) return blocked('elapsed', '수령 예정 시간이 지났습니다.');
+  const regular = place.windows.flatMap(window => rangesFor(window, desired));
+  const late = rangesFor(place.late, desired);
+  const fits = ([open, close]) => desired >= open && desired < close;
+  const regularFits = regular.some(fits);
+  const lateFits = late.some(fits);
+  const cutoff = desired - CUTOFF_HOURS * 60 * MINUTE;
+  if (!regularFits && !lateFits) {
+    const earliest = Math.max(Math.floor(now / MINUTE) * MINUTE + (CUTOFF_HOURS * 60 + 1) * MINUTE,
+      !direct && phase === 'post' ? Date.parse(row.endAt) : -Infinity);
+    const latest = !direct && phase === 'pre' ? Date.parse(row.startAt) - MINUTE : Infinity;
+    const alternative = nearestReceipt([...regular, ...late], desired, earliest, latest);
+    return { ...blocked(profile.mode === 'pickup' ? 'pickup_hours' : 'delivery_hours',
+      profile.mode === 'pickup' ? '희망 수령시간이 픽업 후보지 운영시간에 포함되지 않아요.'
+        : '희망 수령시간이 시범 배송 가능시간에 포함되지 않아요.'),
+      ...(alternative !== null && { alternativeAt:asIso(alternative) }) };
+  }
+  return { ...base, receiveAt:asIso(desired), cutoffAt:asIso(cutoff), status:'planned',
+    ...(!regularFits && lateFits && { lateSimulation:true }),
+    ...(cutoff <= now && { reasonCode:'change_cutoff', reason:'주문 접수 및 변경 마감 시간이 지났습니다.' }) };
+}
+
+export function generateSchedule({ pattern, profile, area, plan, fromDate, days = 30, now = Date.now(), requireAddress = false }) {
   const today = fromDate ?? koreaDate(now);
   const origin = asDate(pattern.startDate);
   const beginning = asDate(today);
@@ -134,28 +140,34 @@ export function generateSchedule({ pattern, profile, area, plan, fromDate, days 
   const cycle = pattern.cycle;
   if (!Array.isArray(cycle) || cycle.length === 0 || cycle.length > 30) throw new RangeError('근무 주기는 1~30일이어야 합니다.');
   const phases = (plan?.phases ?? ['post']).filter(phase => phase === 'pre' || phase === 'post');
+  const settings = receivingSettings(profile);
+  const direct = settings.mode === 'direct';
+  const place = receivingPlace(profile, area, requireAddress);
   return Array.from({ length: days }, (_, index) => {
     const workDate = addDays(today, index);
     const dayIndex = (beginning - origin) / DAY + index;
-    const shift = Object.hasOwn(pattern.overrides ?? {}, workDate)
+    const hasOverride = Object.hasOwn(pattern.overrides ?? {}, workDate);
+    const unset = !hasOverride && (pattern.configured === false || dayIndex < 0);
+    const shift = hasOverride
       ? pattern.overrides[workDate]
-      : dayIndex < 0 ? off : cycle[dayIndex % cycle.length];
+      : unset ? off : cycle[dayIndex % cycle.length];
     if (!shiftKinds.has(shift?.kind)) throw new RangeError('알 수 없는 근무일 유형입니다.');
     const row = { workDate, kind: shift.kind, startAt: null, endAt: null, deliveries: [],
-      // Days before the schedule starts are not rest days; the calendar shows them as unset (V10 L4).
-      ...(dayIndex < 0 && !Object.hasOwn(pattern.overrides ?? {}, workDate) && { beforeStart: true }) };
-    if (shift.kind === 'off') return row;
-    const start = atTime(workDate, shift.start);
-    let end = atTime(workDate, shift.end);
-    if (!Number.isFinite(start) || !Number.isFinite(end) || start === end) throw new RangeError('유효하고 서로 다른 출근·퇴근 시간이 필요합니다.');
-    if (end < start) end += DAY;
-    row.startAt = asIso(start);
-    row.endAt = asIso(end);
-    const lateEvening = shift.kind === 'evening' && (profile.mode ?? 'home') === 'home'
-      && area?.windowPolicy === 'simulation' && area.lateWindow
-      && (minutesOf(shift.end) >= 23 * 60 || minutesOf(shift.end) < minutesOf(shift.start));
-    const receiptPhases = shift.kind === 'night' ? phases : lateEvening ? phases.filter(phase => phase === 'post') : [];
-    row.deliveries = receiptPhases.map(phase => planDelivery({ workDate, phase, start, end, now:nowMs, profile, area }));
+      ...(unset && { beforeStart:true }) };
+    if (shift.kind !== 'off') {
+      const start = atTime(workDate, shift.start);
+      let end = atTime(workDate, shift.end);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start === end) throw new RangeError('유효하고 서로 다른 출근·퇴근 시간이 필요합니다.');
+      if (end < start) end += DAY;
+      row.startAt = asIso(start);
+      row.endAt = asIso(end);
+    }
+    const selected = direct ? phases.filter(phase => (phase === 'pre' ? settings.preDates ?? settings.dates : settings.dates).includes(workDate))
+      : shift.kind === 'off' ? [] : phases;
+    row.deliveries = selected.map(phase => planDelivery({ row, phase, now:nowMs, profile, place, settings, selected }));
+    if (!selected.length) row.receivingIssue = direct ? { code:'not_selected', message:'수령 날짜로 선택하지 않은 날이에요.' }
+      : unset ? { code:'no_pattern', message:'근무표가 설정되지 않은 날이에요.' }
+        : { code:'day_off', message:'근무 연동 일정의 휴무일이에요.' };
     return row;
   });
 }

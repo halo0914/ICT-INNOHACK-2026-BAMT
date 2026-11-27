@@ -11,7 +11,7 @@ const area = {
   pickups: [{ id: 'demo-station', candidate: true, window: { start: '06:00', end: '10:00' } }]
 };
 const profile = {
-  areaId: area.id, mode: 'home', commuteMinutes: 30, receiveAfter: '', sleepAt: '09:00', preferences: {}
+  areaId: area.id, mode: 'home', receiptSchedule:{ mode:'linked', preOffsetMinutes:30, postOffsetMinutes:30 }, preferences: {}
 };
 
 function schedule(changes = {}) {
@@ -47,20 +47,22 @@ test('D: home, candidate pickup and unsupported areas use different valid receip
   const home = schedule()[0].deliveries[0];
   const pickup = schedule({ profile: { ...profile, mode: 'pickup', pickupId: 'demo-station' } })[0].deliveries[0];
   const unsupported = schedule({ area: { ...area, id: 'ulsan', eligible: false } })[0].deliveries[0];
-  const late = schedule({ profile: { ...profile, receiveAfter: '10:00' } })[0].deliveries[0];
+  const late = schedule({ profile: { ...profile, receiptSchedule:{ mode:'linked', postOffsetMinutes:240 } } })[0].deliveries[0];
   const overnight = schedule({ area: { ...area, window: { start: '20:00', end: '08:00' } } })[0].deliveries[0];
-  assert.equal(pickup.receiveAt, '2026-12-01T22:00:00.000Z');
-  assert.notEqual(home.receiveAt, pickup.receiveAt);
+  assert.equal(pickup.receiveAt, '2026-12-01T22:30:00.000Z');
+  assert.equal(home.receiveAt, pickup.receiveAt);
   assert.equal(unsupported.status, 'unavailable');
   assert.equal(unsupported.receiveAt, null);
   assert.equal(late.status, 'unavailable');
+  assert.equal(late.reasonCode, 'delivery_hours');
   assert.equal(overnight.receiveAt, home.receiveAt);
 });
 
 test('pre-shift meals honor their own receipt window on the shift start date', () => {
   const plan = { id: 'both', phases: ['post','pre'] };
-  const eligible = schedule({ plan, area: { ...area, preWindow: { start: '16:00', end: '19:00' } } })[0].deliveries;
-  const closed = schedule({ plan })[0].deliveries;
+  const settings = { ...profile, receiptSchedule:{ ...profile.receiptSchedule, preOffsetMinutes:90 } };
+  const eligible = schedule({ plan, profile:settings, area: { ...area, preWindow: { start: '16:00', end: '19:00' } } })[0].deliveries;
+  const closed = schedule({ plan, profile:settings })[0].deliveries;
   assert.equal(eligible.find(d => d.phase === 'pre').receiveAt, '2026-12-01T08:30:00.000Z');
   assert.equal(closed.find(d => d.phase === 'pre').status, 'unavailable');
 });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
 import { openDatabase } from '../server/local-db.mjs';
-import { testAddress } from './support/address.mjs';
+import { linkedPattern, linkedReceiptProfile, testAddress } from './support/address.mjs';
 
 // V10 H4·M5: a subscription needs a receivable setup. The quote shows the reason instead of an amount,
 // and the API refuses the subscription even when the client skips its own checks.
@@ -35,7 +35,7 @@ test('H4: home delivery without a saved address cannot be quoted or subscribed',
   const { call, start } = guest(t);
   await start();
   await refused(call, 'no_address');
-  await call('account', 'PATCH', { profile: { deliveryAddress: testAddress } });
+  await call('account', 'PATCH', { profile:linkedReceiptProfile, pattern:linkedPattern });
   const quote = await call('quote?planId=post');
   assert.deepEqual(quote.data.pricing, { baseAmount: 89000, pickupDiscount: 0, amount: 89000 });
   assert.ok(quote.data.planned > 0);
@@ -54,11 +54,11 @@ test('M5: an area outside the pilot shows the reason instead of 89,000원 and re
 test('a schedule with no receivable delivery is refused with its own reason', async t => {
   const { call, start } = guest(t);
   await start();
-  await call('account', 'PATCH', { profile: { deliveryAddress: testAddress },
+  await call('account', 'PATCH', { profile:linkedReceiptProfile,
     pattern: { templateId: 'custom', startDate: '2026-11-28', cycle: [{ kind: 'off' }] } });
   const quote = await call('quote?planId=post');
   assert.equal(quote.data.planned, 0);
-  await refused(call, 'no_deliveries');
+  await refused(call, 'day_off');
 });
 
 test('pickup mode needs a pilot pickup candidate and then gets the pickup discount', async t => {
@@ -66,7 +66,8 @@ test('pickup mode needs a pilot pickup candidate and then gets the pickup discou
   await start();
   const { areas } = (await call('catalog')).data;
   const pickup = areas.find(area => area.id === 'busan-gangseo').pickups.find(item => item.candidate);
-  assert.equal((await call('account', 'PATCH', { profile: { mode: 'pickup', pickupId: pickup.id } })).status, 200);
+  assert.equal((await call('account', 'PATCH', { profile:{ mode:'pickup', pickupId:pickup.id,
+    receiptSchedule:linkedReceiptProfile.receiptSchedule }, pattern:linkedPattern })).status, 200);
   const quote = await call('quote?planId=post');
   assert.deepEqual(quote.data.pricing, { baseAmount: 89000, pickupDiscount: 1500, amount: 87500 });
   assert.equal((await call('subscription', 'POST', { planId: 'post' })).status, 201);

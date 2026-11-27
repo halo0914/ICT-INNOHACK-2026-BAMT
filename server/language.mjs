@@ -1,4 +1,4 @@
-import { koreaDate, addDays, templates, generateSchedule } from './schedule.mjs';
+import { koreaDate, addDays, shiftDefaults, generateSchedule } from './schedule.mjs';
 
 const BAMT_FOODS = ['닭고기', '생선', '연어', '소고기', '돼지고기', '두부', '대두', '달걀', '우유',
   '밀', '귀리', '견과류', '땅콩', '고등어', '새우', '갑각류', '참깨', '메밀', '단호박', '버섯'];
@@ -16,14 +16,17 @@ const bamtNumberPattern = preceding => '(?:(?<![' + preceding
 const BAMT_NUMBER = bamtNumberPattern('\\d:+-');
 const BAMT_CLOCK_NUMBER = bamtNumberPattern('\\d:');
 const BAMT_DURATION = '하루|이틀|사흘|나흘|닷새|엿새|이레|여드레|아흐레|열흘';
+const BAMT_GROUP_DURATION = '(?:' + BAMT_DURATION + '|' + BAMT_NUMBER + '\\s*(?:일(?!곱|차|째)|번))';
+const BAMT_NAMED_DURATION = '(?=\\s*(?:(?:은|는|을|를|로)\\s*)?' + BAMT_GROUP_DURATION + '|\\s*(?:[,.;!?]|$))';
 const BAMT_LANGUAGE_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
 const BAMT_KOR_START = /출근|출근길|들어가|입실|(?:일(?:을)?|근무(?:를)?|업무(?:를)?)\s*시작|시작\s*(?:시간|시각|은|이|해|하)/u;
 const BAMT_KOR_END = /퇴근|나와|나오|끝나|끝내|마치|마쳐|종료|(?:일|근무)\s*끝/u;
 const BAMT_OVERNIGHT = /(?:다음|이튿)\s*날|익일/u;
 const BAMT_SHIFT_NAMES = {
-  night: '야간|나이트|심야|철야|(?:일(?:을)?\\s*)?밤(?:을\\s*새우|샘|에|조|\\s*(?:근무|출근|일(?:하|해|한)?))',
-  day: '주간|일근|데이|아침\\s*(?:조|근무)|낮(?:에|조|\\s*(?:근무|출근|일(?:하|해|한)?))',
-  evening: '이브닝|석간|(?:오후|저녁)\\s*(?:조|근무)',
+  night: '야간|나이트|심야|철야|(?:일(?:을)?\\s*)?밤(?:을\\s*새우|샘|에|조|\\s*(?:근무|출근|일(?:하|해|한)?)|' + BAMT_NAMED_DURATION + ')',
+  day: '주간|일근|데이|아침\\s*(?:조|근무)|낮(?:에|조|\\s*(?:근무|출근|일(?:하|해|한)?)|' + BAMT_NAMED_DURATION + ')',
+  evening: '이브닝|석간|(?:오후|저녁)(?:\\s*(?:조|근무)|(?=\\s*(?:'
+    + BAMT_GROUP_DURATION + '|(?:1[3-9]|2[0-3]):\\d{2}\\s*[~～–—-]|[은는을를,:]|$)))',
   off: '휴무|휴가|휴식|오프|비번|연차|연가|쉼|비는\\s*날|비어요|비어|쉬(?:는\\s*날|는|고|어|겠|게)?|쉴|쉰|쉽'
     + '|(?:일|출근)(?:은|을|이)?\\s*(?:안\\s*(?:하|해)|하지\\s*않)(?:는\\s*날)?',
   work: '출근|일하는\\s*날|일하|일해|일한|일을|근무'
@@ -34,6 +37,12 @@ const BAMT_KIND_SUFFIX = '(?:\\s*(?:근무|출근|일(?:하|해|한)?|조|반))?
 const BAMT_KIND_TOKEN = new RegExp(BAMT_KIND_WORD, 'gu');
 const BAMT_CLOCK_HEADING = new RegExp('(?:' + BAMT_KIND_WORD + ')' + BAMT_KIND_SUFFIX
   + '\\s*(?:시간\\s*)?(?:은|는|:)', 'gu');
+const BAMT_24_HOUR_RANGE = '(?<![\\d:])\\d{1,2}:\\d{2}\\s*[~～–—-]\\s*(?:(?:다음|이튿)\\s*날\\s*|익일\\s*)?\\d{1,2}:\\d{2}(?![\\d:])';
+const BAMT_INLINE_CLOCK_HEADING = new RegExp('(?:' + BAMT_KIND_WORD + ')' + BAMT_KIND_SUFFIX + '\\s*'
+  + '(?:' + BAMT_GROUP_DURATION + '\\s*)?(?<range>' + BAMT_24_HOUR_RANGE + ')', 'gu');
+const BAMT_CLOCK_EXPRESSION = new RegExp('(?:(새벽|아침|오전|오후|저녁|밤|AM|PM)\\s*)?('
+  + BAMT_CLOCK_NUMBER + ')(?:\\s*시(?!간|작)(?:\\s*(반)|\\s*(' + BAMT_NUMBER
+  + ')\\s*분)?|:([0-9]{2})(?![0-9:]))', 'giu');
 const BAMT_SLOT_BEFORE = new RegExp('(?:' + BAMT_KIND_WORD + ')' + BAMT_KIND_SUFFIX
   + '\\s*(?:은|는|을|를|로|으로|에는|만|할|하는\\s*날(?:이|은)?|일수(?:가)?)?\\s*$', 'u');
 const BAMT_SLOT_AFTER = new RegExp('^\\s*(?:은|는|씩|간|동안|을|를|만)?\\s*(?:'
@@ -45,6 +54,8 @@ const BAMT_RELATIVE_MONTH_DAY = /(?:이번|다음)\s*달\s*(\d{1,2})\s*일/u;
 const BAMT_NEXT_YEAR = /(?:내년|다음\s*(?:해|연도|년))\s*$/u;
 const BAMT_SLASH_DATE = /(?<![\d/])(?:(20\d{2})\/)?(\d{1,2})\/(\d{1,2})(?![\d/])/u;
 const BAMT_DATED_EXPRESSION = /(?:이번|다음)\s*달\s*\d{1,2}\s*일|20\d{2}-\d{2}-\d{2}|(?:20\d{2}\s*년\s*)?\d{1,2}\s*월\s*\d{1,2}\s*일|(?<![\d/])(?:20\d{2}\/)?\d{1,2}\/\d{1,2}(?![\d/])|[월화수목금토일]요일|오늘|내일|모레|글피/gu;
+const BAMT_SHIFT_CODE_KINDS = { 주:'day', 오:'evening', 야:'night', 비:'off', 휴:'off' };
+const BAMT_SHIFT_CODE = /(?<![\p{L}\p{N}])([주오야비휴](?:[\s,/·-]*[주오야비휴])+)(?=(?:예요|에요|이?거나|로|을|를)?(?![\p{L}\p{N}]))/gu;
 const BAMT_SHIFT_QUESTIONS = {
   repeat: '근무와 휴무가 어떤 순서로 며칠씩 반복되나요?',
   working_kind: '근무일은 주간, 야간, 오후 중 어떤 근무인가요?',
@@ -67,12 +78,28 @@ function bamtLanguageDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+export function bamtShiftCode(text) {
+  const candidates = [...text.normalize('NFKC').matchAll(BAMT_SHIFT_CODE)];
+  if (candidates.length > 1) return { error:'conflict' };
+  if (!candidates.length) return {};
+  const kinds = [...candidates[0][1]].filter(letter => Object.hasOwn(BAMT_SHIFT_CODE_KINDS, letter))
+    .map(letter => BAMT_SHIFT_CODE_KINDS[letter]);
+  return kinds.length > 30 ? { error:'repeat' } : { kinds };
+}
+
+export function bamtShiftClockMentioned(text) {
+  return !text.matchAll(BAMT_CLOCK_EXPRESSION).next().done
+    || /(?:시간|분)\s*(?:더|늦|일찍|앞|뒤)/u.test(text);
+}
+
+export function bamtKeepShiftTimes(text) {
+  return /(?:기존|현재|원래|평소)(?:[\s의와과]*)(?:근무\s*)?(?:시간|시각)(?:은|는|을|를|과|이)?\s*(?:그대로|동일하게|똑같이|유지)/u.test(text)
+    && !/(?:그대로|유지).{0,12}(?:지\s*말|안\s*(?:해|쓰|써)|싫|않)/u.test(text);
+}
+
 function bamtKoreanClocks(text) {
   text = text.replace(/밤\s*(?:12|열두)\s*시(?!간)/gu, '00시');
-  const expressions = new RegExp(
-    '(?:(새벽|아침|오전|오후|저녁|밤|AM|PM)\\s*)?(' + BAMT_CLOCK_NUMBER
-    + ')(?:\\s*시(?!간|작)(?:\\s*(반)|\\s*(' + BAMT_NUMBER + ')\\s*분)?|:([0-9]{2})(?![0-9:]))', 'giu');
-  const clocks = [...text.matchAll(expressions)].map(match => {
+  const clocks = [...text.matchAll(BAMT_CLOCK_EXPRESSION)].map(match => {
     let hour = bamtKoreanNumber(match[2]);
     const marker = match[1]?.toUpperCase();
     const minute = match[3] ? 30 : match[4] ? bamtKoreanNumber(match[4]) : Number(match[5] || 0);
@@ -122,11 +149,22 @@ function bamtNamedClocks(text) {
     if (clocks.error || byKind[kind] && (clocks.start || clocks.end)) return { error: 'times' };
     if (clocks.start || clocks.end) byKind[kind] = clocks;
   }
+  for (const heading of text.matchAll(BAMT_INLINE_CLOCK_HEADING)) {
+    const kind = bamtMatchedKind(heading);
+    if (!BAMT_LANGUAGE_KINDS.includes(kind) || kind === 'off') continue;
+    const clocks = bamtKoreanClocks(heading.groups.range);
+    const prior = byKind[kind];
+    if (clocks.error || prior && (prior.start !== clocks.start || prior.end !== clocks.end)) {
+      return { error:'times' };
+    }
+    byKind[kind] = clocks;
+  }
   return { byKind };
 }
 
 function bamtRepeatGroups(text) {
   const calendar = text.replace(BAMT_DATED_EXPRESSION, match => ' '.repeat(match.length))
+    .replace(new RegExp(BAMT_24_HOUR_RANGE,'gu'), match => ' '.repeat(match.length))
     .replace(/(?:총|합쳐서|전체)\s*\d{1,2}\s*일(?:\s*(?:주기|사이클|로))/gu, match => ' '.repeat(match.length))
     // In a listed cycle, a standalone native number after a shift type is a duration.
     .replace(/((?:휴무|비번|야간|주간|밤일|낮일|오프)\s*)(하나|둘|셋|넷|다섯|여섯|일곱)(?=\s*(?:[,.;!?]|주간|야간|밤일|낮일|휴무|비번|$))/gu, '$1$2일');
@@ -200,11 +238,11 @@ function bamtKoreanDate(text, today, monday, recurring) {
   return undefined;
 }
 
-function bamtLanguageReference(pattern, kind) {
+export function bamtLanguageReference(pattern, kind) {
   const matching = pattern.cycle.filter(shift => shift.kind === kind);
   const times = new Set(matching.map(shift => shift.start + '-' + shift.end));
   if (times.size > 1) return null;
-  return matching[0] ?? templates.flatMap(template => template.cycle).find(shift => shift.kind === kind);
+  return matching[0] ?? shiftDefaults[kind];
 }
 
 function bamtWeeklyKinds(text) {
@@ -278,9 +316,16 @@ function bamtLocalSchedule(text, account, now, hints = []) {
   const hintedKind = explicitKinds.length === 0 && hintedKinds.length === 1 ? hintedKinds[0] : null;
   const inferredKind = explicitKinds.length === 1 ? explicitKinds[0] : inferredClockKind
     || hintedKind || (knownKinds.length === 1 ? knownKinds[0] : null);
-  const linked = weekly ? { groups: [] } : bamtRepeatGroups(action);
+  const written = bamtShiftCode(action);
+  if (written.error || written.kinds && weekly) return issue(written.error ?? 'conflict');
+  const words = weekly ? { groups: [] } : bamtRepeatGroups(action);
+  if (written.kinds && words.groups.length) {
+    const counted = words.groups.flatMap(({kind,count}) => Array.from({length:count}, () => kind === 'work' ? inferredKind : kind));
+    if (counted.join() !== written.kinds.join()) return issue('conflict');
+  }
+  const linked = written.kinds ? { groups:written.kinds.map(kind => ({kind,count:1})) } : words;
   if (linked.incomplete) return issue('repeat');
-  const dateOnly = anchor && /(?:오늘|내일|모레|글피|[월화수목금토일]요일)\s*만/u.test(action);
+  const dateOnly = anchor && /(?:오늘|내일|모레|글피|[월화수목금토일]요일|\d+\s*일|\d{1,2}\/\d{1,2})\s*만/u.test(action);
   if (dateOnly && linked.groups.length > 1) return issue('conflict');
   const starts = /(?:(?:이번|다음)\s*달\s*\d{1,2}\s*일|오늘|내일|모레|글피|20\d{2}-\d{2}-\d{2}|\d+\s*월\s*\d+\s*일|\d{1,2}\/\d{1,2}|이번\s*주|다음\s*주|[월화수목금토일]요일)\s*부터|(?:주기|근무표|교대)[^.!?]{0,24}시작|첫\s*날|주\s*에\s*시작/u.test(action)
     || Boolean(anchor && linked.groups.length > 1 && !dateOnly);
@@ -323,7 +368,8 @@ function bamtLocalSchedule(text, account, now, hints = []) {
       if (explicitKinds.length > 1) return issue('conflict');
       const kind = explicitKinds[0] ?? existing?.kind ?? inferredKind;
       if (!kind) return issue('working_kind');
-      const reference = existing?.kind === kind ? existing : bamtLanguageReference(previous, kind);
+      const reference = existing?.kind === kind ? existing
+        : bamtKeepShiftTimes(action) ? bamtLanguageReference(previous, kind) : shiftDefaults[kind];
       const timing = byKind[kind] ?? clocks;
       const shift = bamtResolveShift(kind, timing, reference);
       return shift ? preview({ overrides: { [anchor]: shift } }, 'modify', !timing.start || !timing.end) : issue('times');
@@ -341,14 +387,16 @@ function bamtLocalSchedule(text, account, now, hints = []) {
     if (groups.some(group => group.kind === 'work') && !inferredKind) return issue('working_kind');
     const kinds = groups.map(group => group.kind === 'work' ? inferredKind : group.kind);
     const combinedKinds = new Set(kinds.filter(kind => kind !== 'off'));
-    if (!combinedKinds.size) return issue('repeat');
+    if (!combinedKinds.size && !written.kinds) return issue('repeat');
     if (combinedKinds.size > 1 && (clocks.start || clocks.end) || Object.keys(byKind).some(kind => !combinedKinds.has(kind))) {
       return issue('times');
     }
+    const keepExistingTimes = bamtKeepShiftTimes(action);
     const cycle = groups.flatMap((group, index) => {
       const kind = kinds[index];
       const timing = byKind[kind] ?? (combinedKinds.size === 1 ? clocks : {});
-      const shift = bamtResolveShift(kind, timing, bamtLanguageReference(previous, kind));
+      const reference = keepExistingTimes ? bamtLanguageReference(previous, kind) : shiftDefaults[kind];
+      const shift = bamtResolveShift(kind, timing, reference);
       return Array.from({ length: group.count }, () => shift);
     });
     if (cycle.some(shift => !shift)) return issue('times');
@@ -417,6 +465,6 @@ export function parseBamtInput(text, account, now, hints) {
     ...draft,
     provider: hybrid ? 'hybrid' : 'local',
     modelStatus: hybrid ? 'hybrid' : 'rules',
-    note: draft.reference ? '시간이 없는 항목은 기존 일정이나 근무 유형의 기준 시간을 미리보기에 표시했어요.' : undefined
+    note: draft.reference ? '시간을 생략한 항목에는 기준 시간을 넣었어요. 저장 전에 확인해 주세요.' : undefined
   };
 }

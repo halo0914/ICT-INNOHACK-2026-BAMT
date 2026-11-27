@@ -37,7 +37,8 @@ const utterances = [
   ['주기는 모레부터 시작해.', { date: '2026-11-29' }],
   ['2026-12-05부터 밤 근무 나흘, 이틀 휴무로 시작.', { kinds: 'nnnnoo', date: '2026-12-05' }],
   ['다음 주 화요일만 쉬는 날로 바꿔줘.', { overrides: { '2026-12-01': { kind: 'off' } } }],
-  ['이번 금요일은 두 시간 늦게 퇴근해.', { overrides: { '2026-11-27': { kind: 'night', start: '19:00', end: '09:00' } } }],
+  ['이번 금요일은 두 시간 늦게 퇴근해.', { configured: true, overrides: { '2026-11-27': { kind: 'night', start: '19:00', end: '09:00' } } }],
+  ['이번 금요일은 두 시간 늦게 퇴근할게.', { clarify: true }],
   ['내일은 원래 쉬는 날인데 출근해야 해.', { initial: '2026-11-24', overrides: { '2026-11-28': { kind: 'night', start: '19:00', end: '07:00' } } }],
   ['모레는 연차로 바꿔줘.', { overrides: { '2026-11-29': { kind: 'off' } } }],
   ['다음 주 수요일 하루만 저녁 8시에서 아침 6시로 일해.', { overrides: { '2026-12-02': { kind: 'night', start: '20:00', end: '06:00' } } }],
@@ -77,6 +78,7 @@ test('자유 입력과 모호한 요청을 구분하는 한국어 근무표 평�
       assert.equal(session.status, 201);
       const { token } = session.payload;
       if (expected.initial) await call('account', 'PATCH', token, { pattern: { startDate: expected.initial } });
+      if (expected.configured) await call('account', 'PATCH', token, { pattern: { templateId: 'fixed-night' } });
       const { status, payload } = await call('parse', 'POST', token, { text: utterance, consent: true });
       assert.equal(status, 200);
       assert.equal(payload.provider, 'local');
