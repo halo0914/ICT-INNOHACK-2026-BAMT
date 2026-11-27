@@ -132,6 +132,19 @@ try {
   await nav('meals');
   await until(() => present('#meal-design-form'), 'simplified meal design');
   const own = () => run("(async()=>{const r=await fetch('/api/account?days=30',{headers:{authorization:'Bearer '+localStorage.getItem('bamt.session')}});return r.json()})()");
+  if (voice === 'function') {
+    await click('#meal-design-form [data-action=voice]');
+    await until(() => present('dialog[open] #voice-form'), 'meal voice permission explanation');
+    await submit('#voice-form');
+    await until(() => present('#meal-design-form #voice-status.inline-error'), 'meal voice failure leaves manual input');
+  }
+  await run(`window.SpeechRecognition=class{
+    start(){this.onstart();this.onresult({results:[[{transcript:'운동하고 있어요'}]]});this.onend()}
+  }`);
+  await click('#meal-design-form [data-action=voice]');
+  await submit('#voice-form');
+  await until(() => run("document.querySelector('#meal-state-input').value==='운동하고 있어요'"), 'voice transcript available for review');
+  assert.ok(!(await own()).profile.mealDesign, 'voice transcription does not submit a meal design');
   await change('#meal-state-input', '운동 후 단백질을 충분히 먹고 싶어요.');
   await click("label:has([name=likes][value='닭고기'])");
   await click("label:has([name=allergyStatus][value=specified])");
@@ -215,7 +228,7 @@ try {
   await send('Fetch.disable');
   assert.deepEqual(exceptions, []);
   console.log(JSON.stringify({ browser: metadata.Browser, health, voiceConstructor: voice,
-    checked: ['320px mobile', '390px mobile', '1440px desktop', 'calendar', 'parser preview', 'meal construction and allergy exclusion',
+    checked: ['320px mobile', '390px mobile', '1440px desktop', 'calendar', 'parser preview', 'voice denial and transcript review', 'meal construction and allergy exclusion',
       'mock subscription', 'broccoli removal, reload, restore and packing', 'skip and reload', 'dispatch', 'storage degraded mode'], exceptions }));
 } finally {
   websocket?.close();

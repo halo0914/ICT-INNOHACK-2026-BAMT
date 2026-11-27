@@ -384,6 +384,8 @@ function mealsView() {
         <div class="design-field">
           ${field('요즘 몸 상태는 어떠신가요?',`<textarea id="meal-state-input" name="stateText" rows="4" maxlength="350" aria-describedby="meal-state-hint" placeholder="요즘 운동을 해서 단백질을 충분히 먹고 싶어요."></textarea>`)}
           <div class="food-chips" role="group" aria-label="상태 예시">${stateExamples.map(([label],index) => statusControl(label,'meal-state-example',`data-id="${index}"`)).join('')}</div>
+          <div class="shift-tools">${statusControl(`${icon('mic')} 음성 입력`, 'voice', 'aria-describedby="voice-status"')}</div>
+          <p id="voice-status" class="hint" role="status"></p>
           <p class="hint" id="meal-state-hint">식사에 필요한 내용만 적어 주세요. 입력 문장은 저장하지 않아요.</p>
           ${appState.catalog?.aiAvailable ? '<label class="checkbox-row"><input type="checkbox" name="modelConsent"><span>입력한 문장의 분석에 외부 AI 사용을 허용합니다.</span></label>' : ''}
         </div>
@@ -863,8 +865,10 @@ function notify(message) {
   appState.noticeTimeout = window.setTimeout(() => { item.textContent = ''; },4800);
 }
 function sayVoice(message,error = false) {
-  appState.voiceMessage = message;
-  appState.voiceError = error;
+  if (appState.route === 'shifts') {
+    appState.voiceMessage = message;
+    appState.voiceError = error;
+  }
   const item = el('voice-status');
   if (item) {
     item.className = error ? 'inline-error' : 'hint';
@@ -879,6 +883,8 @@ function startVoice() {
   const API = window.SpeechRecognition ?? window.webkitSpeechRecognition;
   if (!API) { sayVoice('이 브라우저는 음성 인식을 지원하지 않아요. 위 입력칸에 글로 적어 주세요.',true); return; }
   if (!window.isSecureContext) { sayVoice('음성 인식에는 HTTPS 연결이 필요해요. 글로 입력할 수 있어요.',true); return; }
+  const route = appState.route;
+  const mealState = route === 'meals';
   const recorder = new API();
   recorder.lang = 'ko-KR';
   recorder.interimResults = true;
@@ -889,12 +895,16 @@ function startVoice() {
   const button = main.querySelector('[data-action="voice"]');
   if (button) { button.innerHTML = `${icon('mic')} 음성 중지`; button.setAttribute('aria-pressed','true'); }
   sayVoice('마이크 연결을 기다리는 중이에요.');
-  recorder.onstart = () => sayVoice('듣고 있어요. 근무시간이나 식사 선호를 말해 주세요.');
+  recorder.onstart = () => {
+    if (appState.recording === recorder) sayVoice(mealState ? '듣고 있어요. 식사에 필요한 내용을 말해 주세요.' : '듣고 있어요. 근무시간이나 식사 선호를 말해 주세요.');
+  };
   recorder.onresult = (event) => {
+    if (appState.recording !== recorder) return;
     heard = Array.from(event.results, (result) => result[0]?.transcript ?? '').join(' ').trim().slice(0,350);
     if (heard) sayVoice(heard);
   };
   recorder.onerror = ({error}) => {
+    if (appState.recording !== recorder) return;
     problem = true;
     sayVoice(error === 'not-allowed' || error === 'service-not-allowed' ? '마이크 권한을 열거나 글로 입력해 주세요.' :
       error === 'no-speech' ? '말소리가 들리지 않았어요. 다시 시도하거나 글로 입력해 주세요.' : '음성 인식을 마치지 못했어요. 글로 입력할 수 있어요.',true);
@@ -904,12 +914,12 @@ function startVoice() {
     appState.recording = null;
     const active = main.querySelector('[data-action="voice"]');
     if (active) { active.innerHTML = `${icon('mic')} 음성 입력`; active.setAttribute('aria-pressed','false'); }
-    if (problem || appState.route !== 'shifts') return;
+    if (problem || appState.route !== route) return;
     if (!heard) { sayVoice('말소리가 들리지 않았어요. 글로 입력할 수 있어요.',true); return; }
-    appState.transcript = heard;
-    const input = el('natural-input');
+    if (!mealState) appState.transcript = heard;
+    const input = el(mealState ? 'meal-state-input' : 'natural-input');
     if (input) { input.value = heard; input.focus({preventScroll:true}); }
-    sayVoice('음성으로 입력한 글을 확인하거나 수정한 뒤, 설정 미리보기를 눌러 주세요.');
+    sayVoice(mealState ? '받아 적은 내용을 확인하거나 수정한 뒤 내 식단 구성하기를 눌러 주세요.' : '음성으로 입력한 글을 확인하거나 수정한 뒤, 설정 미리보기를 눌러 주세요.');
   };
   try { recorder.start(); }
   catch {
