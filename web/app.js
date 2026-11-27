@@ -66,6 +66,14 @@ const dateObj = (value) => { if (!value) return null; const d = new Date(value);
 const dateLabel = (value) => dateObj(value) ? kstDate.format(dateObj(value)) : '확인 필요';
 const clockLabel = (value) => dateObj(value) ? kstClock.format(dateObj(value)) : '시간 미정';
 const dateAndClock = (value) => dateObj(value) ? `${dateLabel(value)} ${clockLabel(value)}` : '시간 미정';
+// A locked delivery whose time no longer matches the saved shift (V10 H1).
+const conflictNote = (order) => order.scheduleConflict ? notice(order.scheduleConflict.expectedAt
+  ? `변경 마감된 배송이라 기존 시간 ${clockLabel(order.receiveAt)}에 도착해요. 바뀐 근무 기준으로는 ${clockLabel(order.scheduleConflict.expectedAt)}부터 받을 수 있어요.`
+  : `변경 마감된 배송이라 기존 시간 ${clockLabel(order.receiveAt)}에 도착해요. ${order.scheduleConflict.reason ?? ''}`,'alert') : '';
+const conflictWarning = (conflicts) => {
+  const rows = conflicts.map(item => `${dateLabel(item.receiveAt)} ${phaseLabel(item.phase)}: 기존 배송 ${clockLabel(item.receiveAt)} · ${item.expectedAt ? '변경된 귀가 ' + clockLabel(item.expectedAt) : '바뀐 근무에서는 수령 일정 없음'} · 변경 마감`);
+  return `근무표는 변경할 수 있지만, 이미 변경 마감된 배송 ${conflicts.length}건은 기존 시간에 도착할 예정이에요. ${rows.join(' / ')}. 그래도 저장하려면 저장을 한 번 더 눌러 주세요.`;
+};
 const dayKey = (value) => dateObj(value) ? kstISO.format(dateObj(value)) : '';
 const tomorrow = (date) => new Date(Date.parse(date) + 86_400_000).toISOString().slice(0,10);
 const phaseGroup = (value) => /^(before|pre|pre[-_]?shift|pre[-_]?work)$/i.test(value ?? '') ? 'before' : 'after';
@@ -214,7 +222,7 @@ function weekDelivery(order) {
     <div class="weekly-time">${deliveryTime(order) ? `<time datetime="${escape(deliveryTime(order))}">${escape(clockLabel(deliveryTime(order)))}</time>` : ''}
       <span>${escape((order.preview ? '미확정' : statusName(order.status)) + receiveNotice(order))}</span></div>
     ${title ? `<strong>${escape(title)}</strong>` : (!past && order.status === 'unavailable' && reason ? `<p class="hint">${escape(reason)}</p>` : '')}
-    ${order.mealSafetyNote ? notice(order.mealSafetyNote,'alert') : ''}
+    ${order.mealSafetyNote ? notice(order.mealSafetyNote,'alert') : ''}${conflictNote(order)}
     ${parts.length && !past ? `<p class="weekly-components">${escape(partsText)}</p>` : ''}
     ${title && numbers && !past ? `<p class="weekly-nutrition">${escape(numbers)}</p>` : ''}
     ${order.design ? designTrigger(order) : (saved && order.mealId ? statusControl('자세히 보기','meal-detail',`data-id="${escape(order.mealId)}"`,'plain') : '')}
@@ -373,6 +381,7 @@ function shiftsView() {
         <section class="panel">
           <h2>근무 주기</h2>
           <form id="pattern-form" class="form-grid">
+            <p class="hint">근무가 바뀌면 변경 마감 전 배송만 새 시간으로 옮겨져요. 마감된 배송은 기존 시간에 도착해요.</p>
             <div class="form-grid form-grid--two">
               ${field('근무 유형', select('templateId', templates.length ? templates.map((t) => [t.id,t.name]) : [['custom','직접 설정']], draft.templateId, 'data-control="template"'))}
               ${field('시작일', textField('startDate', draft.startDate || kstISO.format(new Date()), 'type="date" required'))}
@@ -629,7 +638,7 @@ function orderRow(order) {
       ${location ? `<p class="hint" data-receipt-location>${escape(location)}</p>` : ''}
       ${receipt.mode !== 'pickup' && address?.instructions ? `<p class="hint">${escape(address.instructions)}</p>` : ''}
       ${reason ? `<p class="hint">${escape(reason)}</p>` : ''}
-      ${order.mealSafetyNote ? notice(order.mealSafetyNote,'alert') : ''}
+      ${order.mealSafetyNote ? notice(order.mealSafetyNote,'alert') : ''}${conflictNote(order)}
       ${order.design || editable || undo || ready ? `<div class="button-row">
         ${order.design ? designTrigger(order,'구성 보기') : (editable ? statusControl('메뉴 변경','order-modal',`data-id="${id}" data-order-action="change"`) : '')}
         ${editable ? statusControl('건너뛰기','order-modal',`data-id="${id}" data-order-action="skip"`,'plain') : ''}
@@ -776,7 +785,7 @@ function designDetailBody(order) {
   return `<div class="detail-stack" data-design-content>
     <div><p class="hint">${escape(dateAndClock(deliveryTime(order)))} · ${escape(order.preview ? '미확정' : statusName(order.status))}</p>
       ${editable ? '<p class="hint">이 배송 건에만 적용됩니다.</p>' : ''}</div>
-    ${order.mealSafetyNote ? notice(order.mealSafetyNote,'alert') : ''}
+    ${order.mealSafetyNote ? notice(order.mealSafetyNote,'alert') : ''}${conflictNote(order)}
     <ul class="design-part-list" aria-label="배송 도시락 구성">${list(design.parts).map(part => {
       const wasExcluded = excluded.has(part.foodId);
       const removable = part.category === 'side' || (wasExcluded && part.category === 'soup');
@@ -1217,6 +1226,18 @@ async function loadAnalytics() {
 
 async function mutate(path, method, body, success, close = false) {
   const dialog = close ? appState.activeModal : null;
+  if (body?.pattern) {
+    // Before a shift change is saved, show any locked delivery it would conflict with; a second save confirms.
+    const key = JSON.stringify(body.pattern);
+    if (appState.conflictAck !== key) {
+      const {conflicts} = await api('/pattern-check',{method:'POST',body:{pattern:body.pattern}});
+      if (list(conflicts).length) {
+        appState.conflictAck = key;
+        throw Error(conflictWarning(conflicts));
+      }
+    }
+    appState.conflictAck = '';
+  }
   const savesCycle = Boolean(body?.pattern?.cycle || body?.pattern?.startDate);
   const draftAtStart = savesCycle ? currentPatternDraft() : null;
   const view = await api(`${path}?days=${appState.days}`,{method,body});
@@ -1230,7 +1251,8 @@ async function mutate(path, method, body, success, close = false) {
   render();
   if (appState.route === 'subscription') void loadQuote();
   if (appState.route === 'shifts') void loadCalendar();
-  if (success) notify(success);
+  const conflicted = body?.pattern ? list(view.orders).filter(order => order.scheduleConflict).length : 0;
+  if (success) notify(conflicted ? `근무표를 저장했어요. 변경 마감 전 배송만 새 근무에 맞췄고, 마감된 배송 ${conflicted}건은 기존 시간에 도착해요.` : success);
 }
 
 async function submit(event) {

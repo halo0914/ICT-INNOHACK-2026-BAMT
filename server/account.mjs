@@ -284,15 +284,31 @@ function bamtCalendar(account, catalog, now, month) {
   return { month, rows };
 }
 
+// Locked orders keep their delivery time. When the current schedule would put that delivery at a different
+// time (or nowhere), the order is in conflict and the user is told before and after saving.
+function bamtScheduleConflicts(account, catalog, now) {
+  return account.orders.filter(order => order.status === 'locked' && order.receiveAt && order.workDate).flatMap(order => {
+    const slot = bamtRawSchedule(account, catalog, now, 1, order.workDate)
+      .flatMap(work => work.deliveries).find(delivery => delivery.id === order.id);
+    const expectedAt = slot?.receiveAt ?? null;
+    return expectedAt === order.receiveAt ? [] : [{ id: order.id, workDate: order.workDate, phase: order.phase,
+      receiveAt: order.receiveAt, expectedAt, reason: expectedAt ? null : slot?.reason ?? '바뀐 근무에서는 이 수령 일정이 없어요.' }];
+  });
+}
+
 function bamtView(account, catalog, now, days, phase, previousWeek) {
   const weekForecast = bamtWeekForecast(account, catalog, now);
   const weekRows = new Map(weekForecast.map(work => [work.workDate, work]));
   const forecast = account.profile.mealDesign ? bamtRawSchedule(account, catalog, now, days).map(work => weekRows.get(work.workDate) ?? work)
     : bamtForecast(account, catalog, now, days);
   const preferences = account.profile.preferences;
+  const conflicts = new Map(bamtScheduleConflicts(account, catalog, now).map(conflict => [conflict.id, conflict]));
   const visibleOrders = account.orders.map(order => {
     const mealSafetyNote = modularAllergyWarning(order, catalog.meals, preferences);
-    return mealSafetyNote ? { ...order, mealSafetyNote } : order;
+    const conflict = conflicts.get(order.id);
+    const scheduleConflict = conflict && { expectedAt: conflict.expectedAt, reason: conflict.reason };
+    return mealSafetyNote || scheduleConflict ? { ...order, ...(mealSafetyNote && { mealSafetyNote }),
+      ...(scheduleConflict && { scheduleConflict }) } : order;
   });
   const schedule = bamtCalendarOrders(forecast, visibleOrders);
   const { mealDraft, ...publicProfile } = account.profile;

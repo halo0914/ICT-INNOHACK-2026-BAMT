@@ -305,6 +305,14 @@ export default {
           return bamtReconcile(next, catalog, at, refreshMenus);
         });
       }
+      if (pathname === '/api/pattern-check' && method === 'POST') {
+        // Dry run of a shift change: which locked deliveries would no longer match. Nothing is saved.
+        const body = await bamtReadBody(request);
+        if (!bamtObject(body.pattern)) bamtInvalid('확인할 근무표를 보내 주세요.');
+        const { account } = await bamtReadAccount(db, tokenHash);
+        const next = patchBamtAccount(account, { pattern: body.pattern }, catalog);
+        return bamtJson({ conflicts: bamtScheduleConflicts(next, catalog, now) });
+      }
       if (pathname === '/api/subscription' && method === 'POST') {
         const { planId, useMealDesign } = await bamtReadBody(request);
         return await run((account, at) => bamtSubscribe(useMealDesign === true ? bamtEnableMealDesign(account) : account, planId, catalog, at), 201);
