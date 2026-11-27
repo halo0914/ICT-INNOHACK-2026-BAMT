@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import worker from '../dist/server/index.js';
+import { BAMT_CLAUDE_MODEL, bamtClaudeModelAccess } from '../server/claude.mjs';
+import { openDatabase } from '../server/local-db.mjs';
+
+const fixtureCredential = 'synthetic-test-credential';
+const mealText = '다이어트 중이고 단백질은 충분히 챙기고 생선은 빼 주세요.';
+const goodMeal = {
+  goal:'diet', highProtein:true, smallPortion:false, mild:false, noFried:false,
+  excluded:[{food:'생선',source:'생선은 빼 주세요'}],
+};
+const goodShift = {action:'create',question:'none',startDate:null,overrides:[],groups:[
+  {kind:'night',days:2,start:null,end:null}, {kind:'off',days:5,start:null,end:null},
+]};
+const provider = value => Response.json({ model:BAMT_CLAUDE_MODEL, stop_reason:'end_turn',
+  content:[{type:'text',text:JSON.stringify(value)}] });
+const setup = t => {
+  const DB = openDatabase();
+  t.after(()=>DB.close());
+  const env = {DB, BAMT_TEST_NOW:'2026-11-27T06:30:00.000Z', ANTHROPIC_API_KEY:fixtureCredential};
+  async function request(path, method = 'GET', body, token) {
+    const response = await worker.fetch(new Request('http://bamt.test/api/' + path, {method,
+      headers:{'content-type':'application/json', ...(token && {authorization:'Bearer ' + token})},
+      ...(body && {body:JSON.stringify(body)}),
+    }),env);
+    return {status:response.status, data:await response.json()};
+  }
+  const guest = async () => (await request('sessions','POST')).data.token;
+  return {env,request,guest};
+};
+
+test('model access checks the precise authenticated Anthropic endpoint and reports only safe metadata', async () => {
+  const result = await bamtClaudeModelAccess({ANTHROPIC_API_KEY:fixtureCredential},async(url, options)=>{
+    assert.equal(url,'https://api.anthropic.com/v1/models/claude-sonnet-5-5');
+    assert.equal(options.headers.authorization, 'Bearer ' + fixtureCredential);
+    assert.equal(options.headers['anthropic-version'],'2026-10-21');
+    assert.equal(options.redirect,'error');
+    return Response.json({id:BAMT_CLAUDE_MODEL});
+  });
+  assert.deepEqual(result,{ok:true,model:BAMT_CLAUDE_MODEL});
+  assert.deepEqual(await bamtClaudeModelAccess({},async()=>assert.fail('no key must make no request')),{ok:false,code:'unconfigured'});
+});
+
+test('consented Claude meal is structured, minimizes outbound data and preserves allergies', async t => {
+  const {env,request,guest} = setup(t);
+  let calls = 0;
+  env.BAMT_CLAUDE_FETCH = async (url, options) => {
+    calls++;
+    assert.equal(url,'https://api.anthropic.com/v1/messages');
+    assert.equal(options.headers.authorization,'Bearer ' + fixtureCredential);
+    const payload = JSON.parse(options.body);
+    assert.equal(payload.model,BAMT_CLAUDE_MODEL);
+    assert.equal(payload.thinking.type,'between_tools');
+    assert.equal(payload.output_config.format.type,'json_schema');
+    assert.equal(payload.output_config.format.schema.additionalProperties,false);
+    assert.deepEqual(JSON.parse(payload.messages[0].content),{input:mealText});
+    return provider(goodMeal);
+  };
+  const token = await guest();
+  const catalog = (await request('catalog')).data;
+  assert.equal(catalog.foods.length,241);
+  assert.equal(catalog.aiAvailable,true);
+  assert.ok(!JSON.stringify(catalog).includes(fixtureCredential));
+  const body = {stateText:mealText,allergyStatus:'specified',allergens:['땅콩'],expectedRevision:0,modelConsent:true};
+  const result = await request('meal-design','POST',body,token);
+  assert.equal(result.status,200);
+  assert.equal(result.data.profile.mealDesign.modelStatus,'claude');
+  assert.deepEqual(result.data.profile.preferences.allergens,['땅콩']);
+  assert.ok(result.data.profile.mealDesign.conditions.avoidIngredients.includes('생선'));
+  assert.ok(!JSON.stringify(result.data).includes(mealText));
+  assert.equal(calls,1);
+  assert.equal((await request('meal-design','POST',{stateText:'기본으로',expectedRevision:0},token)).status,409);
+  assert.equal(calls,1);
+});
+
+test('structured Claude preview leaves the saved cycle alone and preserves the known overnight clocks', async t => {
+  const {env,request,guest} = setup(t);
+  const text = '야간 2일하고 5일 휴무야';
+  env.BAMT_CLAUDE_FETCH = async (_url,options) => {
+    const payload = JSON.parse(JSON.parse(options.body).messages[0].content);
+    assert.deepEqual(Object.keys(payload).sort(),['currentPattern','input','today']);
+    assert.equal(payload.input,text);
+    assert.equal(payload.today,'2026-11-27');
+    return provider(goodShift);
+  };
+  const token = await guest();
+  const before = await request('account','GET',undefined,token);
+  const {status,data} = await request('parse','POST',{text,modelConsent:true},token);
+  assert.equal(status,200);
+  assert.equal(data.modelStatus,'claude');
+  assert.deepEqual(data.pattern.cycle.map(day=>day.kind),['night','night','off','off','off','off','off']);
+  assert.deepEqual(data.pattern.cycle[0],{kind:'night',start:'19:00',end:'07:00'});
+  assert.equal(data.reference,true);
+  assert.deepEqual((await request('account','GET',undefined,token)).data.pattern,before.data.pattern);
+});
+
+test('privacy screening, invalid output and upstream refusal cannot write a draft meal or expose upstream data', async t => {
+  const {env,request,guest} = setup(t);
+  const token = await guest();
+  let calls = 0;
+  env.BAMT_CLAUDE_FETCH = async () => { calls++; return Response.json({secret:'never show'}, {status:429}); };
+  const noConsent = await request('parse','POST',{text:'야간 2일하고 5일 휴무야'},token);
+  assert.equal(noConsent.status,200);
+  assert.equal(calls,0);
+  const blocked = await request('meal-design','POST',{stateText:'연락처는 010-1234-5678 예요',modelConsent:true},token);
+  assert.equal(blocked.status,503);
+  assert.equal(blocked.data.error.code,'local_analysis_needed');
+  assert.equal(calls,0);
+  const failed = await request('meal-design','POST',{stateText:mealText,modelConsent:true},token);
+  assert.equal(failed.status,503);
+  assert.equal(calls,1);
+  assert.ok(!JSON.stringify(failed.data).includes('never show'));
+  assert.equal((await request('account','GET',undefined,token)).data.profile.mealDesign,undefined);
+  env.BAMT_CLAUDE_FETCH = async () => provider({...goodMeal,excluded:[{food:'새우',source:'생선은 빼 주세요'}]});
+  assert.equal((await request('meal-design','POST',{stateText:mealText,modelConsent:true},token)).status,503);
+  const local = await request('meal-design','POST',{stateText:mealText,nlp:{version:1,domain:'meal',labels:['diet']}},token);
+  assert.equal(local.status,200);
+  assert.equal(local.data.profile.mealDesign.goal,'diet');
+  assert.notEqual(local.data.profile.mealDesign.modelStatus,'claude');
+});
+
+test('Claude clarification wins over an actionable local draft for a contradictory schedule', async t => {
+  const {env,request,guest} = setup(t);
+  env.BAMT_CLAUDE_FETCH = async () => provider({action:'clarify',question:'conflict',startDate:null,groups:[],overrides:[]});
+  const token = await guest();
+  const answer = await request('parse','POST',{text:'오늘 휴무와 야간 둘 다 넣어 주세요.',modelConsent:true},token);
+  assert.equal(answer.status,200);
+  assert.equal(answer.data.requestType,'clarify');
+  assert.deepEqual(answer.data.pattern,{});
+});

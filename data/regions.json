@@ -19,6 +19,10 @@
         "start": "16:00",
         "end": "20:00"
       },
+      "lateWindow": {
+        "start": "20:00",
+        "end": "00:30"
+      },
       "windowPolicy": "simulation",
       "sourceIds": [
         "industrial-busan",
@@ -75,6 +79,11 @@
           "stopId": "BSB513440000",
           "sourceId": "tagobus",
           "candidate": true,
+          "status": "candidate",
+          "address": "부산광역시 강서구 명지동 2307-1",
+          "addressSourceUrl": "https://gsg.purpleo.kr/article/14817",
+          "addressType": "stop-reference",
+          "instructions": "정류장 표지 기준 시연 후보지예요. 현장 수령은 아직 운영하지 않아요.",
           "window": {
             "start": "06:00",
             "end": "09:30"
@@ -91,6 +100,11 @@
           "stopId": "BSB215250201",
           "sourceId": "tagobus",
           "candidate": true,
+          "status": "candidate",
+          "address": "부산광역시 강서구 신호일로144번길 62",
+          "addressSourceUrl": "https://gsg.purpleo.kr/article/19246",
+          "addressType": "stop-reference",
+          "instructions": "정류장 표지 기준 시연 후보지예요. 현장 수령은 아직 운영하지 않아요.",
           "window": {
             "start": "06:30",
             "end": "09:00"
@@ -117,6 +131,10 @@
       "preWindow": {
         "start": "16:00",
         "end": "20:00"
+      },
+      "lateWindow": {
+        "start": "20:00",
+        "end": "00:30"
       },
       "windowPolicy": "simulation",
       "sourceIds": [
@@ -202,6 +220,11 @@
           "stopId": "BSB177710301",
           "sourceId": "tagobus",
           "candidate": true,
+          "status": "candidate",
+          "address": "부산광역시 사하구 낙동남로 1424",
+          "addressSourceUrl": "https://gsg.purpleo.kr/article/10154",
+          "addressType": "stop-reference",
+          "instructions": "정류장 표지 기준 시연 후보지예요. 현장 수령은 아직 운영하지 않아요.",
           "window": {
             "start": "06:00",
             "end": "09:30"
@@ -218,6 +241,11 @@
           "stopId": "BSB177630201",
           "sourceId": "tagobus",
           "candidate": true,
+          "status": "candidate",
+          "address": "부산광역시 사하구 신평동 662",
+          "addressSourceUrl": "https://gsg.purpleo.kr/article/10122",
+          "addressType": "stop-reference",
+          "instructions": "정류장 표지 기준 시연 후보지예요. 현장 수령은 아직 운영하지 않아요.",
           "window": {
             "start": "06:30",
             "end": "09:00"

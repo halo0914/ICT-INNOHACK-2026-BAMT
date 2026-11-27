@@ -18,7 +18,10 @@ export const templates = [
   { id: 'three-shift', name: '3교대', cycle: [morning, evening, late] },
   { id: 'four-two', name: '4조 2교대', cycle: [day, day, off, off, night, night, off, off] },
   { id: 'four-three', name: '4조 3교대', cycle: [morning, morning, evening, evening, late, late, off, off] },
-  { id: 'custom', name: '직접 설정', cycle: [night, off] }
+  { id: 'custom', name: '직접 설정', cycle: [night, off] },
+  { id: 'late-night-demo', name: '심야근무 시연 (23:10 출근)', cycle: [
+    { kind:'night', start:'23:10', end:'08:00' }, { kind:'night', start:'23:10', end:'08:00' }, off, off, off, off, off
+  ] }
 ];
 
 function asDate(value) {
@@ -94,9 +97,16 @@ function planDelivery({ workDate, phase, start, end, now, profile, area }) {
   const [earliest, latest] = phase === 'pre'
     ? [start - 90 * MINUTE, start - 15 * MINUTE]
     : postWindow(profile, end, mode);
-  const receipt = chooseReceipt((phase === 'pre' ? place.preWindow : null) ?? place.window, earliest, latest);
+  const regular = chooseReceipt((phase === 'pre' ? place.preWindow : null) ?? place.window, earliest, latest);
+  const lateHome = mode === 'home' && area.windowPolicy === 'simulation' ? area.lateWindow : null;
+  const late = phase === 'pre'
+    ? (regular === null ? chooseReceipt(lateHome, start - 40 * MINUTE, latest) ?? chooseReceipt(lateHome, earliest, latest) : null)
+    : chooseReceipt(lateHome, earliest, latest);
+  const lateSimulation = late !== null && (regular === null || late < regular);
+  const receipt = lateSimulation ? late : regular;
   if (receipt === null) return { ...base, reason: '운영시간과 수령 가능 시간이 겹치지 않습니다. 수령 방식이나 시간을 확인해 주세요.' };
-  const delivery = { ...base, receiveAt: asIso(receipt), cutoffAt: asIso(receipt - CUTOFF_HOURS * 60 * MINUTE) };
+  const delivery = { ...base, receiveAt: asIso(receipt), cutoffAt: asIso(receipt - CUTOFF_HOURS * 60 * MINUTE),
+    ...(lateSimulation && { lateSimulation }) };
   if (receipt <= now) return { ...delivery, reason: '수령 예정 시간이 지났습니다.' };
   if (receipt - CUTOFF_HOURS * 60 * MINUTE <= now) {
     return { ...delivery, status: 'planned', reason: '주문 접수 및 변경 마감 시간이 지났습니다.' };
@@ -130,9 +140,11 @@ export function generateSchedule({ pattern, profile, area, plan, fromDate, days 
     if (end < start) end += DAY;
     row.startAt = asIso(start);
     row.endAt = asIso(end);
-    if (shift.kind === 'night') {
-      row.deliveries = phases.map(phase => planDelivery({ workDate, phase, start, end, now: nowMs, profile, area }));
-    }
+    const lateEvening = shift.kind === 'evening' && (profile.mode ?? 'home') === 'home'
+      && area?.windowPolicy === 'simulation' && area.lateWindow
+      && (minutesOf(shift.end) >= 23 * 60 || minutesOf(shift.end) < minutesOf(shift.start));
+    const receiptPhases = shift.kind === 'night' ? phases : lateEvening ? phases.filter(phase => phase === 'post') : [];
+    row.deliveries = receiptPhases.map(phase => planDelivery({ workDate, phase, start, end, now:nowMs, profile, area }));
     return row;
   });
 }
