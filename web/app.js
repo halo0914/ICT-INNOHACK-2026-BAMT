@@ -93,7 +93,6 @@ const amountLabel = (value, unit, key = '') => {
 };
 const priceLabel = (value) => Number.isFinite(value) ? `${money.format(value)}원` : '가격 확인 필요';
 const deliveryTime = (value) => value?.receiveAt ?? value?.targetAt;
-const receiveNotice = value => value?.lateSimulation ? ' · 심야 배송 시연' : '';
 const account = () => appState.account ?? {};
 const profile = () => account().profile ?? {};
 const meals = () => list(appState.catalog?.meals);
@@ -223,7 +222,7 @@ function weekDelivery(order) {
   const reason = typeof order.reason === 'string' ? order.reason : order.reason?.message;
   return `<div class="weekly-receipt">
     <div class="weekly-time">${deliveryTime(order) ? `<time datetime="${escape(deliveryTime(order))}">${escape(clockLabel(deliveryTime(order)))}</time>` : ''}
-      <span>${escape((order.preview ? '미확정' : statusName(order.status)) + receiveNotice(order))}</span></div>
+      <span>${escape(order.preview ? '미확정' : statusName(order.status))}</span></div>
     ${title ? `<strong>${escape(title)}</strong>` : (!past && order.status === 'unavailable' && reason ? `<p class="hint">${escape(reason)}</p>` : '')}
     ${order.mealSafetyNote ? notice(order.mealSafetyNote,'alert') : ''}${conflictNote(order)}
     ${parts.length && !past ? `<p class="weekly-components">${escape(partsText)}</p>` : ''}
@@ -273,7 +272,7 @@ function homeView() {
       <div class="hero-copy">
         <div class="hero-eyebrow">${icon('sunrise')} ${escape(active ? '나의 밤티 수령' : '야간·교대근무자를 위한 완조리 도시락')}</div>
         ${active && next ? `<h1><span>${escape(dateLabel(deliveryTime(next)))}</span><span>${escape(clockLabel(deliveryTime(next)))} 수령</span></h1>
-          <p>${escape(orderMealTitle(next))} · ${escape(receiptLabel(next) + receiveNotice(next))}</p>${link('다음 배송 확인', 'deliveries', 'light')}` :
+          <p>${escape(orderMealTitle(next))} · ${escape(receiptLabel(next))}</p>${link('다음 배송 확인', 'deliveries', 'light')}` :
           `<h1><span>당신의 퇴근 시간에</span><span>맞춘 한 끼.</span></h1>${link('내 식단 구성하기', 'meals', 'light')}`}
       </div>
       ${foodFigure(heroPhoto, 'hero')}
@@ -575,7 +574,7 @@ function areaFeedback(area, mode = profile().mode) {
   if (!area) return notice('생활권을 선택해 주세요.');
   if (!supportedArea(area)) return notice(`${josa(area.name,'은','는')} 현재 배송 시범 권역 밖이에요.`, 'alert');
   if (mode === 'pickup') return notice(`${area.name} 직접 픽업 시연 가능 · 수령 시간은 픽업 후보지마다 달라요. 아래에서 후보지를 확인해 주세요.`, 'success');
-  return notice(`${area.name} 시연 운영시간 · ${[area.window,area.preWindow,area.windowPolicy === 'simulation' && area.lateWindow].filter(Boolean).map(windowLabel).join(' · ')}`, 'success');
+  return notice(`${area.name} 맞춤 배송 가능`, 'success');
 }
 function receiptCalendar(phase) {
   const month = appState.receiptMonth || currentMonth();
@@ -667,7 +666,7 @@ function firstQuoteDelivery() {
     .sort((left,right) => Date.parse(deliveryTime(left)) - Date.parse(deliveryTime(right)))[0];
 }
 function receiptSlotText(item) {
-  if (item.status !== 'unavailable' && deliveryTime(item)) return dateAndClock(deliveryTime(item)) + receiveNotice(item);
+  if (item.status !== 'unavailable' && deliveryTime(item)) return dateAndClock(deliveryTime(item));
   const reason = typeof item.reason === 'string' ? item.reason : item.reason?.message;
   const requested = item.requestedAt ? `희망 ${dateAndClock(item.requestedAt)} · ` : '';
   const alternative = item.alternativeAt ? ` · 가능한 시간 ${dateAndClock(item.alternativeAt)}` : '';
@@ -682,7 +681,7 @@ function quotePreview() {
   const postCount = choices.filter((row) => phaseGroup(row.phase) === 'after' && deliveryTime(row) && row.status !== 'unavailable').length;
   const preCount = choices.filter((row) => phaseGroup(row.phase) === 'before' && deliveryTime(row) && row.status !== 'unavailable').length;
   const next = firstQuoteDelivery();
-  const formatted = next ? dateAndClock(deliveryTime(next)) + receiveNotice(next) : '확인 필요';
+  const formatted = next ? dateAndClock(deliveryTime(next)) : '확인 필요';
   const pricing = appState.quote.blocked ? null : appState.quote.pricing;
   return `${appState.quote.blocked ? notice(appState.quote.blocked.message) : ''}<dl class="meta-list">
     <div><dt>퇴근 후 수령 가능</dt><dd>${escape(postCount)}회</dd></div>
@@ -746,7 +745,7 @@ function orderRow(order) {
   const location = receipt.mode === 'pickup' ? pickup?.address : addressText(address);
   return `<li class="del-row"><span class="del-mark">${escape(statusName(order.status))}</span>
     <div><h3>${escape(deliveryTime(order) ? orderMealTitle(order) : '수령 불가')}</h3>
-      <p class="hint">${escape(phaseLabel(order.phase))} · ${escape(dateAndClock(deliveryTime(order)))} · ${escape(receiptLabel(order) + receiveNotice(order))}${order.cutoffAt ? ` · 변경 마감 ${escape(dateAndClock(order.cutoffAt))}` : ''}</p>
+      <p class="hint">${escape(phaseLabel(order.phase))} · ${escape(dateAndClock(deliveryTime(order)))} · ${escape(receiptLabel(order))}${order.cutoffAt ? ` · 변경 마감 ${escape(dateAndClock(order.cutoffAt))}` : ''}</p>
       ${order.workDate && dayKey(deliveryTime(order)) !== order.workDate ? `<p class="hint">${escape(dateLabel(order.workDate))} 근무에 연결된 일정</p>` : ''}
       ${location ? `<p class="hint" data-receipt-location>${escape(location)}</p>` : ''}
       ${receipt.mode !== 'pickup' && address?.instructions ? `<p class="hint">${escape(address.instructions)}</p>` : ''}

@@ -12,7 +12,7 @@ export function dispatchResearchExample(catalog, now) {
   })));
   const origin = [hubs[0].coordinate[0] + 0.02, hubs[0].coordinate[1] - 0.025];
   return { ...simulateDispatch({ origin, orders }), origin,
-    demands: hubs.map(area => ({ areaId: area.id, name: area.name, count: 3, receiveWindow: area.window })) };
+    demands: hubs.map(area => ({ areaId: area.id, name: area.name, count: 3 })) };
 }
 
 // Offline, synthetic straight-line comparison only.

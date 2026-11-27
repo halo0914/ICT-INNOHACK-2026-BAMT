@@ -301,6 +301,11 @@ try {
   await send('Page.reload');
   await until(() => run("document.querySelector('#receiving-form [name=addressBase]')?.value === '부산광역시 강서구 시연로 1'"), 'address persisted after reload');
   assert.equal((await own()).profile.deliveryAddress.base, '부산광역시 강서구 시연로 1');
+  assert.ok(!(await has('시연 운영시간')));
+  await change('#receiving-form [name=postReceipt]', '13:37');
+  await submit('#receiving-form');
+  await until(async () => (await own()).profile.receiptSchedule.post === '13:37', 'midday receipt saved');
+  await until(async () => await has('13:37') && await present('#quote-preview [data-quote-total]'), 'midday home delivery quote');
   await change('#receiving-form [name=mode]', 'pickup');
   await change('#receiving-form [name=pickupId]', 'myeongji');
   await until(() => present('.pickup-map-link'), 'selected pickup coordinate link');
@@ -309,6 +314,7 @@ try {
   assert.ok(await present('a[href^="https://map.kakao.com/link/map/"]'));
   await run("document.querySelector('.pickup-details').scrollIntoView()");
   await screenshot('pickup-location.png');
+  await change('#receiving-form [name=postReceipt]', '07:35');
   await submit('#receiving-form');
   await until(() => has('87,500원'), 'quote includes pickup discount');
   assert.equal((await own()).profile.deliveryAddress.base, '부산광역시 강서구 시연로 1');
@@ -435,7 +441,7 @@ try {
   console.log(JSON.stringify({ browser: metadata.Browser, health, voiceConstructor: voice, diet, bulk:bulk.nutrition.after,
     checked: ['320–1440px seven widths', 'meal cards', 'NanumSquare license', 'month navigation and year rollover', 'shift labels and persisted text', 'voice denial and persisted transcript',
       'meal personalization and allergy exclusion', 'diet and bulk comparison, accepted tags and reload', 'address persistence and order receipt', 'pickup coordinates, map link and simulated discount quote',
-      'direct receipt without shifts', 'integrated exact times', 'allergy survives baseline reset', 'mock subscription', 'side removal, reload, restore and packing', 'skip and reload', 'retired dispatch route',
+      'direct receipt without shifts', 'midday home delivery', 'integrated exact times', 'allergy survives baseline reset', 'mock subscription', 'side removal, reload, restore and packing', 'skip and reload', 'retired dispatch route',
       ...(!hosted ? ['429 and 503 fallback','ambiguous network failure without mutation replay','storage degraded mode'] : [])], exceptions }));
 } finally {
   websocket?.close();

@@ -35,10 +35,10 @@ PORTAL_ORIGINAL_FILES = {
 }
 
 PILOTS = {
-    "강서구": ("busan-gangseo", "명지환승센터", "BSB513440000", "11:00",
+    "강서구": ("busan-gangseo", "명지환승센터", "BSB513440000",
              (("myeongji", "명지환승센터 인근", "BSB513440000", "06:00", "09:30"),
               ("sinho", "신호마을 인근", "BSB215250201", "06:30", "09:00"))),
-    "사하구": ("busan-saha", "하단역", "BSB177710301", "10:00",
+    "사하구": ("busan-saha", "하단역", "BSB177710301",
              (("hadan", "하단역 인근", "BSB177710301", "06:00", "09:30"),
               ("sinpyeong", "신평역 인근", "BSB177630201", "06:30", "09:00"))),
 }
@@ -150,7 +150,7 @@ def make_areas(stops, ul_stops, complexes, resident_rows):
         return point(stop["위도"], stop["경도"])
 
     areas = []
-    for district, (area_id, area_point_name, stop_id, close, pickup_specs) in PILOTS.items():
+    for district, (area_id, area_point_name, stop_id, pickup_specs) in PILOTS.items():
         districts = [
             row for row in resident_rows if row["시도명"] == "부산광역시" and row["시군구명"] == district
         ]
@@ -165,10 +165,6 @@ def make_areas(stops, ul_stops, complexes, resident_rows):
             "id": area_id, "name": f"부산 {district}", "region": "부산", "district": district,
             "eligible": any(complex["areaId"] == area_id for complex in complexes),
             "coordinate": stop_position(stop_id), "coordinateLabel": area_point_name,
-            "window": {"start": "05:00", "end": close},
-            "preWindow": {"start": "16:00", "end": "20:00"},
-            "lateWindow": {"start": "20:00", "end": "00:30"},
-            "windowPolicy": "simulation",
             "sourceIds": source_ids,
             "residents": residents,
             "pickups": [
@@ -196,7 +192,7 @@ def make_areas(stops, ul_stops, complexes, resident_rows):
         areas.append({
             "id": area_id, "name": name, "region": region, "district": district,
             "eligible": False, "coordinate": coordinate, "coordinateLabel": label,
-            "window": None, "pickups": [], "sourceIds": source_ids,
+            "pickups": [], "sourceIds": source_ids,
         })
     return areas
 

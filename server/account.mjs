@@ -390,8 +390,8 @@ function bamtReceiptRows(forecast, start, days) {
 }
 
 function bamtCalendarSlot(delivery) {
-  const { id, phase, receiveAt, cutoffAt, status, reason, lateSimulation, reasonCode, alternativeAt, requestedAt, workDate, receiveDate, scheduleMode } = delivery;
-  return { id, phase, receiveAt, cutoffAt, status, reason, lateSimulation, reasonCode, alternativeAt, requestedAt,
+  const { id, phase, receiveAt, cutoffAt, status, reason, reasonCode, alternativeAt, requestedAt, workDate, receiveDate, scheduleMode } = delivery;
+  return { id, phase, receiveAt, cutoffAt, status, reason, reasonCode, alternativeAt, requestedAt,
     workDate, receiveDate:receiveDate ?? (receiveAt ? koreaDate(receiveAt) : null), scheduleMode:scheduleMode ?? 'linked' };
 }
 

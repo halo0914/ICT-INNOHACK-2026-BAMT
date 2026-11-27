@@ -59,19 +59,18 @@ test('QA-API-01 one limited meal stock is shared across both sides of midnight',
   assert.equal(locked.data.orders.filter(order=>order.status==='planned').length,0);
 });
 
-test('QA-API-02 calendar retains the late delivery simulation flag on a saved order', async t => {
+test('QA-API-02 calendar retains the exact overnight time of a saved delivery', async t => {
   const { send, session } = fixture(t);
   const token = await session();
   await send('account','PATCH',token,{ profile:linkedReceiptProfile, pattern:{
-    startDate:'2026-11-28', cycle:[{kind:'night',start:'23:10',end:'08:00'}],
+    startDate:'2026-11-28', cycle:[{kind:'night',start:'02:10',end:'08:00'}],
   } });
   const checkout=await send('subscription','POST',token,{planId:'both'});
   assert.equal(checkout.status,201);
-  const expected=checkout.data.orders.find(order=>order.phase==='pre'&&order.lateSimulation);
-  assert.ok(expected);
+  const expected=checkout.data.orders.find(order=>order.phase==='pre'&&order.workDate==='2026-11-28');
+  assert.equal(expected?.receiveAt,'2026-11-27T16:40:00.000Z');
   const calendar=await send('calendar?month=2026-11','GET',token);
   const row=calendar.data.rows.flatMap(r=>r.deliveries).find(d=>d.id===expected.id);
-  assert.equal(row.lateSimulation,true);
   assert.equal(row.receiveAt,expected.receiveAt);
 });
 

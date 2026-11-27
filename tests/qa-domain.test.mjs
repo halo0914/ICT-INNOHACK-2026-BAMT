@@ -84,7 +84,6 @@ test('QA-DOM-07 evening receivers can choose the exact post-shift interval regar
   };
   const [row] = generateSchedule(request);
   assert.equal(row.deliveries[0].receiveAt,'2027-01-01T14:30:00.000Z');
-  assert.equal(row.deliveries[0].lateSimulation,true);
   assert.deepEqual(generateSchedule({...request,profile:{...request.profile,commuteMinutes:123,sleepAt:'08:00'}}),[row]);
 });
 
@@ -118,7 +117,7 @@ test('QA-DOM-08 exhausts 11,520 shift, clock, phase, receipt, interval and date 
     { label:'pickup', mode:'pickup', area, pickupId:area.pickups[0].id },
     { label:'outside', mode:'home', area:areas.find(candidate=>candidate.eligible===false) },
   ];
-  let cases=0, planned=0, late=0;
+  let cases=0, planned=0;
   for (const [date,[startClock,endClock],kind,phases,receipt,postOffsetMinutes] of product(
     [dates,clocks,['day','evening','night','off'],[['pre'],['post'],['pre','post']],modes,[0,20,60,180]]
   )) {
@@ -147,10 +146,8 @@ test('QA-DOM-08 exhausts 11,520 shift, clock, phase, receipt, interval and date 
       const expected = order.phase==='pre' ? start-40*minuteMs : finish+postOffsetMinutes*minuteMs;
       const clock = clockAt(new Date(expected).toISOString());
       assert.equal(Date.parse(order.requestedAt),expected,label);
-      const place=receipt.mode==='pickup'?receipt.area.pickups[0]:receipt.area;
-      const operational=[place.window, place.preWindow];
-      const simulation=receipt.label==='home' && receipt.area.windowPolicy==='simulation' && inWindow(clock,receipt.area.lateWindow);
-      const accepted=receipt.label!=='outside' && (operational.some(window=>inWindow(clock,window)) || simulation);
+      const pickup=receipt.mode==='pickup'?receipt.area.pickups[0]:null;
+      const accepted=receipt.label!=='outside' && (!pickup || [pickup.window,pickup.preWindow].some(window=>inWindow(clock,window)));
       assert.equal(Boolean(order.receiveAt),Boolean(accepted),label);
       if(!order.receiveAt) {
         assert.equal(order.status,'unavailable',label);
@@ -163,17 +160,11 @@ test('QA-DOM-08 exhausts 11,520 shift, clock, phase, receipt, interval and date 
       assert.equal(Date.parse(order.cutoffAt),timestamp-480*minuteMs,label);
       assert.notEqual(receipt.label,'outside',label);
       assert.equal(timestamp,expected,label);
-      if (order.lateSimulation) {
-        late++;
-        assert.equal(receipt.label,'home',label);
-        assert.equal(receipt.area.windowPolicy,'simulation',label);
-        assert.ok(inWindow(clockAt(order.receiveAt),receipt.area.lateWindow),label);
-      } else assert.ok(operational.some(window=>inWindow(clock,window)),label);
     }
   }
   assert.equal(cases,11520);
-  assert.ok(planned>0 && late>0);
-  t.diagnostic(JSON.stringify({cases,planned,late,fullFactorial:'8×10×4×3×3×4'}));
+  assert.ok(planned>0);
+  t.diagnostic(JSON.stringify({cases,planned,fullFactorial:'8×10×4×3×3×4'}));
 });
 
 test('QA-DOM-09 seeded shift and route properties exercise 1,024 irregular cases', t => {

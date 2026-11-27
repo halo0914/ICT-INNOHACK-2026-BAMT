@@ -175,5 +175,5 @@ test('a midnight shift the following week keeps its pre-shift receipt on the fin
   const order = lastDate.deliveries.find(slot => slot.id === '2026-12-04-pre');
   assert.equal(lastDate.date,'2026-12-03');
   assert.equal(order?.receiveAt,'2026-12-03T14:20:00.000Z');
-  assert.equal(order?.lateSimulation,true);
+  assert.equal(order?.workDate,'2026-12-04');
 });

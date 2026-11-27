@@ -24,12 +24,12 @@ test('V11 checkout requires a selected receipt day and books exactly the selecte
   const { request } = await fixture(t);
   assert.equal((await request('account')).data.pattern.configured, false);
   const pending = await request('account', 'PATCH', { profile:{ deliveryAddress:testAddress,
-    commuteMinutes:180, sleepAt:'03:00', receiptSchedule:{mode:'direct', dates:[], post:'17:37'} } });
+    commuteMinutes:180, sleepAt:'03:00', receiptSchedule:{mode:'direct', dates:[], post:'13:37'} } });
   assert.equal(pending.status, 200);
   assert.ok(!Object.hasOwn(pending.data.profile,'sleepAt'));
   assert.equal((await request('quote?planId=post')).data.blocked.code, 'no_receipt_dates');
   assert.equal((await request('subscription','POST',{planId:'post'})).status,422);
-  const receiptSchedule = {mode:'direct', dates:['2026-11-28'], post:'17:37'};
+  const receiptSchedule = {mode:'direct', dates:['2026-11-28'], post:'13:37'};
   await request('account','PATCH',{ profile:{receiptSchedule} });
   const quote = (await request('quote?planId=post')).data;
   assert.equal(quote.blocked,null);
@@ -39,9 +39,33 @@ test('V11 checkout requires a selected receipt day and books exactly the selecte
   assert.equal(start.status,201);
   assert.equal(start.data.orders.length,1);
   const [original] = start.data.orders;
-  assert.deepEqual([original.receiveAt, original.receiveDate, original.workDate],['2026-11-28T08:37:00.000Z','2026-11-28',null]);
+  assert.deepEqual([original.receiveAt, original.receiveDate, original.workDate],['2026-11-28T04:37:00.000Z','2026-11-28',null]);
   const changed = await request('account','PATCH',{ pattern:{cycle:[{kind:'off'}]} });
   assert.deepEqual(changed.data.orders,[original]);
+});
+
+test('linked home delivery follows each shift at any hour and displays it on the actual receipt date', async t => {
+  const { request } = await fixture(t);
+  const result = await request('account','PATCH',{
+    profile:{deliveryAddress:testAddress,receiptSchedule:{mode:'linked',postOffsetMinutes:35}},
+    pattern:{startDate:'2026-11-28',cycle:[
+      {kind:'night',start:'19:00',end:'12:00'},
+      {kind:'evening',start:'15:00',end:'23:59'},
+      {kind:'off'},
+    ]},
+  });
+  assert.equal(result.status,200);
+  const quote = (await request('quote?planId=post')).data;
+  assert.equal(quote.blocked,null);
+  const booked = await request('subscription','POST',{planId:'post'});
+  assert.equal(booked.status,201);
+  assert.deepEqual(booked.data.orders.slice(0,2).map(slot=>[slot.workDate,slot.receiveDate,slot.receiveAt]),[
+    ['2026-11-28','2026-11-29','2026-11-29T03:35:00.000Z'],
+    ['2026-11-29','2026-11-30','2026-11-29T15:34:00.000Z'],
+  ]);
+  const visible = booked.data.weekly.find(row=>row.date==='2026-11-30').deliveries
+    .find(slot=>slot.id==='2026-11-29-post');
+  assert.equal(visible?.receiveAt,'2026-11-29T15:34:00.000Z');
 });
 
 test('V11 rejected exact pickup request exposes a real alternative without authorizing payment', async t => {

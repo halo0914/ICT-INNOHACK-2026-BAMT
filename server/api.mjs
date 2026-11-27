@@ -191,7 +191,7 @@ function bamtQuoteBlock(account, plan, schedule) {
       if (!settings[phase]) return { code:'missing_time', message:label + ' 희망 수령시간을 입력해 주세요.', phase };
     }
     const rejected = deliveries.find(slot => slot.status === 'unavailable'
-      && ['delivery_hours', 'pickup_hours', 'same_receipt_time', 'duplicate_receipt'].includes(slot.reasonCode));
+      && ['pickup_hours', 'same_receipt_time', 'duplicate_receipt'].includes(slot.reasonCode));
     if (rejected) return fromSlot(rejected);
   } else if (account.pattern.configured === false && !Object.keys(account.pattern.overrides ?? {}).length) {
     return { code:'no_pattern', message:'근무표를 설정하거나 수령 날짜를 직접 선택해 주세요.' };

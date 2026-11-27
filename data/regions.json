@@ -11,19 +11,6 @@
         128.91178023
       ],
       "coordinateLabel": "명지환승센터",
-      "window": {
-        "start": "05:00",
-        "end": "11:00"
-      },
-      "preWindow": {
-        "start": "16:00",
-        "end": "20:00"
-      },
-      "lateWindow": {
-        "start": "20:00",
-        "end": "00:30"
-      },
-      "windowPolicy": "simulation",
       "sourceIds": [
         "industrial-busan",
         "food-factories",
@@ -124,19 +111,6 @@
         128.96738164
       ],
       "coordinateLabel": "하단역",
-      "window": {
-        "start": "05:00",
-        "end": "10:00"
-      },
-      "preWindow": {
-        "start": "16:00",
-        "end": "20:00"
-      },
-      "lateWindow": {
-        "start": "20:00",
-        "end": "00:30"
-      },
-      "windowPolicy": "simulation",
       "sourceIds": [
         "industrial-busan",
         "food-factories",
@@ -265,7 +239,6 @@
         128.98632263
       ],
       "coordinateLabel": "서부시외버스터미널(사상역)",
-      "window": null,
       "pickups": [],
       "sourceIds": [
         "tagobus",
@@ -283,7 +256,6 @@
         129.3123405
       ],
       "coordinateLabel": "시청앞",
-      "window": null,
       "pickups": [],
       "sourceIds": [
         "industrial-kicox",
@@ -301,7 +273,6 @@
         128.6916432
       ],
       "coordinateLabel": "경남도청",
-      "window": null,
       "pickups": [],
       "sourceIds": [
         "tagobus",
@@ -319,7 +290,6 @@
         128.8903
       ],
       "coordinateLabel": "김해시청",
-      "window": null,
       "pickups": [],
       "sourceIds": [
         "tagobus",
@@ -337,7 +307,6 @@
         128.62222667
       ],
       "coordinateLabel": "거제시청",
-      "window": null,
       "pickups": [],
       "sourceIds": [
         "tagobus",

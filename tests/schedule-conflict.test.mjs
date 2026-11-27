@@ -43,7 +43,7 @@ test('DEMO C: a locked 07:35 delivery stays when the shift now ends at 09:00, an
   assert.deepEqual(kept.scheduleConflict, { expectedAt: '2026-11-28T00:35:00.000Z', reason: null });
 });
 
-test('M6: receipt reasons use actual receipt windows and ignore saved sleep times', async () => {
+test('M6: home delivery follows the requested interval and ignores saved sleep times', async () => {
   const { generateSchedule } = await import('../server/schedule.mjs');
   const regions = (await import('../data/regions.json', { with: { type: 'json' } })).default;
   const area = (regions.areas ?? regions).find(item => item.id === 'busan-gangseo');
@@ -53,9 +53,9 @@ test('M6: receipt reasons use actual receipt windows and ignore saved sleep time
     now: Date.parse('2026-11-27T06:30:00Z'), profile:{ mode:'home', ...profile } })[0].deliveries[0];
   assert.equal(slot({}).status, 'planned');
   assert.deepEqual(slot({sleepAt:'07:00', commuteMinutes:35}),slot({}));
-  const blocked = slot({ receiptSchedule:{ mode:'linked', postOffsetMinutes:240 } });
-  assert.equal(blocked.status, 'unavailable');
-  assert.equal(blocked.reasonCode,'delivery_hours');
+  const later = slot({ receiptSchedule:{ mode:'linked', postOffsetMinutes:240 } });
+  assert.equal(later.status, 'planned');
+  assert.equal(later.receiveAt,'2026-11-29T02:00:00.000Z');
 });
 
 test('L2: the demo-only shift option is gone and a saved demo schedule keeps its cycle', async () => {
