@@ -42,3 +42,17 @@ test('DEMO C: a locked 07:35 delivery stays when the shift now ends at 09:00, an
   assert.equal(kept.receiveAt, '2026-11-27T22:35:00.000Z', 'the locked delivery keeps its time');
   assert.deepEqual(kept.scheduleConflict, { expectedAt: '2026-11-28T00:35:00.000Z', reason: null });
 });
+
+test('M6: a delivery ruled out only by the sleep time says so instead of a generic hours message', async () => {
+  const { generateSchedule } = await import('../server/schedule.mjs');
+  const regions = (await import('../data/regions.json', { with: { type: 'json' } })).default;
+  const area = (regions.areas ?? regions).find(item => item.id === 'busan-gangseo');
+  const pattern = { startDate: '2026-11-28', cycle: [{ kind: 'night', start: '19:00', end: '07:00' }, { kind: 'off' }] };
+  const plan = { phases: ['post'] };
+  const slot = profile => generateSchedule({ pattern, area, plan, fromDate: '2026-11-28', days: 1,
+    now: Date.parse('2026-11-27T06:30:00Z'), profile: { mode: 'home', commuteMinutes: 35, ...profile } })[0].deliveries[0];
+  assert.equal(slot({}).status, 'planned');
+  const blocked = slot({ sleepAt: '07:00' });
+  assert.equal(blocked.status, 'unavailable');
+  assert.match(blocked.reason, /수면시간 이후/);
+});

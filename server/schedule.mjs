@@ -94,17 +94,28 @@ function planDelivery({ workDate, phase, start, end, now, profile, area }) {
     : area;
   if (!place) return { ...base, reason: '수령할 픽업 후보지를 선택해 주세요.' };
 
-  const [earliest, latest] = phase === 'pre'
-    ? [start - 90 * MINUTE, start - 15 * MINUTE]
-    : postWindow(profile, end, mode);
-  const regular = chooseReceipt((phase === 'pre' ? place.preWindow : null) ?? place.window, earliest, latest);
-  const lateHome = mode === 'home' && area.windowPolicy === 'simulation' ? area.lateWindow : null;
-  const late = phase === 'pre'
-    ? (regular === null ? chooseReceipt(lateHome, start - 40 * MINUTE, latest) ?? chooseReceipt(lateHome, earliest, latest) : null)
-    : chooseReceipt(lateHome, earliest, latest);
-  const lateSimulation = late !== null && (regular === null || late < regular);
-  const receipt = lateSimulation ? late : regular;
-  if (receipt === null) return { ...base, reason: '운영시간과 수령 가능 시간이 겹치지 않습니다. 수령 방식이나 시간을 확인해 주세요.' };
+  const pick = (settings) => {
+    const [earliest, latest] = phase === 'pre'
+      ? [start - 90 * MINUTE, start - 15 * MINUTE]
+      : postWindow(settings, end, mode);
+    const regular = chooseReceipt((phase === 'pre' ? place.preWindow : null) ?? place.window, earliest, latest);
+    const lateHome = mode === 'home' && area.windowPolicy === 'simulation' ? area.lateWindow : null;
+    const late = phase === 'pre'
+      ? (regular === null ? chooseReceipt(lateHome, start - 40 * MINUTE, latest) ?? chooseReceipt(lateHome, earliest, latest) : null)
+      : chooseReceipt(lateHome, earliest, latest);
+    const lateSimulation = late !== null && (regular === null || late < regular);
+    return { receipt: lateSimulation ? late : regular, lateSimulation };
+  };
+  const { receipt, lateSimulation } = pick(profile);
+  if (receipt === null) {
+    // Name the constraint that actually ruled the delivery out (V10 M6).
+    const sleepOnly = phase !== 'pre' && Number.isFinite(minutesOf(profile.sleepAt))
+      && pick({ ...profile, sleepAt: '' }).receipt !== null;
+    const reason = sleepOnly ? '받을 수 있는 시간이 예정 수면시간 이후예요. 수면시간이나 수령 방식을 확인해 주세요.'
+      : mode === 'pickup' ? '선택한 픽업 장소의 운영시간과 수령 가능 시간이 맞지 않아요.'
+      : '받을 수 있는 시간이 시범 배송 가능시간에 포함되지 않아요.';
+    return { ...base, reason };
+  }
   const delivery = { ...base, receiveAt: asIso(receipt), cutoffAt: asIso(receipt - CUTOFF_HOURS * 60 * MINUTE),
     ...(lateSimulation && { lateSimulation }) };
   if (receipt <= now) return { ...delivery, reason: '수령 예정 시간이 지났습니다.' };
