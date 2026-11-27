@@ -92,10 +92,18 @@ function bamtClaudeFailure(domain, code, status = null, failureKind) {
 export async function bamtClaudeExtract(env, domain, input, context = {}, request = bamtClaudeFetch) {
   if (!bamtClaudeConfigured(env) || !Object.hasOwn(claudeSchemas, domain)) return {ok:false, code:'unconfigured'};
   if (bamtClaudePrivateInput(input)) return {ok:false, code:'private_input'};
+  if (!/^[\x21-\x7e]+$/u.test(env.ANTHROPIC_API_KEY.trim())) {
+    return bamtClaudeFailure(domain,'authentication',null,'credential_format');
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), claudeDeadline);
   let status = null;
+  let stage = 'headers';
   try {
+    const headers = new Headers(claudeHeaders(env));
+    stage = 'request';
     const response = await request(claudeApi + '/messages', {
-      method:'POST', headers:claudeHeaders(env), redirect:'error', signal:AbortSignal.timeout(claudeDeadline),
+      method:'POST', headers, redirect:'error', signal:controller.signal,
       body:JSON.stringify({
         model:BAMT_CLAUDE_MODEL, max_tokens:850, thinking:{type:'between_tools'},
         system:claudeSystem[domain], messages:[{role:'user',content:JSON.stringify({...context,input})}],
@@ -104,6 +112,7 @@ export async function bamtClaudeExtract(env, domain, input, context = {}, reques
     });
     status = response.status;
     if (!response.ok) return bamtClaudeFailure(domain,claudeError(status),status);
+    stage = 'response';
     const message = await response.json();
     const text = Array.isArray(message.content)
       ? message.content.filter(block=>block.type === 'text').map(block=>block.text).join('') : '';
@@ -112,11 +121,16 @@ export async function bamtClaudeExtract(env, domain, input, context = {}, reques
   } catch (error) {
     const message = String(error?.message ?? '');
     const failureKind = /illegal invocation|incorrect (?:this|receiver)/iu.test(message) ? 'runtime_receiver'
-      : /AbortSignal\.timeout.{0,30}not a function/iu.test(message) ? 'runtime_timeout_api'
+      : stage === 'headers' || /bytestring|invalid header|invalid character/iu.test(message) ? 'credential_format'
       : /outbound.{0,40}(?:denied|blocked|not (?:allowed|permitted))|destination.{0,28}(?:denied|blocked)/iu.test(message) ? 'outbound_denied'
       : ['TimeoutError','AbortError'].includes(error?.name) ? 'deadline'
-      : /dns|resolve host|enotfound|eai_again/iu.test(message) ? 'dns' : 'unclassified';
+      : /dns|resolve host|enotfound|eai_again/iu.test(message) ? 'dns'
+      : /redirect/iu.test(message) ? 'redirect'
+      : /network|socket|tls|certificate|fetch failed|connection lost/iu.test(message) ? 'network'
+      : stage === 'request' ? 'request_rejected' : 'response_processing';
     return bamtClaudeFailure(domain,error instanceof SyntaxError ? 'invalid_output' : 'connection',status,failureKind);
+  } finally {
+    clearTimeout(timer);
   }
 }
 

@@ -33,7 +33,7 @@ const setup = t => {
 test('model access checks the precise authenticated Anthropic endpoint and reports only safe metadata', async () => {
   const result = await bamtClaudeModelAccess({ANTHROPIC_API_KEY:fixtureCredential},async(url, options)=>{
     assert.equal(url,'https://api.anthropic.com/v1/models/claude-sonnet-5-5');
-    assert.equal(options.headers.authorization, 'Bearer ' + fixtureCredential);
+    assert.equal(new Headers(options.headers).get('authorization'), 'Bearer ' + fixtureCredential);
     assert.equal(options.headers['anthropic-version'],'2026-10-21');
     assert.equal(options.redirect,'error');
     return Response.json({id:BAMT_CLAUDE_MODEL});
@@ -48,7 +48,7 @@ test('consented Claude meal is structured, minimizes outbound data and preserves
   env.BAMT_CLAUDE_FETCH = async (url, options) => {
     calls++;
     assert.equal(url,'https://api.anthropic.com/v1/messages');
-    assert.equal(options.headers.authorization,'Bearer ' + fixtureCredential);
+    assert.equal(new Headers(options.headers).get('authorization'),'Bearer ' + fixtureCredential);
     const payload = JSON.parse(options.body);
     assert.equal(payload.model,BAMT_CLAUDE_MODEL);
     assert.equal(payload.thinking.type,'between_tools');
@@ -158,4 +158,13 @@ test('internal transport messages are classified without recording their content
   assert.deepEqual(failure,{ok:false,code:'connection'});
   assert.deepEqual(JSON.parse(warn.mock.calls[0].arguments[0]),{event:'bamt_claude_messages_failed',domain:'meal',
     code:'connection',upstreamStatus:null,failureKind:'runtime_receiver'});
+});
+
+test('a malformed production secret is rejected before creating an outbound header', async t => {
+  const warn=t.mock.method(console,'warn',()=>{});
+  const result=await bamtClaudeExtract({ANTHROPIC_API_KEY:fixtureCredential+'\ninvalid'},'meal',mealText,{},
+    async()=>assert.fail('malformed credentials must not reach fetch'));
+  assert.deepEqual(result,{ok:false,code:'authentication'});
+  assert.deepEqual(JSON.parse(warn.mock.calls[0].arguments[0]),{event:'bamt_claude_messages_failed',domain:'meal',
+    code:'authentication',upstreamStatus:null,failureKind:'credential_format'});
 });
