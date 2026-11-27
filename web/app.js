@@ -506,7 +506,7 @@ const modeFields = (area, mode, selected) => {
   const pick = options.find(item => item.id === selected);
   const discount = appState.catalog?.pickupDiscount;
   return `${field('픽업 후보지', select('pickupId', [['','후보지 선택'],...options.map((item) => [item.id,item.name])], selected, 'required data-control="pickup"'))}
-    ${discount > 0 ? `<p class="hint">모의 구독 결제 시 직접 픽업 할인 ${escape(priceLabel(discount))}</p>` : ''}
+    ${discount > 0 ? `<p class="hint">직접 픽업을 선택하면 월 구독료에서 ${escape(priceLabel(discount))}을 할인해요. 수령할 때마다가 아니라 한 달에 한 번 적용돼요.</p>` : ''}
     ${pick ? pickupDetails(area, pick) : ''}`;
 };
 function pickupDetails(area, pickup) {
@@ -589,9 +589,10 @@ function quotePreview() {
     <div><dt>퇴근 후 수령 가능</dt><dd>${escape(postCount)}회</dd></div>
     ${plan === 'both' ? `<div><dt>출근 전 수령 가능</dt><dd>${escape(preCount)}회</dd></div>` : ''}
     <div><dt>첫 수령 후보</dt><dd>${escape(formatted)}</dd></div>
-    ${pricing?.pickupDiscount > 0 ? `<div><dt>직접 픽업 할인</dt><dd>−${escape(priceLabel(pricing.pickupDiscount))}</dd></div>` : ''}
-    ${Number.isFinite(pricing?.amount) ? `<div data-quote-total><dt>모의 결제 금액</dt><dd>${escape(priceLabel(pricing.amount))}</dd></div>` : ''}
-  </dl>`;
+    ${pricing?.pickupDiscount > 0 ? `<div><dt>직접 픽업 할인 (월 1회)</dt><dd>−${escape(priceLabel(pricing.pickupDiscount))}</dd></div>` : ''}
+    ${Number.isFinite(pricing?.amount) ? `<div data-quote-total><dt>모의 결제 금액 (월)</dt><dd>${escape(priceLabel(pricing.amount))}</dd></div>` : ''}
+    ${pricing && Number.isFinite(appState.quote.perReceipt) ? `<div><dt>수령 1회당 구독 단가</dt><dd>약 ${escape(priceLabel(appState.quote.perReceipt))}</dd></div>` : ''}
+  </dl>${Number.isFinite(pricing?.amount) ? `<p class="hint">시연용 구독 가격이에요. 월 구독료는 수령 횟수와 관계없이 같고, 회당 단가는 월 구독료를 예정 수령 ${escape(appState.quote.planned)}회로 나눈 참고값이에요. 메뉴 예시의 참고 가격과는 달라요.</p>` : ''}`;
 }
 // Subscribing waits for a quote of the selected plan with at least one receivable delivery.
 function subscribeBlocked() {

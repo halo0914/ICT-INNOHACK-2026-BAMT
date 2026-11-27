@@ -39,6 +39,7 @@ test('H4: home delivery without a saved address cannot be quoted or subscribed',
   const quote = await call('quote?planId=post');
   assert.deepEqual(quote.data.pricing, { baseAmount: 89000, pickupDiscount: 0, amount: 89000 });
   assert.ok(quote.data.planned > 0);
+  assert.equal(quote.data.perReceipt, Math.round(89000 / quote.data.planned), 'H5: the per-receipt figure comes from the same monthly fee');
   assert.equal(quote.data.blocked, null);
   assert.equal((await call('subscription', 'POST', { planId: 'post' })).status, 201);
 });

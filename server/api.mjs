@@ -223,7 +223,10 @@ function bamtQuote(account, plan, catalog, now, days) {
   // A quote that cannot become a subscription shows the reason instead of a payment amount.
   const planned = schedule.flatMap(row => row.deliveries).filter(delivery => delivery.status === 'planned').length;
   const blocked = bamtReceivingBlock(account, catalog) ?? (planned ? null : bamtNoDeliveries);
-  return { planId: plan.id, pricing: blocked ? null : bamtPricing(plan, account, catalog), planned, blocked, schedule };
+  // The monthly fee is fixed; the per-receipt figure only explains it and is never charged separately (V10 H5).
+  const pricing = blocked ? null : bamtPricing(plan, account, catalog);
+  const perReceipt = pricing ? Math.round(pricing.amount / planned) : null;
+  return { planId: plan.id, pricing, perReceipt, planned, blocked, schedule };
 }
 
 function bamtPublicRegion(catalog, id) {
