@@ -1,0 +1,6136 @@
+[
+  {
+    "id": "rice-white",
+    "name": "백미밥",
+    "category": "rice",
+    "description": "백미를 지어 소분한 완조리 밥입니다.",
+    "image": "/assets/components/rice-white.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "백미"
+    ],
+    "mainIngredients": [
+      "쌀",
+      "백미"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 130,
+    "nutrition": {
+      "kcal": 169.0,
+      "carbs": 37.3,
+      "protein": 3.1,
+      "fat": 0.2,
+      "sugar": null,
+      "sodium": 0.0,
+      "fiber": null
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1000,
+    "estimatedCost": 410,
+    "stock": 120,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 따뜻하게 먹으려면 제품 표시의 가열 방법을 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "백미밥",
+          "fdcId": 168932,
+          "grams": 130,
+          "description": "Rice, white, short-grain, cooked, unenriched"
+        }
+      ]
+    },
+    "cookingMethod": "취반",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "rice-brown",
+    "name": "현미밥",
+    "category": "rice",
+    "description": "현미를 지어 소분한 완조리 밥입니다.",
+    "image": "/assets/components/rice-brown.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "현미"
+    ],
+    "mainIngredients": [
+      "쌀",
+      "현미"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 130,
+    "nutrition": {
+      "kcal": 159.9,
+      "carbs": 33.3,
+      "protein": 3.6,
+      "fat": 1.3,
+      "sugar": 0.3,
+      "sodium": 5.2,
+      "fiber": 2.1
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1100,
+    "estimatedCost": 490,
+    "stock": 120,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 따뜻하게 먹으려면 제품 표시의 가열 방법을 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "현미밥",
+          "fdcId": 169704,
+          "grams": 130,
+          "description": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)"
+        }
+      ]
+    },
+    "cookingMethod": "취반",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "rice-multi",
+    "name": "잡곡밥",
+    "category": "rice",
+    "description": "백미·현미·보리를 지어 섞은 시연 잡곡밥입니다.",
+    "image": "/assets/components/rice-multi.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "백미",
+      "현미",
+      "보리"
+    ],
+    "mainIngredients": [
+      "쌀",
+      "현미",
+      "보리"
+    ],
+    "allergens": [
+      "보리",
+      "글루텐"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 130,
+    "nutrition": {
+      "kcal": 164.1,
+      "carbs": 35.9,
+      "protein": 3.2,
+      "fat": 0.6,
+      "sugar": null,
+      "sodium": 2.5,
+      "fiber": null
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1300,
+    "estimatedCost": 580,
+    "stock": 95,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 따뜻하게 먹으려면 제품 표시의 가열 방법을 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "백미밥",
+          "fdcId": 168932,
+          "grams": 60,
+          "description": "Rice, white, short-grain, cooked, unenriched"
+        },
+        {
+          "ingredient": "현미밥",
+          "fdcId": 169704,
+          "grams": 40,
+          "description": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)"
+        },
+        {
+          "ingredient": "보리밥",
+          "fdcId": 170285,
+          "grams": 30,
+          "description": "Barley, pearled, cooked"
+        }
+      ]
+    },
+    "cookingMethod": "취반",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-chicken",
+    "name": "닭가슴살구이",
+    "category": "main",
+    "description": "카놀라유와 소금으로 조리한 닭가슴살입니다.",
+    "image": "/assets/components/main-chicken.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "닭가슴살",
+      "카놀라유",
+      "소금"
+    ],
+    "mainIngredients": [
+      "닭고기",
+      "닭가슴살"
+    ],
+    "allergens": [
+      "닭고기"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 100,
+    "nutrition": {
+      "kcal": 178.9,
+      "carbs": 0.0,
+      "protein": 30.3,
+      "fat": 5.5,
+      "sugar": 0.0,
+      "sodium": 188.6,
+      "fiber": 0.0
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3100,
+    "estimatedCost": 1750,
+    "stock": 95,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 따뜻하게 먹으려면 제품 표시의 가열 방법을 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "조리한 닭가슴살",
+          "fdcId": 171477,
+          "grams": 97.7,
+          "description": "Chicken, broilers or fryers, breast, meat only, cooked, roasted"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 2,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.3,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "cookingMethod": "구이",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-beef",
+    "name": "소불고기",
+    "category": "main",
+    "description": "간장과 대파를 넣어 조리한 소고기입니다.",
+    "image": "/assets/components/main-beef.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "소고기",
+      "간장(대두·밀·소금·물)",
+      "대두",
+      "밀",
+      "소금",
+      "물",
+      "대파",
+      "카놀라유",
+      "설탕",
+      "마늘"
+    ],
+    "mainIngredients": [
+      "소고기",
+      "쇠고기"
+    ],
+    "allergens": [
+      "쇠고기",
+      "대두",
+      "밀",
+      "글루텐"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 100,
+    "nutrition": {
+      "kcal": 168.0,
+      "carbs": 1.7,
+      "protein": 27.5,
+      "fat": 5.8,
+      "sugar": 1.1,
+      "sodium": 491.5,
+      "fiber": 0.1
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3600,
+    "estimatedCost": 2400,
+    "stock": 75,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 따뜻하게 먹으려면 제품 표시의 가열 방법을 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "구운 쇠고기 등심",
+          "fdcId": 174693,
+          "grams": 87.5,
+          "description": "Beef, loin, top sirloin filet, boneless, separable lean only, trimmed to 0\" fat, all grades, cooked, grilled"
+        },
+        {
+          "ingredient": "대두·밀 간장",
+          "fdcId": 174277,
+          "grams": 8,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 2,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 1,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "설탕",
+          "fdcId": 169655,
+          "grams": 1,
+          "description": "Sugars, granulated"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 0.5,
+          "description": "Garlic, raw"
+        }
+      ],
+      "notes": "공식 구운 소고기와 양념 원재료를 합산한 시연 추정치다. 실제 양념의 흡수량은 측정하지 않았다."
+    },
+    "cookingMethod": "구이",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-tofu",
+    "name": "두부스테이크",
+    "category": "main",
+    "description": "대두 두부를 카놀라유로 구운 메인 요리입니다.",
+    "image": "/assets/components/main-tofu.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "두부(대두·물·황산칼슘)",
+      "대두",
+      "물",
+      "황산칼슘",
+      "카놀라유",
+      "소금"
+    ],
+    "mainIngredients": [
+      "두부",
+      "대두",
+      "콩"
+    ],
+    "allergens": [
+      "대두"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 105,
+    "nutrition": {
+      "kcal": 165.6,
+      "carbs": 2.9,
+      "protein": 17.7,
+      "fat": 11.0,
+      "sugar": null,
+      "sodium": 130.7,
+      "fiber": 2.4
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 2800,
+    "estimatedCost": 1300,
+    "stock": 95,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 따뜻하게 먹으려면 제품 표시의 가열 방법을 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "단단한 두부",
+          "fdcId": 172475,
+          "grams": 102.7,
+          "description": "Tofu, raw, firm, prepared with calcium sulfate"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 2,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.3,
+          "description": "Salt, table"
+        }
+      ],
+      "notes": "조리 전 두부 원재료 성분과 시연 양념을 사용했다. 가열 감량을 반영하지 않았다."
+    },
+    "cookingMethod": "구이",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-mackerel",
+    "name": "고등어구이",
+    "category": "main",
+    "description": "고등어를 소금으로 간해 구운 요리입니다.",
+    "image": "/assets/components/main-mackerel.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "고등어",
+      "소금"
+    ],
+    "mainIngredients": [
+      "고등어",
+      "생선",
+      "어류"
+    ],
+    "allergens": [
+      "고등어",
+      "어류"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 85,
+    "nutrition": {
+      "kcal": 170.2,
+      "carbs": 0.0,
+      "protein": 21.8,
+      "fat": 8.6,
+      "sugar": 0.0,
+      "sodium": 209.4,
+      "fiber": 0.0
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3400,
+    "estimatedCost": 1900,
+    "stock": 70,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 따뜻하게 먹으려면 제품 표시의 가열 방법을 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "구운 태평양 고등어 계열",
+          "fdcId": 171994,
+          "grams": 84.7,
+          "description": "Fish, mackerel, Pacific and jack, mixed species, cooked, dry heat"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.3,
+          "description": "Salt, table"
+        }
+      ],
+      "notes": "태평양 고등어 계열 공식 비교 원료이며 실제 판매 어종과 염도는 미확인이다."
+    },
+    "cookingMethod": "구이",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-egg",
+    "name": "계란말이",
+    "category": "side",
+    "description": "달걀에 당근과 대파를 넣어 익힌 반찬입니다.",
+    "image": "/assets/components/side-egg.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "달걀",
+      "당근",
+      "대파",
+      "카놀라유",
+      "소금"
+    ],
+    "mainIngredients": [
+      "달걀",
+      "계란",
+      "난류"
+    ],
+    "allergens": [
+      "난류",
+      "달걀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 48,
+    "nutrition": {
+      "kcal": 80.1,
+      "carbs": 1.0,
+      "protein": 4.9,
+      "fat": 6.1,
+      "sugar": 0.7,
+      "sodium": 167.9,
+      "fiber": 0.2
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 850,
+    "estimatedCost": 370,
+    "stock": 120,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 따뜻하게 먹으려면 제품 표시의 가열 방법을 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "조리한 달걀",
+          "fdcId": 173424,
+          "grams": 38.7,
+          "description": "Egg, whole, cooked, hard-boiled"
+        },
+        {
+          "ingredient": "당근",
+          "fdcId": 170394,
+          "grams": 6,
+          "description": "Carrots, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 1,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 2,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.3,
+          "description": "Salt, table"
+        }
+      ],
+      "notes": "별도의 유지가 포함되지 않은 조리 달걀 원재료에 식용유와 채소를 더해 시연 레시피를 추정했다."
+    },
+    "cookingMethod": "부침",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-spinach",
+    "name": "시금치나물",
+    "category": "side",
+    "description": "데친 시금치에 참기름, 마늘, 소금으로 간했습니다.",
+    "image": "/assets/components/side-spinach.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "시금치",
+      "참기름(참깨)",
+      "참깨",
+      "마늘",
+      "소금"
+    ],
+    "mainIngredients": [
+      "시금치",
+      "채소"
+    ],
+    "allergens": [
+      "참깨"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 42,
+    "nutrition": {
+      "kcal": 23.2,
+      "carbs": 1.7,
+      "protein": 1.2,
+      "fat": 1.6,
+      "sugar": 0.2,
+      "sodium": 105.5,
+      "fiber": 1.0
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 650,
+    "estimatedCost": 290,
+    "stock": 120,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 반찬은 제품 표시가 정한 방법으로 섭취하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "데친 시금치",
+          "fdcId": 168463,
+          "grams": 39.8,
+          "description": "Spinach, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "참기름",
+          "fdcId": 171016,
+          "grams": 1.5,
+          "description": "Oil, sesame, salad or cooking"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 0.5,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.2,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "cookingMethod": "무침",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-beansprout",
+    "name": "콩나물무침",
+    "category": "side",
+    "description": "익힌 콩나물에 마늘과 소금을 곁들인 반찬입니다.",
+    "image": "/assets/components/side-beansprout.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "콩나물(대두)",
+      "대두",
+      "카놀라유",
+      "마늘",
+      "소금"
+    ],
+    "mainIngredients": [
+      "콩나물",
+      "대두",
+      "채소"
+    ],
+    "allergens": [
+      "대두"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 45,
+    "nutrition": {
+      "kcal": 48.7,
+      "carbs": 3.0,
+      "protein": 3.7,
+      "fat": 3.4,
+      "sugar": 0.2,
+      "sodium": 81.9,
+      "fiber": 0.4
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 650,
+    "estimatedCost": 280,
+    "stock": 120,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 반찬은 제품 표시가 정한 방법으로 섭취하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "찐 대두 콩나물",
+          "fdcId": 168460,
+          "grams": 42.8,
+          "description": "Soybeans, mature seeds, sprouted, cooked, steamed"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 1.5,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 0.5,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.2,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "cookingMethod": "무침",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-broccoli",
+    "name": "브로콜리",
+    "category": "side",
+    "description": "별도 양념 없이 익힌 브로콜리입니다.",
+    "image": "/assets/components/side-broccoli.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "브로콜리"
+    ],
+    "mainIngredients": [
+      "브로콜리",
+      "채소"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 44,
+    "nutrition": {
+      "kcal": 15.4,
+      "carbs": 3.2,
+      "protein": 1.0,
+      "fat": 0.2,
+      "sugar": 0.6,
+      "sodium": 18.0,
+      "fiber": 1.5
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 700,
+    "estimatedCost": 320,
+    "stock": 135,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 반찬은 제품 표시가 정한 방법으로 섭취하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "익힌 브로콜리",
+          "fdcId": 169967,
+          "grams": 44,
+          "description": "Broccoli, cooked, boiled, drained, without salt"
+        }
+      ]
+    },
+    "cookingMethod": "데침",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-potato",
+    "name": "감자조림",
+    "category": "side",
+    "description": "간장과 설탕으로 간을 맞춰 익힌 감자입니다.",
+    "image": "/assets/components/side-potato.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "감자",
+      "간장(대두·밀·소금·물)",
+      "대두",
+      "밀",
+      "소금",
+      "물",
+      "설탕",
+      "카놀라유"
+    ],
+    "mainIngredients": [
+      "감자",
+      "채소"
+    ],
+    "allergens": [
+      "대두",
+      "밀",
+      "글루텐"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 50,
+    "nutrition": {
+      "kcal": 52.7,
+      "carbs": 10.0,
+      "protein": 1.1,
+      "fat": 1.1,
+      "sugar": 1.4,
+      "sodium": 221.9,
+      "fiber": 0.8
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 750,
+    "estimatedCost": 320,
+    "stock": 110,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 따뜻하게 먹으려면 제품 표시의 가열 방법을 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "삶은 감자",
+          "fdcId": 170440,
+          "grams": 44,
+          "description": "Potatoes, boiled, cooked without skin, flesh, without salt"
+        },
+        {
+          "ingredient": "대두·밀 간장",
+          "fdcId": 174277,
+          "grams": 4,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "설탕",
+          "fdcId": 169655,
+          "grams": 1,
+          "description": "Sugars, granulated"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 1,
+          "description": "Oil, canola"
+        }
+      ]
+    },
+    "cookingMethod": "조림",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-anchovy",
+    "name": "멸치볶음",
+    "category": "side",
+    "description": "건멸치를 간장과 식용유로 조리한 반찬입니다.",
+    "image": "/assets/components/side-anchovy.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "건멸치",
+      "멸치",
+      "간장(대두·밀·소금·물)",
+      "대두",
+      "밀",
+      "소금",
+      "물",
+      "설탕",
+      "카놀라유"
+    ],
+    "mainIngredients": [
+      "멸치",
+      "생선",
+      "어류"
+    ],
+    "allergens": [
+      "멸치",
+      "어류",
+      "대두",
+      "밀",
+      "글루텐"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 25,
+    "nutrition": {
+      "kcal": null,
+      "carbs": null,
+      "protein": null,
+      "fat": null,
+      "sugar": null,
+      "sodium": null,
+      "fiber": null
+    },
+    "nutritionBasis": "조리 형태에 맞는 성분 자료 미확인",
+    "price": 800,
+    "estimatedCost": 390,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 반찬은 제품 표시가 정한 방법으로 섭취하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "건멸치",
+          "fdcId": null,
+          "grams": 21
+        },
+        {
+          "ingredient": "대두·밀 간장",
+          "fdcId": 174277,
+          "grams": 1,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "설탕",
+          "fdcId": 169655,
+          "grams": 1,
+          "description": "Sugars, granulated"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 2,
+          "description": "Oil, canola"
+        }
+      ],
+      "notes": "건멸치와 동일한 조리 형태의 성분값을 확인하지 못했다. 생멸치나 통조림 성분을 대신 사용하지 않았다."
+    },
+    "cookingMethod": "볶음",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "unverified"
+  },
+  {
+    "id": "soup-pollock",
+    "name": "황태국",
+    "category": "soup",
+    "description": "황태와 달걀, 대파를 넣고 끓인 국입니다.",
+    "image": "/assets/components/soup-pollock.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "황태",
+      "달걀",
+      "대파",
+      "물",
+      "소금"
+    ],
+    "mainIngredients": [
+      "황태",
+      "명태",
+      "생선",
+      "어류",
+      "달걀"
+    ],
+    "allergens": [
+      "황태",
+      "명태",
+      "어류",
+      "난류",
+      "달걀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 150,
+    "nutrition": {
+      "kcal": null,
+      "carbs": null,
+      "protein": null,
+      "fat": null,
+      "sugar": null,
+      "sodium": null,
+      "fiber": null
+    },
+    "nutritionBasis": "조리 형태에 맞는 성분 자료 미확인",
+    "price": 1100,
+    "estimatedCost": 530,
+    "stock": 80,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 따뜻하게 먹으려면 제품 표시의 가열 방법을 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "황태",
+          "fdcId": null,
+          "grams": 18
+        },
+        {
+          "ingredient": "조리한 달걀",
+          "fdcId": 173424,
+          "grams": 10,
+          "description": "Egg, whole, cooked, hard-boiled"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 3.6,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 118,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.4,
+          "description": "Salt, table"
+        }
+      ],
+      "notes": "건조 명태의 이 레시피와 일치하는 자료가 없다. 비교용 공식 황태국은 100 mL 기준이며 150 g 시연분으로 환산하지 않았다.",
+      "comparison": {
+        "name": "식약처 콩나물 황태국",
+        "id": "D705-324000000-0001",
+        "basis": "100 mL · 다른 레시피 참고용",
+        "url": "https://www.data.go.kr/data/15100064/standard.do"
+      }
+    },
+    "cookingMethod": "끓임",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "unverified"
+  },
+  {
+    "id": "soup-seaweed",
+    "name": "미역국",
+    "category": "soup",
+    "description": "물에 미역과 참기름, 마늘을 넣어 끓인 국입니다.",
+    "image": "/assets/components/soup-seaweed.webp",
+    "imageBasis": "메뉴 구성 예시",
+    "ingredients": [
+      "미역",
+      "물",
+      "참기름(참깨)",
+      "참깨",
+      "마늘",
+      "소금"
+    ],
+    "mainIngredients": [
+      "미역",
+      "해조류"
+    ],
+    "allergens": [
+      "참깨"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "servingGrams": 150,
+    "nutrition": {
+      "kcal": 23.3,
+      "carbs": 2.1,
+      "protein": 0.7,
+      "fat": 1.6,
+      "sugar": 0.1,
+      "sodium": 295.9,
+      "fiber": 0.1
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 950,
+    "estimatedCost": 390,
+    "stock": 85,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "냉장 포장 시연 품목. 실물의 보관 조건과 소비기한은 제품 표시를 확인하세요.",
+    "heating": "완조리 시연 식품입니다. 따뜻하게 먹으려면 제품 표시의 가열 방법을 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "공식 원재료 100g 성분값 × 시연 중량 / 100, 실제 완제품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "생미역",
+          "fdcId": 170496,
+          "grams": 20,
+          "description": "Seaweed, wakame, raw"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 127.5,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "참기름",
+          "fdcId": 171016,
+          "grams": 1.5,
+          "description": "Oil, sesame, salad or cooking"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 0.7,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.3,
+          "description": "Salt, table"
+        }
+      ],
+      "notes": "육수나 어패류 원료를 쓰지 않는 시연 레시피다. 미역의 세척·가열 후 변화 및 공정 중 교차접촉은 미확인이다."
+    },
+    "cookingMethod": "끓임",
+    "spicy": 0,
+    "fried": false,
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "rice-millet",
+    "name": "기장밥",
+    "category": "rice",
+    "description": "취반 · 백미밥, 기장",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "백미밥",
+      "기장"
+    ],
+    "mainIngredients": [
+      "백미밥",
+      "기장"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "취반",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 130,
+    "nutrition": {
+      "kcal": 165.2,
+      "carbs": 35.6,
+      "protein": 3.5,
+      "fat": 0.5,
+      "sugar": null,
+      "sodium": 0.7,
+      "fiber": null
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1250,
+    "estimatedCost": 490,
+    "stock": 95,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "백미밥",
+          "fdcId": 168932,
+          "grams": 95,
+          "description": "Rice, white, short-grain, cooked, unenriched"
+        },
+        {
+          "ingredient": "기장",
+          "fdcId": 168871,
+          "grams": 35,
+          "description": "Millet, cooked"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "rice-barley",
+    "name": "보리밥",
+    "category": "rice",
+    "description": "취반 · 현미밥, 보리",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "현미밥",
+      "보리"
+    ],
+    "mainIngredients": [
+      "현미밥",
+      "보리"
+    ],
+    "allergens": [
+      "보리"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "취반",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 130,
+    "nutrition": {
+      "kcal": 159.9,
+      "carbs": 34.4,
+      "protein": 3.3,
+      "fat": 1.0,
+      "sugar": 0.3,
+      "sodium": 4.8,
+      "fiber": 3.1
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1250,
+    "estimatedCost": 480,
+    "stock": 95,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "현미밥",
+          "fdcId": 169704,
+          "grams": 85,
+          "description": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)"
+        },
+        {
+          "ingredient": "보리",
+          "fdcId": 170285,
+          "grams": 45,
+          "description": "Barley, pearled, cooked"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "rice-quinoa",
+    "name": "퀴노아 현미밥",
+    "category": "rice",
+    "description": "취반 · 현미밥, 퀴노아",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "현미밥",
+      "퀴노아"
+    ],
+    "mainIngredients": [
+      "현미밥",
+      "퀴노아"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "취반",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 130,
+    "nutrition": {
+      "kcal": 158.9,
+      "carbs": 31.8,
+      "protein": 4.1,
+      "fat": 1.6,
+      "sugar": 0.5,
+      "sodium": 6.3,
+      "fiber": 2.5
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1500,
+    "estimatedCost": 640,
+    "stock": 95,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "현미밥",
+          "fdcId": 169704,
+          "grams": 95,
+          "description": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)"
+        },
+        {
+          "ingredient": "퀴노아",
+          "fdcId": 168917,
+          "grams": 35,
+          "description": "Quinoa, cooked"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "rice-black-bean",
+    "name": "검정콩밥",
+    "category": "rice",
+    "description": "취반 · 백미밥, 검정강낭콩",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "백미밥",
+      "검정강낭콩"
+    ],
+    "mainIngredients": [
+      "백미밥",
+      "검정강낭콩"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "취반",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 135,
+    "nutrition": {
+      "kcal": 176.2,
+      "carbs": 37.0,
+      "protein": 5.5,
+      "fat": 0.4,
+      "sugar": null,
+      "sodium": 0.4,
+      "fiber": null
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1450,
+    "estimatedCost": 550,
+    "stock": 95,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "백미밥",
+          "fdcId": 168932,
+          "grams": 100,
+          "description": "Rice, white, short-grain, cooked, unenriched"
+        },
+        {
+          "ingredient": "검정강낭콩",
+          "fdcId": 173735,
+          "grams": 35,
+          "description": "Beans, black, mature seeds, cooked, boiled, without salt"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "rice-sweet-potato",
+    "name": "고구마밥",
+    "category": "rice",
+    "description": "취반 · 백미밥, 고구마",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "백미밥",
+      "고구마"
+    ],
+    "mainIngredients": [
+      "백미밥",
+      "고구마"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "취반",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 140,
+    "nutrition": {
+      "kcal": 168.0,
+      "carbs": 37.4,
+      "protein": 3.2,
+      "fat": 0.3,
+      "sugar": null,
+      "sodium": 12.6,
+      "fiber": null
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1300,
+    "estimatedCost": 510,
+    "stock": 95,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "백미밥",
+          "fdcId": 168932,
+          "grams": 105,
+          "description": "Rice, white, short-grain, cooked, unenriched"
+        },
+        {
+          "ingredient": "고구마",
+          "fdcId": 168483,
+          "grams": 35,
+          "description": "Sweet potato, cooked, baked in skin, flesh, without salt"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "rice-corn",
+    "name": "옥수수 현미밥",
+    "category": "rice",
+    "description": "취반 · 현미밥, 옥수수",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "현미밥",
+      "옥수수"
+    ],
+    "mainIngredients": [
+      "현미밥",
+      "옥수수"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "취반",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 130,
+    "nutrition": {
+      "kcal": 151.8,
+      "carbs": 31.9,
+      "protein": 3.8,
+      "fat": 1.4,
+      "sugar": 1.6,
+      "sodium": 4.3,
+      "fiber": 2.3
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1400,
+    "estimatedCost": 540,
+    "stock": 95,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "현미밥",
+          "fdcId": 169704,
+          "grams": 100,
+          "description": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)"
+        },
+        {
+          "ingredient": "옥수수",
+          "fdcId": 169999,
+          "grams": 30,
+          "description": "Corn, sweet, yellow, cooked, boiled, drained, without salt"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-roast-thigh",
+    "name": "닭다리살구이",
+    "category": "main",
+    "description": "구이 · 닭다리살, 생강",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "닭다리살",
+      "소금",
+      "생강"
+    ],
+    "mainIngredients": [
+      "닭다리살",
+      "생강"
+    ],
+    "allergens": [
+      "닭고기"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "구이",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 110.0,
+    "nutrition": {
+      "kcal": 194.6,
+      "carbs": 0.3,
+      "protein": 26.8,
+      "fat": 8.8,
+      "sugar": 0.0,
+      "sodium": 269.7,
+      "fiber": 0.0
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3300,
+    "estimatedCost": 1520,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "닭다리살",
+          "fdcId": 172388,
+          "grams": 108,
+          "description": "Chicken, broilers or fryers, thigh, meat only, cooked, roasted"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.4,
+          "description": "Salt, table"
+        },
+        {
+          "ingredient": "생강",
+          "fdcId": 169231,
+          "grams": 1.6,
+          "description": "Ginger root, raw"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-ginger-chicken",
+    "name": "닭가슴살 생강찜",
+    "category": "main",
+    "description": "찜 · 닭가슴살, 생강, 대파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "닭가슴살",
+      "생강",
+      "대파",
+      "소금"
+    ],
+    "mainIngredients": [
+      "닭가슴살",
+      "생강",
+      "대파"
+    ],
+    "allergens": [
+      "닭고기"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "찜",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 128.5,
+    "nutrition": {
+      "kcal": 185.7,
+      "carbs": 1.0,
+      "protein": 34.9,
+      "fat": 3.7,
+      "sugar": 0.2,
+      "sodium": 270.6,
+      "fiber": 0.2
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3300,
+    "estimatedCost": 1410,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "닭가슴살",
+          "fdcId": 171478,
+          "grams": 120,
+          "description": "Chicken, broilers or fryers, breast, meat only, cooked, stewed"
+        },
+        {
+          "ingredient": "생강",
+          "fdcId": 169231,
+          "grams": 4,
+          "description": "Ginger root, raw"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 4,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.5,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-honey-chicken",
+    "name": "꿀간장 닭튀김",
+    "category": "main",
+    "description": "튀김 · 닭가슴살, 밀가루, 꿀",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "닭가슴살",
+      "밀가루",
+      "달걀",
+      "카놀라유",
+      "꿀",
+      "간장(대두·밀·물·소금)"
+    ],
+    "mainIngredients": [
+      "닭가슴살",
+      "밀가루",
+      "꿀"
+    ],
+    "allergens": [
+      "닭고기",
+      "밀",
+      "달걀",
+      "대두"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "튀김",
+    "spicy": 0,
+    "fried": true,
+    "servingGrams": 134,
+    "nutrition": {
+      "kcal": 302.1,
+      "carbs": 13.7,
+      "protein": 32.9,
+      "fat": 12.2,
+      "sugar": 6.6,
+      "sodium": 301.3,
+      "fiber": 0.3
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3600,
+    "estimatedCost": 1750,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "닭가슴살",
+          "fdcId": 171477,
+          "grams": 100,
+          "description": "Chicken, broilers or fryers, breast, meat only, cooked, roasted"
+        },
+        {
+          "ingredient": "밀가루",
+          "fdcId": 168936,
+          "grams": 9,
+          "description": "Wheat flour, white, all-purpose, enriched, unbleached"
+        },
+        {
+          "ingredient": "달걀",
+          "fdcId": 171287,
+          "grams": 5,
+          "description": "Egg, whole, raw, fresh"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 8,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "꿀",
+          "fdcId": 169640,
+          "grams": 8,
+          "description": "Honey"
+        },
+        {
+          "ingredient": "간장(대두·밀·물·소금)",
+          "fdcId": 174277,
+          "grams": 4,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-pepper-chicken",
+    "name": "매콤 닭다리살볶음",
+    "category": "main",
+    "description": "볶음 · 닭다리살, 양파, 풋고추",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "닭다리살",
+      "양파",
+      "풋고추",
+      "간장(대두·밀·물·소금)",
+      "마늘",
+      "카놀라유"
+    ],
+    "mainIngredients": [
+      "닭다리살",
+      "양파",
+      "풋고추"
+    ],
+    "allergens": [
+      "닭고기",
+      "대두",
+      "밀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "볶음",
+    "spicy": 2,
+    "fried": false,
+    "servingGrams": 130,
+    "nutrition": {
+      "kcal": 214.0,
+      "carbs": 3.6,
+      "protein": 24.5,
+      "fat": 10.8,
+      "sugar": 1.2,
+      "sodium": 376.8,
+      "fiber": 0.4
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3400,
+    "estimatedCost": 1500,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "닭다리살",
+          "fdcId": 172388,
+          "grams": 95,
+          "description": "Chicken, broilers or fryers, thigh, meat only, cooked, roasted"
+        },
+        {
+          "ingredient": "양파",
+          "fdcId": 170001,
+          "grams": 18,
+          "description": "Onions, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "풋고추",
+          "fdcId": 170497,
+          "grams": 6,
+          "description": "Peppers, hot chili, green, raw"
+        },
+        {
+          "ingredient": "간장(대두·밀·물·소금)",
+          "fdcId": 174277,
+          "grams": 5,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 3,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 3,
+          "description": "Oil, canola"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-pork-garlic",
+    "name": "돼지안심 마늘간장조림",
+    "category": "main",
+    "description": "조림 · 돼지고기 안심, 마늘",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "돼지고기 안심",
+      "마늘",
+      "간장(대두·밀·물·소금)",
+      "설탕"
+    ],
+    "mainIngredients": [
+      "돼지고기 안심",
+      "마늘"
+    ],
+    "allergens": [
+      "돼지고기",
+      "대두",
+      "밀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "조림",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 130,
+    "nutrition": {
+      "kcal": 187.5,
+      "carbs": 6.7,
+      "protein": 30.0,
+      "fat": 4.0,
+      "sugar": 3.1,
+      "sodium": 448.9,
+      "fiber": 0.3
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3450,
+    "estimatedCost": 1560,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "돼지고기 안심",
+          "fdcId": 168250,
+          "grams": 110,
+          "description": "Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 10,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "간장(대두·밀·물·소금)",
+          "fdcId": 174277,
+          "grams": 7,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "설탕",
+          "fdcId": 169655,
+          "grams": 3,
+          "description": "Sugars, granulated"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-pork-crisp",
+    "name": "고구마 돼지안심까스",
+    "category": "main",
+    "description": "튀김 · 돼지고기 안심, 고구마, 빵가루",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "돼지고기 안심",
+      "고구마",
+      "밀가루",
+      "빵가루(밀·물·효모·소금)",
+      "달걀",
+      "카놀라유"
+    ],
+    "mainIngredients": [
+      "돼지고기 안심",
+      "고구마",
+      "빵가루"
+    ],
+    "allergens": [
+      "돼지고기",
+      "밀",
+      "달걀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "튀김",
+    "spicy": 0,
+    "fried": true,
+    "servingGrams": 140,
+    "nutrition": {
+      "kcal": 270.8,
+      "carbs": 11.5,
+      "protein": 27.2,
+      "fat": 12.2,
+      "sugar": 1.7,
+      "sodium": 108.5,
+      "fiber": 0.9
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3950,
+    "estimatedCost": 1880,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "돼지고기 안심",
+          "fdcId": 168250,
+          "grams": 95,
+          "description": "Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted"
+        },
+        {
+          "ingredient": "고구마",
+          "fdcId": 168483,
+          "grams": 18,
+          "description": "Sweet potato, cooked, baked in skin, flesh, without salt"
+        },
+        {
+          "ingredient": "밀가루",
+          "fdcId": 168936,
+          "grams": 5,
+          "description": "Wheat flour, white, all-purpose, enriched, unbleached"
+        },
+        {
+          "ingredient": "빵가루(밀·물·효모·소금)",
+          "fdcId": 174924,
+          "grams": 8,
+          "description": "Bread, white, commercially prepared (includes soft bread crumbs)"
+        },
+        {
+          "ingredient": "달걀",
+          "fdcId": 171287,
+          "grams": 6,
+          "description": "Egg, whole, raw, fresh"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 8,
+          "description": "Oil, canola"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-pork-chili",
+    "name": "매콤 돼지볶음",
+    "category": "main",
+    "description": "볶음 · 돼지고기 안심, 양파, 고춧가루",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "돼지고기 안심",
+      "양파",
+      "고춧가루",
+      "된장(대두·쌀·물·소금)",
+      "간장(대두·밀·물·소금)",
+      "카놀라유",
+      "설탕"
+    ],
+    "mainIngredients": [
+      "돼지고기 안심",
+      "양파",
+      "고춧가루"
+    ],
+    "allergens": [
+      "돼지고기",
+      "대두",
+      "밀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "볶음",
+    "spicy": 2,
+    "fried": false,
+    "servingGrams": 139,
+    "nutrition": {
+      "kcal": 226.8,
+      "carbs": 7.8,
+      "protein": 29.1,
+      "fat": 8.6,
+      "sugar": 4.4,
+      "sodium": 504.6,
+      "fiber": 1.4
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3600,
+    "estimatedCost": 1720,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "돼지고기 안심",
+          "fdcId": 168250,
+          "grams": 105,
+          "description": "Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted"
+        },
+        {
+          "ingredient": "양파",
+          "fdcId": 170001,
+          "grams": 14,
+          "description": "Onions, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "고춧가루",
+          "fdcId": 170932,
+          "grams": 3,
+          "description": "Spices, pepper, red or cayenne"
+        },
+        {
+          "ingredient": "된장(대두·쌀·물·소금)",
+          "fdcId": 172442,
+          "grams": 6,
+          "description": "Miso"
+        },
+        {
+          "ingredient": "간장(대두·밀·물·소금)",
+          "fdcId": 174277,
+          "grams": 4,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 4,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "설탕",
+          "fdcId": 169655,
+          "grams": 3,
+          "description": "Sugars, granulated"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-beef-pepper",
+    "name": "소고기 파프리카볶음",
+    "category": "main",
+    "description": "볶음 · 소고기 우둔살, 붉은 파프리카, 양파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "소고기 우둔살",
+      "붉은 파프리카",
+      "양파",
+      "간장(대두·밀·물·소금)",
+      "카놀라유"
+    ],
+    "mainIngredients": [
+      "소고기 우둔살",
+      "붉은 파프리카",
+      "양파"
+    ],
+    "allergens": [
+      "소고기",
+      "대두",
+      "밀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "볶음",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 153,
+    "nutrition": {
+      "kcal": 218.8,
+      "carbs": 2.9,
+      "protein": 33.9,
+      "fat": 7.2,
+      "sugar": 1.6,
+      "sodium": 358.0,
+      "fiber": 0.5
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 4200,
+    "estimatedCost": 2050,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "소고기 우둔살",
+          "fdcId": 168649,
+          "grams": 110,
+          "description": "Beef, round, top round steak, boneless, separable lean only, trimmed to 0\" fat, all grades, cooked, grilled"
+        },
+        {
+          "ingredient": "붉은 파프리카",
+          "fdcId": 170110,
+          "grams": 25,
+          "description": "Peppers, sweet, red, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "양파",
+          "fdcId": 170001,
+          "grams": 10,
+          "description": "Onions, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "간장(대두·밀·물·소금)",
+          "fdcId": 174277,
+          "grams": 5,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 3,
+          "description": "Oil, canola"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-beef-patty",
+    "name": "수제 소고기 완자",
+    "category": "main",
+    "description": "구이 · 다진 소고기, 양파, 달걀",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "다진 소고기",
+      "달걀",
+      "양파",
+      "마늘",
+      "소금"
+    ],
+    "mainIngredients": [
+      "다진 소고기",
+      "양파",
+      "달걀"
+    ],
+    "allergens": [
+      "소고기",
+      "달걀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "구이",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 131.4,
+    "nutrition": {
+      "kcal": 232.6,
+      "carbs": 2.1,
+      "protein": 33.4,
+      "fat": 9.1,
+      "sugar": 0.5,
+      "sodium": 260.7,
+      "fiber": 0.2
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 4200,
+    "estimatedCost": 2000,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "다진 소고기",
+          "fdcId": 174028,
+          "grams": 110,
+          "description": "Beef, ground, 95% lean meat / 5% fat, crumbles, cooked, pan-browned"
+        },
+        {
+          "ingredient": "달걀",
+          "fdcId": 171287,
+          "grams": 8,
+          "description": "Egg, whole, raw, fresh"
+        },
+        {
+          "ingredient": "양파",
+          "fdcId": 170001,
+          "grams": 10,
+          "description": "Onions, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 3,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.4,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-roasted-duck",
+    "name": "오리 대파구이",
+    "category": "main",
+    "description": "구이 · 오리고기, 대파, 생강",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "오리고기",
+      "대파",
+      "생강",
+      "소금"
+    ],
+    "mainIngredients": [
+      "오리고기",
+      "대파",
+      "생강"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "구이",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 125.4,
+    "nutrition": {
+      "kcal": 227.3,
+      "carbs": 1.4,
+      "protein": 26.1,
+      "fat": 12.4,
+      "sugar": 0.3,
+      "sodium": 228.8,
+      "fiber": 0.4
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3950,
+    "estimatedCost": 2020,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "오리고기",
+          "fdcId": 172411,
+          "grams": 110,
+          "description": "Duck, domesticated, meat only, cooked, roasted"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 12,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "생강",
+          "fdcId": 169231,
+          "grams": 3,
+          "description": "Ginger root, raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.4,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-salmon",
+    "name": "연어 소금구이",
+    "category": "main",
+    "description": "구이 · 연어",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "연어",
+      "소금"
+    ],
+    "mainIngredients": [
+      "연어"
+    ],
+    "allergens": [
+      "연어"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "구이",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 115.45,
+    "nutrition": {
+      "kcal": 209.3,
+      "carbs": 0.0,
+      "protein": 29.3,
+      "fat": 9.3,
+      "sugar": null,
+      "sodium": 238.8,
+      "fiber": 0.0
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 4200,
+    "estimatedCost": 2250,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "연어",
+          "fdcId": 171998,
+          "grams": 115,
+          "description": "Fish, salmon, Atlantic, wild, cooked, dry heat"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.45,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-steamed-cod",
+    "name": "대구 대파찜",
+    "category": "main",
+    "description": "찜 · 대구, 대파, 생강",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "대구",
+      "대파",
+      "생강",
+      "소금"
+    ],
+    "mainIngredients": [
+      "대구",
+      "대파",
+      "생강"
+    ],
+    "allergens": [
+      "대구"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "찜",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 130.4,
+    "nutrition": {
+      "kcal": 106.6,
+      "carbs": 0.5,
+      "protein": 25.4,
+      "fat": 0.3,
+      "sugar": null,
+      "sodium": 322.1,
+      "fiber": null
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3500,
+    "estimatedCost": 1750,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "대구",
+          "fdcId": 175178,
+          "grams": 124,
+          "description": "Fish, cod, Pacific, cooked"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 5,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "생강",
+          "fdcId": 169231,
+          "grams": 1,
+          "description": "Ginger root, raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.4,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-flatfish-roast",
+    "name": "가자미 생강구이",
+    "category": "main",
+    "description": "구이 · 가자미, 생강",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "가자미",
+      "생강",
+      "소금"
+    ],
+    "mainIngredients": [
+      "가자미",
+      "생강"
+    ],
+    "allergens": [
+      "가자미"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "구이",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 113.4,
+    "nutrition": {
+      "kcal": 97.0,
+      "carbs": 0.5,
+      "protein": 16.8,
+      "fat": 2.6,
+      "sugar": 0.1,
+      "sodium": 554.7,
+      "fiber": 0.1
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3900,
+    "estimatedCost": 1980,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "가자미",
+          "fdcId": 174197,
+          "grams": 110,
+          "description": "Fish, flatfish (flounder and sole species), cooked, dry heat"
+        },
+        {
+          "ingredient": "생강",
+          "fdcId": 169231,
+          "grams": 3,
+          "description": "Ginger root, raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.4,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-chili-octopus",
+    "name": "매콤 문어볶음",
+    "category": "main",
+    "description": "볶음 · 문어, 양파, 고춧가루",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "문어",
+      "양파",
+      "고춧가루",
+      "간장(대두·밀·물·소금)",
+      "마늘",
+      "카놀라유"
+    ],
+    "mainIngredients": [
+      "문어",
+      "양파",
+      "고춧가루"
+    ],
+    "allergens": [
+      "문어",
+      "대두",
+      "밀",
+      "연체류"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "볶음",
+    "spicy": 2,
+    "fried": false,
+    "servingGrams": 136,
+    "nutrition": {
+      "kcal": 236.2,
+      "carbs": 8.7,
+      "protein": 33.9,
+      "fat": 6.9,
+      "sugar": 0.9,
+      "sodium": 782.3,
+      "fiber": 1.1
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 4300,
+    "estimatedCost": 2250,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "문어",
+          "fdcId": 174249,
+          "grams": 110,
+          "description": "Mollusks, octopus, common, cooked, moist heat"
+        },
+        {
+          "ingredient": "양파",
+          "fdcId": 170001,
+          "grams": 12,
+          "description": "Onions, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "고춧가루",
+          "fdcId": 170932,
+          "grams": 3,
+          "description": "Spices, pepper, red or cayenne"
+        },
+        {
+          "ingredient": "간장(대두·밀·물·소금)",
+          "fdcId": 174277,
+          "grams": 5,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 2,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 4,
+          "description": "Oil, canola"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-shrimp-steamed",
+    "name": "새우 채소찜",
+    "category": "main",
+    "description": "찜 · 새우, 주키니, 당근",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "새우",
+      "주키니",
+      "당근",
+      "소금"
+    ],
+    "mainIngredients": [
+      "새우",
+      "주키니",
+      "당근"
+    ],
+    "allergens": [
+      "새우",
+      "갑각류"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "찜",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 134.35,
+    "nutrition": {
+      "kcal": 138.6,
+      "carbs": 2.8,
+      "protein": 25.7,
+      "fat": 2.0,
+      "sugar": 0.6,
+      "sodium": 1202.5,
+      "fiber": 0.4
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 4100,
+    "estimatedCost": 2150,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "새우",
+          "fdcId": 171971,
+          "grams": 112,
+          "description": "Crustaceans, shrimp, mixed species, cooked, moist heat (may contain additives to retain moisture)"
+        },
+        {
+          "ingredient": "주키니",
+          "fdcId": 169292,
+          "grams": 12,
+          "description": "Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "당근",
+          "fdcId": 170394,
+          "grams": 10,
+          "description": "Carrots, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.35,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-miso-tofu",
+    "name": "된장 채소두부조림",
+    "category": "main",
+    "description": "조림 · 두부, 붉은 파프리카, 대파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "두부(대두·물·황산칼슘)",
+      "붉은 파프리카",
+      "된장(대두·쌀·물·소금)",
+      "물",
+      "대파"
+    ],
+    "mainIngredients": [
+      "두부",
+      "붉은 파프리카",
+      "대파"
+    ],
+    "allergens": [
+      "대두"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "조림",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 140,
+    "nutrition": {
+      "kcal": 172.5,
+      "carbs": 6.2,
+      "protein": 19.4,
+      "fat": 9.7,
+      "sugar": null,
+      "sodium": 314.2,
+      "fiber": 3.1
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 3100,
+    "estimatedCost": 1280,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "두부(대두·물·황산칼슘)",
+          "fdcId": 172475,
+          "grams": 105,
+          "description": "Tofu, raw, firm, prepared with calcium sulfate"
+        },
+        {
+          "ingredient": "붉은 파프리카",
+          "fdcId": 170110,
+          "grams": 15,
+          "description": "Peppers, sweet, red, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "된장(대두·쌀·물·소금)",
+          "fdcId": 172442,
+          "grams": 8,
+          "description": "Miso"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 8,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 4,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "main-mushroom-egg",
+    "name": "표고달걀찜",
+    "category": "main",
+    "description": "찜 · 달걀, 표고버섯, 대파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "달걀",
+      "표고버섯",
+      "대파",
+      "물",
+      "소금"
+    ],
+    "mainIngredients": [
+      "달걀",
+      "표고버섯",
+      "대파"
+    ],
+    "allergens": [
+      "달걀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "찜",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 132.45,
+    "nutrition": {
+      "kcal": 159.0,
+      "carbs": 4.1,
+      "protein": 10.3,
+      "fat": 11.0,
+      "sugar": 2.1,
+      "sodium": 321.3,
+      "fiber": 0.4
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 2800,
+    "estimatedCost": 1080,
+    "stock": 65,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "달걀",
+          "fdcId": 172187,
+          "grams": 100,
+          "description": "Egg, whole, cooked, scrambled"
+        },
+        {
+          "ingredient": "표고버섯",
+          "fdcId": 168437,
+          "grams": 15,
+          "description": "Mushrooms, shiitake, cooked, without salt"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 5,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 12,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.45,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-mung-sprout",
+    "name": "숙주나물 참기름무침",
+    "category": "side",
+    "description": "무침 · 숙주, 마늘",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "숙주(녹두)",
+      "참기름(참깨)",
+      "마늘",
+      "소금"
+    ],
+    "mainIngredients": [
+      "숙주",
+      "마늘"
+    ],
+    "allergens": [
+      "참깨"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "무침",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 56.3,
+    "nutrition": {
+      "kcal": 30.3,
+      "carbs": 2.6,
+      "protein": 1.1,
+      "fat": 2.1,
+      "sugar": 1.5,
+      "sodium": 121.7,
+      "fiber": 0.4
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 700,
+    "estimatedCost": 260,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "숙주(녹두)",
+          "fdcId": 169137,
+          "grams": 53,
+          "description": "Mung beans, mature seeds, sprouted, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "참기름(참깨)",
+          "fdcId": 171016,
+          "grams": 2,
+          "description": "Oil, sesame, salad or cooking"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 1,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.3,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-pumpkin-braise",
+    "name": "호박간장조림",
+    "category": "side",
+    "description": "조림 · 호박",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "호박",
+      "간장(대두·밀·물·소금)",
+      "설탕"
+    ],
+    "mainIngredients": [
+      "호박"
+    ],
+    "allergens": [
+      "대두",
+      "밀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "조림",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 61,
+    "nutrition": {
+      "kcal": 20.9,
+      "carbs": 4.9,
+      "protein": 0.7,
+      "fat": 0.1,
+      "sugar": 3.2,
+      "sodium": 220.3,
+      "fiber": 0.6
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 750,
+    "estimatedCost": 310,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "호박",
+          "fdcId": 168449,
+          "grams": 55,
+          "description": "Pumpkin, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "간장(대두·밀·물·소금)",
+          "fdcId": 174277,
+          "grams": 4,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "설탕",
+          "fdcId": 169655,
+          "grams": 2,
+          "description": "Sugars, granulated"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-sweet-steamed",
+    "name": "고구마찜",
+    "category": "side",
+    "description": "찜 · 고구마",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "고구마"
+    ],
+    "mainIngredients": [
+      "고구마"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "찜",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 65,
+    "nutrition": {
+      "kcal": 58.5,
+      "carbs": 13.5,
+      "protein": 1.3,
+      "fat": 0.1,
+      "sugar": 4.2,
+      "sodium": 23.4,
+      "fiber": 2.1
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 700,
+    "estimatedCost": 290,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "고구마",
+          "fdcId": 168483,
+          "grams": 65,
+          "description": "Sweet potato, cooked, baked in skin, flesh, without salt"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-carrot",
+    "name": "당근채볶음",
+    "category": "side",
+    "description": "볶음 · 당근",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "당근",
+      "카놀라유",
+      "소금"
+    ],
+    "mainIngredients": [
+      "당근"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "볶음",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 58.75,
+    "nutrition": {
+      "kcal": 41.7,
+      "carbs": 4.6,
+      "protein": 0.4,
+      "fat": 2.6,
+      "sugar": 1.9,
+      "sodium": 129.4,
+      "fiber": 1.7
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 650,
+    "estimatedCost": 225,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "당근",
+          "fdcId": 170394,
+          "grams": 56,
+          "description": "Carrots, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 2.5,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.25,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-cauliflower",
+    "name": "콜리플라워찜",
+    "category": "side",
+    "description": "찜 · 콜리플라워",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "콜리플라워"
+    ],
+    "mainIngredients": [
+      "콜리플라워"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "찜",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 58,
+    "nutrition": {
+      "kcal": 13.3,
+      "carbs": 2.4,
+      "protein": 1.1,
+      "fat": 0.3,
+      "sugar": 1.2,
+      "sodium": 8.7,
+      "fiber": 1.3
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 730,
+    "estimatedCost": 325,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "콜리플라워",
+          "fdcId": 170397,
+          "grams": 58,
+          "description": "Cauliflower, cooked, boiled, drained, without salt"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-kale",
+    "name": "케일나물",
+    "category": "side",
+    "description": "무침 · 케일, 마늘",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "케일",
+      "참기름(참깨)",
+      "마늘",
+      "소금"
+    ],
+    "mainIngredients": [
+      "케일",
+      "마늘"
+    ],
+    "allergens": [
+      "참깨"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "무침",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 56.7,
+    "nutrition": {
+      "kcal": 34.2,
+      "carbs": 3.2,
+      "protein": 1.7,
+      "fat": 2.2,
+      "sugar": 0.7,
+      "sodium": 86.3,
+      "fiber": 2.2
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 680,
+    "estimatedCost": 295,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "케일",
+          "fdcId": 169238,
+          "grams": 54,
+          "description": "Kale, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "참기름(참깨)",
+          "fdcId": 171016,
+          "grams": 1.5,
+          "description": "Oil, sesame, salad or cooking"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 1,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.2,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-cabbage",
+    "name": "양배추찜",
+    "category": "side",
+    "description": "찜 · 양배추",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "양배추"
+    ],
+    "mainIngredients": [
+      "양배추"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "찜",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 62,
+    "nutrition": {
+      "kcal": 14.3,
+      "carbs": 3.4,
+      "protein": 0.8,
+      "fat": 0.0,
+      "sugar": 1.7,
+      "sodium": 5.0,
+      "fiber": 1.2
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 600,
+    "estimatedCost": 220,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "양배추",
+          "fdcId": 169976,
+          "grams": 62,
+          "description": "Cabbage, cooked, boiled, drained, without salt"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-bok",
+    "name": "청경채나물",
+    "category": "side",
+    "description": "무침 · 청경채",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "청경채",
+      "참기름(참깨)",
+      "소금"
+    ],
+    "mainIngredients": [
+      "청경채"
+    ],
+    "allergens": [
+      "참깨"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "무침",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 53.75,
+    "nutrition": {
+      "kcal": 19.5,
+      "carbs": 0.9,
+      "protein": 0.8,
+      "fat": 1.6,
+      "sugar": 0.4,
+      "sodium": 114.6,
+      "fiber": 0.5
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 670,
+    "estimatedCost": 255,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "청경채",
+          "fdcId": 170391,
+          "grams": 52,
+          "description": "Cabbage, chinese (pak-choi), cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "참기름(참깨)",
+          "fdcId": 171016,
+          "grams": 1.5,
+          "description": "Oil, sesame, salad or cooking"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.25,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-eggplant",
+    "name": "가지간장무침",
+    "category": "side",
+    "description": "무침 · 가지, 대파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "가지",
+      "간장(대두·밀·물·소금)",
+      "대파"
+    ],
+    "mainIngredients": [
+      "가지",
+      "대파"
+    ],
+    "allergens": [
+      "대두",
+      "밀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "무침",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 57.5,
+    "nutrition": {
+      "kcal": 20.6,
+      "carbs": 4.9,
+      "protein": 0.7,
+      "fat": 0.1,
+      "sugar": 1.7,
+      "sodium": 165.6,
+      "fiber": 1.4
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 700,
+    "estimatedCost": 290,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "가지",
+          "fdcId": 169229,
+          "grams": 53,
+          "description": "Eggplant, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "간장(대두·밀·물·소금)",
+          "fdcId": 174277,
+          "grams": 3,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 1.5,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-zucchini",
+    "name": "주키니볶음",
+    "category": "side",
+    "description": "볶음 · 주키니, 마늘",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "주키니",
+      "카놀라유",
+      "마늘",
+      "소금"
+    ],
+    "mainIngredients": [
+      "주키니",
+      "마늘"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "볶음",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 60.25,
+    "nutrition": {
+      "kcal": 27.7,
+      "carbs": 1.9,
+      "protein": 0.7,
+      "fat": 2.2,
+      "sugar": 1.0,
+      "sodium": 98.8,
+      "fiber": 0.6
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 700,
+    "estimatedCost": 290,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "주키니",
+          "fdcId": 169292,
+          "grams": 57,
+          "description": "Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 2,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 1,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.25,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-onion",
+    "name": "양파볶음",
+    "category": "side",
+    "description": "볶음 · 양파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "양파",
+      "카놀라유",
+      "소금"
+    ],
+    "mainIngredients": [
+      "양파"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "볶음",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 58.22,
+    "nutrition": {
+      "kcal": 42.3,
+      "carbs": 5.7,
+      "protein": 0.8,
+      "fat": 2.1,
+      "sugar": 2.6,
+      "sodium": 86.9,
+      "fiber": 0.8
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 680,
+    "estimatedCost": 270,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "양파",
+          "fdcId": 170001,
+          "grams": 56,
+          "description": "Onions, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 2,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.22,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-shiitake",
+    "name": "표고간장볶음",
+    "category": "side",
+    "description": "볶음 · 표고버섯, 대파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "표고버섯",
+      "간장(대두·밀·물·소금)",
+      "카놀라유",
+      "대파"
+    ],
+    "mainIngredients": [
+      "표고버섯",
+      "대파"
+    ],
+    "allergens": [
+      "대두",
+      "밀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "볶음",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 57.5,
+    "nutrition": {
+      "kcal": 48.4,
+      "carbs": 7.6,
+      "protein": 1.1,
+      "fat": 2.1,
+      "sugar": 2.0,
+      "sodium": 194.5,
+      "fiber": 1.1
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 800,
+    "estimatedCost": 365,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "표고버섯",
+          "fdcId": 168437,
+          "grams": 51,
+          "description": "Mushrooms, shiitake, cooked, without salt"
+        },
+        {
+          "ingredient": "간장(대두·밀·물·소금)",
+          "fdcId": 174277,
+          "grams": 3.5,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 2,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 1,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-mushroom",
+    "name": "양송이볶음",
+    "category": "side",
+    "description": "볶음 · 양송이버섯, 마늘",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "양송이버섯",
+      "카놀라유",
+      "마늘",
+      "소금"
+    ],
+    "mainIngredients": [
+      "양송이버섯",
+      "마늘"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "볶음",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 60.75,
+    "nutrition": {
+      "kcal": 35.9,
+      "carbs": 3.5,
+      "protein": 1.3,
+      "fat": 2.3,
+      "sugar": 1.3,
+      "sodium": 98.3,
+      "fiber": 1.3
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 780,
+    "estimatedCost": 345,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "양송이버섯",
+          "fdcId": 169252,
+          "grams": 57,
+          "description": "Mushrooms, white, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 2,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 1.5,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.25,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-radish-braise",
+    "name": "간장무조림",
+    "category": "side",
+    "description": "조림 · 무",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "무",
+      "간장(대두·밀·물·소금)",
+      "설탕"
+    ],
+    "mainIngredients": [
+      "무"
+    ],
+    "allergens": [
+      "대두",
+      "밀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "조림",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 67,
+    "nutrition": {
+      "kcal": 20.2,
+      "carbs": 4.3,
+      "protein": 0.7,
+      "fat": 0.2,
+      "sugar": 3.1,
+      "sodium": 227.7,
+      "fiber": 1.0
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 700,
+    "estimatedCost": 260,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "무",
+          "fdcId": 168452,
+          "grams": 61,
+          "description": "Radishes, oriental, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "간장(대두·밀·물·소금)",
+          "fdcId": 174277,
+          "grams": 4,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "설탕",
+          "fdcId": 169655,
+          "grams": 2,
+          "description": "Sugars, granulated"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-lotus",
+    "name": "연근조림",
+    "category": "side",
+    "description": "조림 · 연근",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "연근",
+      "간장(대두·밀·물·소금)",
+      "설탕"
+    ],
+    "mainIngredients": [
+      "연근"
+    ],
+    "allergens": [
+      "대두",
+      "밀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "조림",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 59,
+    "nutrition": {
+      "kcal": 51.1,
+      "carbs": 12.3,
+      "protein": 1.2,
+      "fat": 0.1,
+      "sugar": 4.3,
+      "sodium": 297.2,
+      "fiber": 1.6
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 850,
+    "estimatedCost": 360,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "연근",
+          "fdcId": 168430,
+          "grams": 50,
+          "description": "Lotus root, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "간장(대두·밀·물·소금)",
+          "fdcId": 174277,
+          "grams": 5,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "설탕",
+          "fdcId": 169655,
+          "grams": 4,
+          "description": "Sugars, granulated"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-celery",
+    "name": "셀러리 초무침",
+    "category": "side",
+    "description": "무침 · 셀러리, 사과식초",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "셀러리",
+      "사과식초",
+      "설탕",
+      "소금"
+    ],
+    "mainIngredients": [
+      "셀러리",
+      "사과식초"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "무침",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 61.2,
+    "nutrition": {
+      "kcal": 18.5,
+      "carbs": 4.2,
+      "protein": 0.5,
+      "fat": 0.1,
+      "sugar": 3.3,
+      "sodium": 127.8,
+      "fiber": 0.9
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 700,
+    "estimatedCost": 290,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "셀러리",
+          "fdcId": 169989,
+          "grams": 55,
+          "description": "Celery, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "사과식초",
+          "fdcId": 173469,
+          "grams": 4,
+          "description": "Vinegar, cider"
+        },
+        {
+          "ingredient": "설탕",
+          "fdcId": 169655,
+          "grams": 2,
+          "description": "Sugars, granulated"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.2,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-green-bean",
+    "name": "그린빈 참깨무침",
+    "category": "side",
+    "description": "무침 · 그린빈, 볶은 참깨",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "그린빈",
+      "참기름(참깨)",
+      "볶은 참깨",
+      "소금"
+    ],
+    "mainIngredients": [
+      "그린빈",
+      "볶은 참깨"
+    ],
+    "allergens": [
+      "참깨"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "무침",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 57.28,
+    "nutrition": {
+      "kcal": 44.3,
+      "carbs": 4.9,
+      "protein": 1.5,
+      "fat": 2.6,
+      "sugar": null,
+      "sodium": 109.4,
+      "fiber": 2.1
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 760,
+    "estimatedCost": 325,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "그린빈",
+          "fdcId": 169141,
+          "grams": 53,
+          "description": "Beans, snap, green, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "참기름(참깨)",
+          "fdcId": 171016,
+          "grams": 1,
+          "description": "Oil, sesame, salad or cooking"
+        },
+        {
+          "ingredient": "볶은 참깨",
+          "fdcId": 170151,
+          "grams": 3,
+          "description": "Seeds, sesame seeds, whole, roasted and toasted"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.28,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-roast-pepper",
+    "name": "파프리카 볶음",
+    "category": "side",
+    "description": "볶음 · 붉은 파프리카",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "붉은 파프리카",
+      "카놀라유",
+      "소금"
+    ],
+    "mainIngredients": [
+      "붉은 파프리카"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "볶음",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 55.35,
+    "nutrition": {
+      "kcal": 32.5,
+      "carbs": 3.6,
+      "protein": 0.5,
+      "fat": 2.1,
+      "sugar": 2.3,
+      "sodium": 136.7,
+      "fiber": 0.6
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 750,
+    "estimatedCost": 330,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "붉은 파프리카",
+          "fdcId": 170110,
+          "grams": 53,
+          "description": "Peppers, sweet, red, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "카놀라유",
+          "fdcId": 172336,
+          "grams": 2,
+          "description": "Oil, canola"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.35,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-cucumber",
+    "name": "오이 초무침",
+    "category": "side",
+    "description": "무침 · 오이, 사과식초",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "오이",
+      "사과식초",
+      "설탕",
+      "소금"
+    ],
+    "mainIngredients": [
+      "오이",
+      "사과식초"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "무침",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 60.85,
+    "nutrition": {
+      "kcal": 14.8,
+      "carbs": 3.6,
+      "protein": 0.4,
+      "fat": 0.1,
+      "sugar": 2.4,
+      "sodium": 136.9,
+      "fiber": 0.3
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 680,
+    "estimatedCost": 250,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "오이",
+          "fdcId": 168409,
+          "grams": 56,
+          "description": "Cucumber, with peel, raw"
+        },
+        {
+          "ingredient": "사과식초",
+          "fdcId": 173469,
+          "grams": 3,
+          "description": "Vinegar, cider"
+        },
+        {
+          "ingredient": "설탕",
+          "fdcId": 169655,
+          "grams": 1.5,
+          "description": "Sugars, granulated"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.35,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-cucumber-hot",
+    "name": "매콤 오이무침",
+    "category": "side",
+    "description": "무침 · 오이, 사과식초, 마늘",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "오이",
+      "고춧가루",
+      "마늘",
+      "사과식초",
+      "소금"
+    ],
+    "mainIngredients": [
+      "오이",
+      "사과식초",
+      "마늘"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "무침",
+    "spicy": 1,
+    "fried": false,
+    "servingGrams": 60.35,
+    "nutrition": {
+      "kcal": 15.2,
+      "carbs": 3.3,
+      "protein": 0.6,
+      "fat": 0.3,
+      "sugar": 1.1,
+      "sodium": 137.5,
+      "fiber": 0.6
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 720,
+    "estimatedCost": 260,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "오이",
+          "fdcId": 168409,
+          "grams": 55,
+          "description": "Cucumber, with peel, raw"
+        },
+        {
+          "ingredient": "고춧가루",
+          "fdcId": 170932,
+          "grams": 1.2,
+          "description": "Spices, pepper, red or cayenne"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 1.8,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "사과식초",
+          "fdcId": 173469,
+          "grams": 2,
+          "description": "Vinegar, cider"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.35,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-white-kimchi",
+    "name": "배추 백김치",
+    "category": "side",
+    "description": "절임 · 배추, 대파, 마늘",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "배추",
+      "대파",
+      "마늘",
+      "물",
+      "소금"
+    ],
+    "mainIngredients": [
+      "배추",
+      "대파",
+      "마늘"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "절임",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 58.45,
+    "nutrition": {
+      "kcal": 10.3,
+      "carbs": 2.1,
+      "protein": 0.7,
+      "fat": 0.1,
+      "sugar": 0.8,
+      "sodium": 179.7,
+      "fiber": 0.7
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 700,
+    "estimatedCost": 240,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "배추",
+          "fdcId": 169979,
+          "grams": 51,
+          "description": "Cabbage, chinese (pe-tsai), raw"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 2,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 1,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 4,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.45,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-cabbage-kimchi",
+    "name": "채식 배추김치",
+    "category": "side",
+    "description": "절임 · 배추, 대파, 마늘",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "배추",
+      "고춧가루",
+      "대파",
+      "마늘",
+      "생강",
+      "소금"
+    ],
+    "mainIngredients": [
+      "배추",
+      "대파",
+      "마늘"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "절임",
+    "spicy": 2,
+    "fried": false,
+    "servingGrams": 58.85,
+    "nutrition": {
+      "kcal": 17.4,
+      "carbs": 3.5,
+      "protein": 1.0,
+      "fat": 0.4,
+      "sugar": 1.0,
+      "sodium": 219.1,
+      "fiber": 1.2
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 700,
+    "estimatedCost": 240,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "배추",
+          "fdcId": 169979,
+          "grams": 52,
+          "description": "Cabbage, chinese (pe-tsai), raw"
+        },
+        {
+          "ingredient": "고춧가루",
+          "fdcId": 170932,
+          "grams": 1.6,
+          "description": "Spices, pepper, red or cayenne"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 2,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 1.7,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "생강",
+          "fdcId": 169231,
+          "grams": 1,
+          "description": "Ginger root, raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.55,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-soybean",
+    "name": "풋콩찜",
+    "category": "side",
+    "description": "찜 · 풋콩",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "풋콩(대두)"
+    ],
+    "mainIngredients": [
+      "풋콩"
+    ],
+    "allergens": [
+      "대두"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "찜",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 59,
+    "nutrition": {
+      "kcal": 83.2,
+      "carbs": 6.5,
+      "protein": 7.3,
+      "fat": 3.8,
+      "sugar": null,
+      "sodium": 8.3,
+      "fiber": 2.5
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 720,
+    "estimatedCost": 320,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "풋콩(대두)",
+          "fdcId": 169283,
+          "grams": 59,
+          "description": "Soybeans, green, cooked, boiled, drained, without salt"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-chickpeas",
+    "name": "병아리콩 간장조림",
+    "category": "side",
+    "description": "조림 · 병아리콩",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "병아리콩",
+      "간장(대두·밀·물·소금)",
+      "설탕"
+    ],
+    "mainIngredients": [
+      "병아리콩"
+    ],
+    "allergens": [
+      "대두",
+      "밀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "조림",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 63,
+    "nutrition": {
+      "kcal": 103.3,
+      "carbs": 17.8,
+      "protein": 5.4,
+      "fat": 1.5,
+      "sugar": 4.7,
+      "sodium": 223.7,
+      "fiber": 4.4
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 750,
+    "estimatedCost": 320,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "병아리콩",
+          "fdcId": 173757,
+          "grams": 57,
+          "description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt"
+        },
+        {
+          "ingredient": "간장(대두·밀·물·소금)",
+          "fdcId": 174277,
+          "grams": 4,
+          "description": "Soy sauce made from soy and wheat (shoyu)"
+        },
+        {
+          "ingredient": "설탕",
+          "fdcId": 169655,
+          "grams": 2,
+          "description": "Sugars, granulated"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "side-lentils",
+    "name": "렌틸콩 참깨무침",
+    "category": "side",
+    "description": "무침 · 렌틸콩, 볶은 참깨",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "렌틸콩",
+      "참기름(참깨)",
+      "볶은 참깨",
+      "소금"
+    ],
+    "mainIngredients": [
+      "렌틸콩",
+      "볶은 참깨"
+    ],
+    "allergens": [
+      "참깨"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "무침",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 60.25,
+    "nutrition": {
+      "kcal": 86.3,
+      "carbs": 12.0,
+      "protein": 5.5,
+      "fat": 2.2,
+      "sugar": null,
+      "sodium": 98.3,
+      "fiber": 4.8
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 780,
+    "estimatedCost": 340,
+    "stock": 90,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "렌틸콩",
+          "fdcId": 172421,
+          "grams": 57,
+          "description": "Lentils, mature seeds, cooked, boiled, without salt"
+        },
+        {
+          "ingredient": "참기름(참깨)",
+          "fdcId": 171016,
+          "grams": 1,
+          "description": "Oil, sesame, salad or cooking"
+        },
+        {
+          "ingredient": "볶은 참깨",
+          "fdcId": 170151,
+          "grams": 2,
+          "description": "Seeds, sesame seeds, whole, roasted and toasted"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.25,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "soup-radish-clear",
+    "name": "맑은 무국",
+    "category": "soup",
+    "description": "끓임 · 무, 대파, 마늘",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "무",
+      "대파",
+      "마늘",
+      "물",
+      "소금"
+    ],
+    "mainIngredients": [
+      "무",
+      "대파",
+      "마늘"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "끓임",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 152.55,
+    "nutrition": {
+      "kcal": 9.1,
+      "carbs": 1.9,
+      "protein": 0.4,
+      "fat": 0.1,
+      "sugar": 0.8,
+      "sodium": 223.2,
+      "fiber": 0.7
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 850,
+    "estimatedCost": 315,
+    "stock": 62,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "무",
+          "fdcId": 168452,
+          "grams": 37,
+          "description": "Radishes, oriental, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 4,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 1,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 110,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.55,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "soup-sprout-clear",
+    "name": "숙주 맑은국",
+    "category": "soup",
+    "description": "끓임 · 숙주, 대파, 마늘",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "숙주(녹두)",
+      "대파",
+      "마늘",
+      "물",
+      "소금"
+    ],
+    "mainIngredients": [
+      "숙주",
+      "대파",
+      "마늘"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "끓임",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 159.6,
+    "nutrition": {
+      "kcal": 11.6,
+      "carbs": 2.4,
+      "protein": 1.0,
+      "fat": 0.1,
+      "sugar": 1.3,
+      "sodium": 242.0,
+      "fiber": 0.5
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 900,
+    "estimatedCost": 315,
+    "stock": 62,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "숙주(녹두)",
+          "fdcId": 169137,
+          "grams": 42,
+          "description": "Mung beans, mature seeds, sprouted, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 4,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 1,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 112,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.6,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "soup-napa-miso",
+    "name": "배추 된장국",
+    "category": "soup",
+    "description": "끓임 · 배추, 마늘",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "배추",
+      "된장(대두·쌀·물·소금)",
+      "마늘",
+      "물"
+    ],
+    "mainIngredients": [
+      "배추",
+      "마늘"
+    ],
+    "allergens": [
+      "대두"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "끓임",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 158,
+    "nutrition": {
+      "kcal": 20.2,
+      "carbs": 3.1,
+      "protein": 1.5,
+      "fat": 0.4,
+      "sugar": null,
+      "sodium": 231.9,
+      "fiber": 1.0
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 970,
+    "estimatedCost": 375,
+    "stock": 62,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "배추",
+          "fdcId": 169980,
+          "grams": 38,
+          "description": "Cabbage, chinese (pe-tsai), cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "된장(대두·쌀·물·소금)",
+          "fdcId": 172442,
+          "grams": 6,
+          "description": "Miso"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 2,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 112,
+          "description": "Beverages, water, tap, drinking"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "soup-potato-dough",
+    "name": "감자 수제비국",
+    "category": "soup",
+    "description": "끓임 · 감자, 밀가루, 양파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "감자",
+      "밀가루",
+      "양파",
+      "물",
+      "소금"
+    ],
+    "mainIngredients": [
+      "감자",
+      "밀가루",
+      "양파"
+    ],
+    "allergens": [
+      "밀"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "끓임",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 171.6,
+    "nutrition": {
+      "kcal": 93.6,
+      "carbs": 20.4,
+      "protein": 2.4,
+      "fat": 0.2,
+      "sugar": 0.8,
+      "sodium": 239.4,
+      "fiber": 1.2
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1100,
+    "estimatedCost": 415,
+    "stock": 62,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "감자",
+          "fdcId": 170440,
+          "grams": 37,
+          "description": "Potatoes, boiled, cooked without skin, flesh, without salt"
+        },
+        {
+          "ingredient": "밀가루",
+          "fdcId": 168936,
+          "grams": 16,
+          "description": "Wheat flour, white, all-purpose, enriched, unbleached"
+        },
+        {
+          "ingredient": "양파",
+          "fdcId": 170001,
+          "grams": 8,
+          "description": "Onions, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 110,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.6,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "soup-hot-sprout",
+    "name": "매콤 콩나물국",
+    "category": "soup",
+    "description": "끓임 · 숙주, 콩나물, 대파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "숙주(녹두)",
+      "콩나물(대두)",
+      "고춧가루",
+      "대파",
+      "마늘",
+      "물",
+      "소금"
+    ],
+    "mainIngredients": [
+      "숙주",
+      "콩나물",
+      "대파"
+    ],
+    "allergens": [
+      "대두"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "끓임",
+    "spicy": 1,
+    "fried": false,
+    "servingGrams": 162.0,
+    "nutrition": {
+      "kcal": 31.5,
+      "carbs": 4.2,
+      "protein": 2.7,
+      "fat": 1.3,
+      "sugar": 1.0,
+      "sodium": 204.0,
+      "fiber": 0.9
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1050,
+    "estimatedCost": 375,
+    "stock": 62,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "숙주(녹두)",
+          "fdcId": 169137,
+          "grams": 22,
+          "description": "Mung beans, mature seeds, sprouted, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "콩나물(대두)",
+          "fdcId": 168460,
+          "grams": 22,
+          "description": "Soybeans, mature seeds, sprouted, cooked, steamed"
+        },
+        {
+          "ingredient": "고춧가루",
+          "fdcId": 170932,
+          "grams": 1.5,
+          "description": "Spices, pepper, red or cayenne"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 4,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "마늘",
+          "fdcId": 169230,
+          "grams": 2,
+          "description": "Garlic, raw"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 110,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.5,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "soup-beef-radish",
+    "name": "소고기 뭇국",
+    "category": "soup",
+    "description": "끓임 · 무, 소고기 우둔살, 대파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "소고기 우둔살",
+      "무",
+      "대파",
+      "물",
+      "소금"
+    ],
+    "mainIngredients": [
+      "무",
+      "소고기 우둔살",
+      "대파"
+    ],
+    "allergens": [
+      "소고기"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "끓임",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 178.65,
+    "nutrition": {
+      "kcal": 56.0,
+      "carbs": 1.5,
+      "protein": 9.3,
+      "fat": 1.2,
+      "sugar": 0.8,
+      "sodium": 284.1,
+      "fiber": 0.7
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1450,
+    "estimatedCost": 600,
+    "stock": 62,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "소고기 우둔살",
+          "fdcId": 168649,
+          "grams": 30,
+          "description": "Beef, round, top round steak, boneless, separable lean only, trimmed to 0\" fat, all grades, cooked, grilled"
+        },
+        {
+          "ingredient": "무",
+          "fdcId": 168452,
+          "grams": 36,
+          "description": "Radishes, oriental, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 4,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 108,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.65,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "soup-tofu-laver",
+    "name": "연두부 김국",
+    "category": "soup",
+    "description": "끓임 · 연두부, 김, 대파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "연두부(대두·물·황산칼슘·염화마그네슘)",
+      "김",
+      "물",
+      "대파",
+      "소금"
+    ],
+    "mainIngredients": [
+      "연두부",
+      "김",
+      "대파"
+    ],
+    "allergens": [
+      "대두"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "끓임",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 165.45,
+    "nutrition": {
+      "kcal": 31.4,
+      "carbs": 1.0,
+      "protein": 3.8,
+      "fat": 1.8,
+      "sugar": 0.4,
+      "sodium": 185.8,
+      "fiber": 0.2
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 960,
+    "estimatedCost": 360,
+    "stock": 62,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "연두부(대두·물·황산칼슘·염화마그네슘)",
+          "fdcId": 172449,
+          "grams": 47,
+          "description": "Tofu, soft, prepared with calcium sulfate and magnesium chloride (nigari)"
+        },
+        {
+          "ingredient": "김",
+          "fdcId": 168458,
+          "grams": 6,
+          "description": "Seaweed, laver, raw"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 110,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 2,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.45,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "soup-clam",
+    "name": "맑은 조갯국",
+    "category": "soup",
+    "description": "끓임 · 조개, 무, 대파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "조개",
+      "무",
+      "물",
+      "대파",
+      "소금"
+    ],
+    "mainIngredients": [
+      "조개",
+      "무",
+      "대파"
+    ],
+    "allergens": [
+      "조개류"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "끓임",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 168.4,
+    "nutrition": {
+      "kcal": 55.0,
+      "carbs": 2.7,
+      "protein": 8.9,
+      "fat": 0.7,
+      "sugar": null,
+      "sodium": 571.3,
+      "fiber": 0.4
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1400,
+    "estimatedCost": 580,
+    "stock": 62,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "조개",
+          "fdcId": 171975,
+          "grams": 34,
+          "description": "Mollusks, clam, mixed species, cooked, moist heat"
+        },
+        {
+          "ingredient": "무",
+          "fdcId": 168452,
+          "grams": 18,
+          "description": "Radishes, oriental, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 111,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 5,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.4,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "soup-mushroom",
+    "name": "표고버섯국",
+    "category": "soup",
+    "description": "끓임 · 표고버섯, 양파, 대파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "표고버섯",
+      "양파",
+      "물",
+      "대파",
+      "소금"
+    ],
+    "mainIngredients": [
+      "표고버섯",
+      "양파",
+      "대파"
+    ],
+    "allergens": [],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "끓임",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 167.52,
+    "nutrition": {
+      "kcal": 28.1,
+      "carbs": 7.1,
+      "protein": 0.8,
+      "fat": 0.1,
+      "sugar": 2.1,
+      "sodium": 208.5,
+      "fiber": 1.1
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 940,
+    "estimatedCost": 355,
+    "stock": 62,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "표고버섯",
+          "fdcId": 168437,
+          "grams": 39,
+          "description": "Mushrooms, shiitake, cooked, without salt"
+        },
+        {
+          "ingredient": "양파",
+          "fdcId": 170001,
+          "grams": 12,
+          "description": "Onions, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 113,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 3,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.52,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  },
+  {
+    "id": "soup-pollock-radish",
+    "name": "명태 무국",
+    "category": "soup",
+    "description": "끓임 · 명태, 무, 대파",
+    "image": null,
+    "imageBasis": null,
+    "ingredients": [
+      "명태",
+      "무",
+      "물",
+      "대파",
+      "소금"
+    ],
+    "mainIngredients": [
+      "명태",
+      "무",
+      "대파"
+    ],
+    "allergens": [
+      "명태"
+    ],
+    "mayContain": [],
+    "ingredientsComplete": true,
+    "crossContact": "unverified",
+    "cookingMethod": "끓임",
+    "spicy": 0,
+    "fried": false,
+    "servingGrams": 177.55,
+    "nutrition": {
+      "kcal": 37.2,
+      "carbs": 1.3,
+      "protein": 7.3,
+      "fat": 0.4,
+      "sugar": null,
+      "sodium": 281.6,
+      "fiber": null
+    },
+    "nutritionBasis": "공식 원재료 성분표와 시연 중량으로 계산한 1회분 추정치",
+    "price": 1250,
+    "estimatedCost": 505,
+    "stock": 62,
+    "available": true,
+    "areaIds": [
+      "busan-gangseo",
+      "busan-saha"
+    ],
+    "pricingBasis": "시연 단가·예상 원가, 실제 구독 가격과 별개",
+    "supplyBasis": "공급 계약이 없는 시연 재고, 수량은 1회분 개수",
+    "supplierId": null,
+    "readyToEat": true,
+    "storage": "완조리 냉장 포장 구성. 보관 조건과 소비기한은 실제 제품 표시 확인이 필요합니다.",
+    "heating": "완조리 시연 식품입니다. 가열 방법은 실제 제품 표시를 확인하세요.",
+    "source": {
+      "name": "USDA FoodData Central SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "edition": "2018-04",
+      "basis": "시연 레시피 참고 원재료의 100g 성분값 × 배합량 / 100, 실제 제조품 측정값 없음",
+      "records": [
+        {
+          "ingredient": "명태",
+          "fdcId": 173726,
+          "grams": 36,
+          "description": "Fish, pollock, Alaska, cooked"
+        },
+        {
+          "ingredient": "무",
+          "fdcId": 168452,
+          "grams": 28,
+          "description": "Radishes, oriental, cooked, boiled, drained, without salt"
+        },
+        {
+          "ingredient": "물",
+          "fdcId": 173647,
+          "grams": 109,
+          "description": "Beverages, water, tap, drinking"
+        },
+        {
+          "ingredient": "대파",
+          "fdcId": 170005,
+          "grams": 4,
+          "description": "Onions, spring or scallions (includes tops and bulb), raw"
+        },
+        {
+          "ingredient": "소금",
+          "fdcId": 173468,
+          "grams": 0.55,
+          "description": "Salt, table"
+        }
+      ]
+    },
+    "nutritionConfidence": "ingredient-estimate"
+  }
+]

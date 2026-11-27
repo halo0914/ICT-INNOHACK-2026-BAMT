@@ -3,7 +3,6 @@
     "id": "chicken-tofu",
     "name": "닭가슴살 두부 현미 덮밥",
     "description": "구운 닭가슴살과 두부, 현미밥에 초록 채소를 곁들인 한 끼.",
-    "image": "/assets/chicken.jpg",
     "ingredients": [
       "닭고기",
       "두부",
@@ -87,7 +86,6 @@
     "id": "salmon-rice",
     "name": "구운 연어 현미 도시락",
     "description": "부드러운 구운 연어와 현미밥, 당근과 브로콜리를 담았어요.",
-    "image": "/assets/salmon.jpg",
     "ingredients": [
       "연어",
       "생선",
@@ -171,7 +169,6 @@
     "id": "beef-veg",
     "name": "소고기 구이 채소 도시락",
     "description": "구운 소고기와 현미, 익힌 채소를 담아 출근 전에 챙길 수 있어요.",
-    "image": "/assets/beef.jpg",
     "ingredients": [
       "소고기",
       "현미",
@@ -253,7 +250,6 @@
     "id": "pumpkin-oat",
     "name": "단호박 귀리 도시락",
     "description": "익힌 단호박과 귀리에 호박씨를 얹은 소담한 한 끼.",
-    "image": "/assets/pumpkin.jpg",
     "ingredients": [
       "단호박",
       "귀리",
@@ -304,7 +300,6 @@
     "id": "pollock-soup",
     "name": "황태 달걀 국밥",
     "description": "잘게 찢은 황태와 달걀을 넣고 따뜻하게 먹는 국밥.",
-    "image": "/assets/soup.jpg",
     "ingredients": [
       "황태",
       "생선",
@@ -353,7 +348,6 @@
     "id": "chicken-rice",
     "name": "닭가슴살 채소 현미밥",
     "description": "구운 닭가슴살을 현미밥과 당근, 브로콜리와 함께 담았어요.",
-    "image": "/assets/hero.jpg",
     "ingredients": [
       "닭고기",
       "현미",
