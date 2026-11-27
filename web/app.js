@@ -106,6 +106,9 @@ const field = (label, control, hint = '') => `<label class="field"><span>${escap
 const textField = (name, value, attrs = '') => `<input name="${name}" value="${escape(value)}" ${attrs}>`;
 const empty = (title, message, action = '') => `<div class="empty"><h3>${escape(title)}</h3><p>${escape(message)}</p>${action}</div>`;
 const errorField = () => '<p class="inline-error" data-form-error role="alert"></p>';
+const claudeConsent = (shift = false) => appState.catalog?.aiAvailable
+  ? `<label class="check"><input type="checkbox" name="modelConsent"> ${shift ? '입력 문장과 현재 근무 주기를' : '입력 문장을'} Anthropic Claude로 보내 분석하기</label>`
+  : '';
 const pageHead = (title, description) => `<header class="page-head"><h1>${escape(title)}</h1>${description ? `<p>${escape(description)}</p>` : ''}</header>`;
 const navLinks = (mobile = false) => routes.map(([id,label,glyph]) => `<a href="#${id}" ${appState.route === id ? 'aria-current="page"' : ''}>${mobile ? icon(glyph) : ''}<span>${escape(label)}</span></a>`).join('');
 const wordmark = () => '<a class="brand" href="#home" aria-label="밤티 홈"><span class="brand-mark" aria-hidden="true">밤티<span>.</span></span><span class="brand-latin" aria-hidden="true">BAMT</span></a>';
@@ -318,6 +321,7 @@ function shiftsView() {
           <form id="parse-form" class="form-grid">
             ${field('근무 일정', `<textarea name="text" id="natural-input" rows="2" maxlength="350" placeholder="야간 4일 근무하고 2일 쉬어요.">${escape(appState.transcript)}</textarea>`)}
             <p id="voice-status" class="${appState.voiceError ? 'inline-error' : 'hint'}" role="status">${escape(appState.voiceMessage || voiceUnavailable())}</p>
+            ${claudeConsent(true)}
             ${errorField()}
             <div class="shift-tools">${voiceControl()} <button type="submit" class="button button--primary button--small">근무표 미리보기</button></div>
           </form>
@@ -371,6 +375,7 @@ function mealsView() {
           <div class="shift-tools">${voiceControl()}</div>
           <p id="voice-status" class="hint" role="status">${escape(voiceUnavailable())}</p>
           <p class="hint" id="meal-state-hint">입력 문장은 저장하지 않아요. 이름, 주소, 연락처는 빼 주세요.</p>
+          ${claudeConsent()}
         </div>
         ${allergyFields()}
         ${errorField()}
@@ -883,9 +888,20 @@ async function api(path, {method='GET', body, authenticated = true} = {}) {
     const message = value.error?.message ?? (typeof value.error === 'string' ? value.error : value.message);
     const error = Error(message || (response.status === 503 ? '저장소에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : '요청을 저장하지 못했어요. 입력을 확인해 주세요.'));
     error.status = response.status;
+    error.code = value.error?.code;
     throw error;
   }
   return value;
+}
+async function apiWithNlp(path, body, text, domain, consent) {
+  if (text && consent && appState.catalog?.aiAvailable) {
+    try {
+      return await api(path,{method:'POST',body:{...body,modelConsent:true}});
+    } catch (error) {
+      if (error.code !== 'local_analysis_needed') throw error;
+    }
+  }
+  return api(path,{method:'POST',body:{...body,nlp:await analyzeNlp(text,domain)}});
 }
 function cachedSession() {
   try { return localStorage.getItem('bamt.session') || ''; } catch { return ''; }
@@ -1032,13 +1048,12 @@ async function submit(event) {
       const text = String(data.text ?? '').trim();
       if (!text) throw Error('근무 일정을 먼저 입력해 주세요.');
       appState.transcript = text;
-      const nlp = await analyzeNlp(text,'shift');
-      const result = await api('/parse',{method:'POST',body:{text,nlp}});
+      const result = await apiWithNlp('/parse',{text},text,'shift',data.modelConsent === 'on');
       if (appState.route === 'shifts') previewParsed(result);
     } else if (form.id === 'meal-design-form') {
       const stateText = String(data.stateText ?? '').trim();
-      const payload = {...pullAllergyPreferences(form), stateText, nlp:await analyzeNlp(stateText,'meal')};
-      const view = await api(`/meal-design?days=${appState.days}`,{method:'POST',body:payload});
+      const payload = {...pullAllergyPreferences(form), stateText, expectedRevision:profile().mealDesign?.revision ?? 0};
+      const view = await apiWithNlp(`/meal-design?days=${appState.days}`,payload,stateText,'meal',data.modelConsent === 'on');
       useAccount(view);
       render();
       const summary = view.mealPlanSummary;

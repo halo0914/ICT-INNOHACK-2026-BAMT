@@ -45,7 +45,7 @@ for (const food of foods) {
   if (food.image && !assets[food.image]) throw new Error(`Missing component image for ${food.id}`);
 }
 const catalog = { ...(await json('regions')), meals, foods };
-const units = ['web/nlp-contract', ...['schedule', 'recommend', 'language', 'meal-design', 'meal-orders', 'account', 'api'].map(name => 'server/' + name)];
+const units = ['web/nlp-contract', ...['schedule', 'recommend', 'language', 'meal-design', 'claude', 'meal-orders', 'account', 'api'].map(name => 'server/' + name)];
 const code = await Promise.all(units.map(async name => {
   const source = await readFile(path(name + '.mjs'), 'utf8');
   // The audited Worker uses Web APIs only. Bundle sibling named imports into one entry.

@@ -10,8 +10,8 @@ JSON, UTF-8. 응답 성공은 표의 리소스, 실패는 `{error:{code,message}
 | POST `/api/sessions` | 없음 | 새 시연 세션 토큰, 201 |
 | GET `/api/account?days=30&phase=post` | 필요 | 프로필, 근무 패턴, 일정, KST 기준 `weekly` 7일, `mealPlanSummary`, 기존 추천, 구독, 저장 주문 |
 | PATCH `/api/account` | 필요 | `{profile?,pattern?}` 공유 필드만 병합, 변경 가능 일정 재계산 |
-| POST `/api/meal-design` | 필요 | `{stateText,allergyStatus?,allergens?,nlp?,likes?}`로 식단 구성 및 저장. 빈 문장은 기본 식단이며 생략한 환경설정은 보존 |
-| POST `/api/parse` | 필요 | `{text,nlp?}`에서 저장 전 근무표 초안과 `modelStatus`를 반환. 확인이 필요하면 `requestType: clarify`와 `questions`를 반환 |
+| POST `/api/meal-design` | 필요 | `{stateText,allergyStatus?,allergens?,nlp?,modelConsent?,expectedRevision?,likes?}`로 식단 구성 및 저장. 빈 문장은 기본 식단이며 생략한 환경설정은 보존 |
+| POST `/api/parse` | 필요 | `{text,nlp?,modelConsent?}`에서 저장 전 근무표 초안과 `modelStatus`를 반환. 확인이 필요하면 `requestType: clarify`와 `questions`를 반환 |
 | GET `/api/quote?planId=both&days=14` | 필요 | 상품을 선택했을 때 마감 전 후보 일정. 결제와 상태 변경 없음 |
 | POST `/api/subscription` | 필요 | `{planId,useMealDesign?}`. 구독 및 모의 주문 저장, 201 |
 | PATCH `/api/subscription` | 필요 | `{status}`. `paused`, `active`, `cancelled` |
@@ -27,4 +27,6 @@ JSON, UTF-8. 응답 성공은 표의 리소스, 실패는 `{error:{code,message}
 
 V8 개발 후보에서는 `profile.mealDesign.goal`과 주문의 `design.goal`에 `diet`와 `bulk`가 추가된다. 목적과 보조 조건은 별도로 적용한다. `design.parts[].servingGrams` 및 `packing[].grams`는 선택한 수량이며 `totals.weight`는 현재 포장 구성의 전체 중량이다. 일주일 식단은 `totals.kcal`과 `totals.protein`을 표시한다. 상세는 기존 필드와 전체 중량을 사용한다. 알 수 없는 영양 성분은 `null`이다. 이전에 저장된 주문은 기록된 영양·중량을 읽는다.
 
-`nlp`는 브라우저가 만든 선택적 제안 `{version:1,domain,labels}`이다. `domain`이 요청과 일치하고 허용된 레이블만 포함하는 경우 서버 규칙 분석의 보조 신호로 쓴다. `modelStatus`의 `hybrid`는 제안을 사용했음을, `rules`는 규칙으로만 처리했음을, `not_needed`는 식단 상태를 비우고 기본값을 적용했음을 뜻한다. 근무 날짜와 시간, 알레르기, 주문 상태는 서버에서 계속 검증한다. 원문은 밤티의 API에만 보내고 저장하지 않는다. 모델 실행에는 API 키가 필요 없다.
+`nlp`는 브라우저가 만든 선택적 로컬 분석 제안 `{version:1,domain,labels}`이다. `domain`이 요청과 일치하고 허용된 레이블만 포함하는 경우 서버 규칙 분석의 보조 신호로 쓴다. `modelStatus`의 `hybrid`는 제안을 사용했음을, `rules`는 규칙으로만 처리했음을, `not_needed`는 식단 상태를 비우고 기본값을 적용했음을 뜻한다. 근무 날짜와 시간, 알레르기, 주문 상태는 서버가 계속 검증한다. 이 경로의 원문은 밤티 API에만 보내고 키 없이 실행한다.
+
+V9 후보에서 `modelConsent:true`와 서버 키가 있을 때 Anthropic을 호출하며, 검증을 통과한 경우 `modelStatus:'claude'`를 반환한다. 보호된 입력이나 공급자 장애에는 `503 local_analysis_needed`를 반환하며 그 요청은 식단을 저장하지 않는다. 클라이언트는 같은 리비전 값을 사용해 로컬 분석 요청을 다시 할 수 있다. 원문을 계정에 저장하지 않으며 키 등록 방식은 [Claude 연동](CLAUDE_SETUP.md)을 참조한다.

@@ -3,6 +3,7 @@ import { parseBamtInput } from './language.mjs';
 import { patchBamtAccount } from './account.mjs';
 import { parseHybridMealIntent } from './meal-design.mjs';
 import { bamtNlpHints } from './nlp-contract.mjs';
+import { bamtClaudeConfigured, bamtClaudeExtract, bamtClaudeMeal, bamtClaudeShift, bamtClaudeShiftContext } from './claude.mjs';
 
 const BAMT_MAX_INPUT = 24000;
 const bamtSecurity = {
@@ -13,6 +14,7 @@ const bamtSecurity = {
 };
 const bamtSessionRate = new Map();
 const bamtParseRate = new Map();
+const bamtClaudeRate = new Map();
 
 function bamtJson(body, status = 200) {
   return Response.json(body, { status, headers: { ...bamtSecurity, 'cache-control': 'no-store' } });
@@ -66,6 +68,26 @@ function bamtAllow(hits, id, limit, interval = 60000) {
 async function bamtHash(value) {
   const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(buffer), value => value.toString(16).padStart(2, '0')).join('');
+}
+
+function bamtLocalAnalysisNeeded() {
+  bamtProblem(503,'local_analysis_needed','외부 분석에 연결하지 못했어요. 기기에서 분석할 수 있어요.');
+}
+
+async function bamtRequestClaude(request, env, domain, text, context) {
+  if (!bamtClaudeConfigured(env)) bamtLocalAnalysisNeeded();
+  // The hosting runtime supplies this header. Browser identity and account contents never go upstream.
+  const network = request.headers.get('cf-connecting-ip');
+  try {
+    if (network) bamtAllow(bamtClaudeRate, 'ip:' + await bamtHash(network), 12);
+    bamtAllow(bamtClaudeRate, 'worker', 60);
+  } catch {
+    bamtLocalAnalysisNeeded();
+  }
+  const result = await bamtClaudeExtract(env,domain,text,context,
+    typeof env.BAMT_CLAUDE_FETCH === 'function' ? env.BAMT_CLAUDE_FETCH : fetch);
+  if (!result.ok) bamtLocalAnalysisNeeded();
+  return result.value;
 }
 
 async function bamtNewSession(db, request, now) {
@@ -179,7 +201,7 @@ export default {
       if (!pathname.startsWith('/api/')) return bamtStatic(pathname, method);
       if (request.headers.get('sec-fetch-site') === 'cross-site') bamtProblem(403, 'cross_site', '서비스에서 직접 열어 주세요.');
       if (pathname === '/api/catalog' && method === 'GET') return bamtJson({ ...catalog, plans: BAMT_PLANS, templates,
-        aiAvailable: false, nlpAvailable: true, simulation: true });
+        aiAvailable: bamtClaudeConfigured(env), nlpAvailable: true, simulation: true });
       if (pathname.startsWith('/api/regions/') && method === 'GET') return bamtJson(bamtPublicRegion(catalog, pathname.split('/').at(-1)));
       if (!db) bamtProblem(503, 'storage_unavailable', '저장 연결이 일시적으로 어려워요. 메뉴는 탐색할 수 있어요.');
       if (pathname === '/api/health' && method === 'GET') {
@@ -221,9 +243,18 @@ export default {
         const input = await bamtReadBody(request);
         if (typeof input.stateText !== 'string' || input.stateText.length > 400) bamtInvalid('현재 상태는 400자 이내로 입력해 주세요.');
         bamtSetMealDesign(account, input, null);
-        const analysis = parseHybridMealIntent(input.stateText, bamtNlpHints(input.nlp, 'meal'),catalog.foods);
+        const stateText = input.stateText.trim().normalize('NFC');
+        const useClaude = input.modelConsent === true && Boolean(stateText) && bamtClaudeConfigured(env);
+        let analysis = parseHybridMealIntent(stateText, useClaude ? null : bamtNlpHints(input.nlp,'meal'), catalog.foods);
+        if (useClaude) {
+          analysis = bamtClaudeMeal(await bamtRequestClaude(request,env,'meal',stateText,{}),stateText,analysis,catalog.foods);
+          if (!analysis) bamtLocalAnalysisNeeded();
+        }
         let previousWeek;
         const updated = await bamtMutate(db, tokenHash, now, catalog, previous => {
+          if (input.expectedRevision !== undefined && input.expectedRevision !== (previous.profile.mealDesign?.revision ?? 0)) {
+            bamtProblem(409, 'newer_meal_design', '더 최근에 입력한 식단이 이미 저장됐어요. 다시 확인해 주세요.');
+          }
           previousWeek = bamtWeekly(previous, catalog, now);
           const withState = bamtSetMealDesign(previous, input, analysis, now, requestedAt);
           return bamtStoreMealDraft(bamtReconcile(withState, catalog, now, true), catalog, now);
@@ -240,10 +271,16 @@ export default {
       }
       if (pathname === '/api/parse' && method === 'POST') {
         bamtAllow(bamtParseRate, tokenHash, 10);
-        const { text, nlp } = await bamtReadBody(request);
+        const { text, nlp, modelConsent } = await bamtReadBody(request);
         if (typeof text !== 'string' || !text.trim() || text.length > 400) bamtInvalid('근무나 선호를 400자 이내로 입력해 주세요.');
         const normalized = text.trim().normalize('NFC');
-        return bamtJson(parseBamtInput(normalized, account, now, bamtNlpHints(nlp, 'shift')));
+        const useClaude = modelConsent === true && bamtClaudeConfigured(env);
+        const base = parseBamtInput(normalized, account, now, useClaude ? null : bamtNlpHints(nlp,'shift'));
+        if (!useClaude) return bamtJson(base);
+        const extracted = await bamtRequestClaude(request,env,'shift',normalized,bamtClaudeShiftContext(account,now));
+        const preview = bamtClaudeShift(extracted,normalized,base,account);
+        if (!preview) bamtLocalAnalysisNeeded();
+        return bamtJson(preview);
       }
       if (pathname === '/api/dispatch' && method === 'GET') return bamtJson(bamtRouteExample(catalog, now));
       if (pathname === '/api/dispatch' && method === 'POST') {

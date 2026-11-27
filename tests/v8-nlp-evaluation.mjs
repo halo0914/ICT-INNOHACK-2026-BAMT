@@ -8,7 +8,8 @@ import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const outputDir = resolve(root, '.local/v8-evaluation');
+const evaluateClaude = process.argv.includes('--claude');
+const outputDir = resolve(root, evaluateClaude ? '.local/v9-claude-evaluation' : '.local/v8-evaluation');
 const revision = '39b6abc544f0aa242e3839bfb1961130134843e2';
 const asOf = new Date('2026-11-27T06:30:00Z');
 const fixtureDate = '2026-11-27';
@@ -252,7 +253,7 @@ async function compareCatalogs(oldSource) {
   return { fixture:{ areaId, preferences, requestedSlots:12 }, before:catalogResult(old), after:catalogResult(expanded) };
 }
 
-async function analyze(source, cases, safety) {
+async function analyze(source, cases, safety, claude) {
   const load = path => import(pathToFileURL(join(source,path)).href);
   const [schedule,language,meal,nlp,weights,contract,foodData] = await Promise.all([
     load('server/schedule.mjs'),load('server/language.mjs'),load('server/meal-design.mjs'),
@@ -267,14 +268,31 @@ async function analyze(source, cases, safety) {
   const anchors = Object.fromEntries(await Promise.all(['meal','shift'].map(async domain=>[domain,await nlp.buildAnchorVectors(domain,embed)])));
   const modelTimes=[], analysisTimes=[], rows=[];
   const cycle = schedule.templates[0].cycle;
+  const account = {pattern:{startDate:fixtureDate,cycle,overrides:{}},profile:{preferences:{}}};
+  const claudeTimes=[], claudeOutcomes={meal:{},shift:{}};
   for (const row of cases) {
+    if (claude) {
+      const started = performance.now();
+      const external = await claude.bamtClaudeExtract(process.env,row.domain,row.text,
+        row.domain==='shift' ? claude.bamtClaudeShiftContext(account,asOf) : {});
+      claudeTimes.push(performance.now()-started);
+      const decision = external.ok && (row.domain==='meal'
+        ? claude.bamtClaudeMeal(external.value,row.text,meal.parseHybridMealIntent(row.text,null,foodData),foodData)
+        : claude.bamtClaudeShift(external.value,row.text,language.parseBamtInput(row.text,account,asOf),account));
+      const outcome = decision ? 'claude' : external.code ?? 'invalid_output';
+      claudeOutcomes[row.domain][outcome] = (claudeOutcomes[row.domain][outcome] ?? 0) + 1;
+      if (decision) {
+        rows.push({ ...row, grade:row.domain==='meal' ? gradeMeal(decision,row.expected) : gradeShift(decision,row.expected,cycle) });
+        continue;
+      }
+    }
     const begin = performance.now();
     const hint = await nlp.classifyText(row.text,row.domain,embed,anchors[row.domain]);
     const parsed = contract.bamtNlpHints(hint,row.domain);
     const modelMs = performance.now()-begin;
     const startAnalysis = performance.now();
     const analysis = row.domain==='meal' ? meal.parseHybridMealIntent(row.text,parsed,foodData)
-      : language.parseBamtInput(row.text,{pattern:{startDate:fixtureDate,cycle,overrides:{}},profile:{preferences:{}}},asOf,parsed);
+      : language.parseBamtInput(row.text,account,asOf,parsed);
     modelTimes.push(modelMs);
     analysisTimes.push(performance.now()-startAnalysis);
     const grade = row.domain==='meal' ? gradeMeal(analysis,row.expected) : gradeShift(analysis,row.expected,cycle);
@@ -283,7 +301,8 @@ async function analyze(source, cases, safety) {
   const allergies = safety ? allergenSafety(meal,foodData) : [];
   const metrics = safety ? score(rows,allergies) : {};
   return { metrics, modelInitMs:Number(modelInitMs.toFixed(2)), model:weights.NLP_MODEL, dimensions:first.length,
-    timing:{ classifier:timing(modelTimes), parser:timing(analysisTimes) }, rows, allergies };
+    timing:{ classifier:timing(modelTimes), parser:timing(analysisTimes), ...(claude && {claude:timing(claudeTimes)}) },
+    rows, allergies, ...(claude && {claudeModel:claude.BAMT_CLAUDE_MODEL,claudeOutcomes}) };
 }
 
 const compact = metrics => Object.fromEntries(Object.entries(metrics).map(([key,value])=>
@@ -336,6 +355,15 @@ if (isMain && process.argv.includes('--development')) {
   console.log(JSON.stringify({ meal:summary(report.rows,row=>row.grade.exact,row=>row.domain==='meal'),
     shift:summary(report.rows,row=>row.grade.exact,row=>row.domain==='shift'), timing:report.timing, model:report.model }));
 } else if (isMain) {
+  let claude;
+  if (evaluateClaude) {
+    claude = await import('../server/claude.mjs');
+    const access = await claude.bamtClaudeModelAccess(process.env);
+    if (!access.ok) {
+      console.error(JSON.stringify({model:claude.BAMT_CLAUDE_MODEL, access:access.code}));
+      process.exit(1);
+    }
+  }
   const meal = await readCorpus('meal',assembleMeal), shift = await readCorpus('shift',assembleShift);
   const cases = [...meal.rows,...shift.rows];
   assert.ok(meal.rows.length>=200 && shift.rows.length>=200);
@@ -345,7 +373,7 @@ if (isMain && process.argv.includes('--development')) {
   const baselineOnly = process.argv.includes('--baseline-only');
   const legacySource = await baselineSource();
   const baseline = await analyze(legacySource,cases,true);
-  const final = baselineOnly ? null : await analyze(root,cases,true);
+  const final = baselineOnly ? null : await analyze(root,cases,true,claude);
   const catalogs = final ? await compareCatalogs(legacySource) : null;
   const checks = final && Object.fromEntries(Object.entries(gates).map(([name,threshold])=>{
     const observed = final.metrics[name];
@@ -359,12 +387,16 @@ if (isMain && process.argv.includes('--development')) {
     checks.purposeContrast = { threshold:1.25, observed:contrast, pass:contrast>=1.25 && bulk.averages.weight>diet.averages.weight && bulk.averages.protein>diet.averages.protein };
     checks.nutritionMath = { threshold:1, observed:Number(Object.values(catalogs.after.designs).every(goal=>goal.calculated && goal.count>0)), pass:Object.values(catalogs.after.designs).every(goal=>goal.calculated && goal.count>0) };
   }
+  if (checks && claude) {
+    checks.claudeBothDomains = { pass:Boolean(final.claudeOutcomes.meal.claude && final.claudeOutcomes.shift.claude),
+      observed:final.claudeOutcomes };
+  }
   const passed = checks && Object.values(checks).every(check=>check.pass);
   const corpus = { meal:meal.rows.length, shift:shift.rows.length, mealSha256:meal.hash, shiftSha256:shift.hash, fixtureDate, asOf:asOf.toISOString() };
   const result = { corpus, baselineRevision:revision, baseline, final, catalogs, checks, passed };
   await writeFile(join(outputDir,baselineOnly?'baseline.json':'comparison.json'),JSON.stringify(result,null,2)+'\n','utf8');
   console.log(JSON.stringify({ corpus,baseline:{ ...compact(baseline.metrics),modelInitMs:baseline.modelInitMs,timing:baseline.timing },
-    final:final && { ...compact(final.metrics),modelInitMs:final.modelInitMs,timing:final.timing }, checks, passed },null,2));
+    final:final && { ...compact(final.metrics),modelInitMs:final.modelInitMs,timing:final.timing,claudeOutcomes:final.claudeOutcomes }, checks, passed },null,2));
   if (process.argv.includes('--release-gate') && !passed) process.exitCode=1;
 }
 export { assembleMeal, assembleShift, gradeMeal, gradeShift, readCorpus, gates };

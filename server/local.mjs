@@ -8,7 +8,7 @@ import { openDatabase } from './local-db.mjs';
 const database = resolve(process.env.BAMT_DB || '.local/bamt.sqlite');
 mkdirSync(dirname(database), { recursive: true });
 const DB = openDatabase(database);
-const env = { DB };
+const env = { DB, ANTHROPIC_API_KEY:process.env.ANTHROPIC_API_KEY, BAMT_CLAUDE_DISABLED:process.env.BAMT_CLAUDE_DISABLED };
 const server = createServer(async (incoming, outgoing) => {
   try {
     const host = `http://127.0.0.1:${server.address().port}`;
