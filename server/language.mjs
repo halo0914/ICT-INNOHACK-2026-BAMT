@@ -3,6 +3,8 @@ import { koreaDate, addDays } from './schedule.mjs';
 const BAMT_FOODS = ['닭고기', '생선', '연어', '소고기', '돼지고기', '두부', '대두', '달걀', '우유',
   '밀', '귀리', '견과류', '땅콩', '고등어', '새우', '갑각류', '참깨', '메밀', '단호박', '버섯'];
 const BAMT_DAY_COUNT = { 하루: 1, 이틀: 2, 사흘: 3, 나흘: 4, 닷새: 5 };
+const BAMT_DAY_AMOUNT = '(?:(?<![\\d-])\\d{1,2}\\s*일|하루|이틀|사흘|나흘|닷새)';
+const BAMT_NIGHT = '(?:야간(?:\\s*근무)?|밤\\s*근무)';
 const BAMT_WEEKDAYS = [...'월화수목금토일'];
 
 function bamtClock(marker, rawHour, rawMinute) {
@@ -15,19 +17,29 @@ function bamtClock(marker, rawHour, rawMinute) {
 }
 
 function bamtShiftTime(text, purpose) {
-  const expression = new RegExp('(?:(새벽|아침|오전|오후|저녁|밤|AM|PM)\\s*)?(\\d{1,2})(?:시(?:\\s*(\\d{1,2})분)?|:(\\d{2}))(?:에|쯤|부터)?\\s*' + purpose, 'i');
-  const groups = text.match(expression);
+  const time = '(?<![\\d:])(?:(새벽|아침|오전|오후|저녁|밤|AM|PM)\\s*)?(\\d{1,2})(?:시(?:\\s*(\\d{1,2})분)?|:(\\d{2}))(?![\\d:])';
+  const before = new RegExp(time + '\\s*(?:에|쯤|부터)?\\s*' + purpose, 'iu');
+  const after = new RegExp(purpose + '\\s*(?:시간)?\\s*(?:은|는|:)?\\s*' + time, 'iu');
+  const groups = text.match(before) ?? text.match(after);
   return groups && bamtClock(groups[1]?.toUpperCase(), groups[2], groups[3] || groups[4]);
+}
+
+function bamtDayCount(text, kind, canLead) {
+  const amount = '(' + BAMT_DAY_AMOUNT + ')';
+  const stated = text.match(new RegExp(amount + '\\s*(?:은|는|동안)\\s*' + kind, 'u'));
+  const after = canLead && text.match(new RegExp(kind + '\\s*' + amount, 'u'));
+  const before = text.match(new RegExp(amount + '\\s*' + kind, 'u'));
+  const raw = (stated || after || before)?.[1];
+  return raw && (BAMT_DAY_COUNT[raw] ?? Number.parseInt(raw, 10));
 }
 
 export function parseLocally(text, account, now) {
   const pattern = {}, preferences = {};
+  text = text.normalize('NFKC');
   const from = bamtShiftTime(text, '출근'), to = bamtShiftTime(text, '퇴근');
-  const repeat = text.match(/(?:야간\s*근무|밤\s*근무)\s*(\d{1,2})\s*일[^.!?\n]{0,16}?(?:(\d{1,2})\s*일|하루|이틀|사흘|나흘|닷새)\s*(?:쉬|휴무)/u);
-  const words = repeat?.[0].match(/하루|이틀|사흘|나흘|닷새/u);
-  const rest = repeat?.[2] ? Number(repeat[2]) : BAMT_DAY_COUNT[words?.[0]];
-  const count = Number(repeat?.[1]);
-  if (repeat && count > 0 && rest > 0 && count + rest <= 30) {
+  const count = bamtDayCount(text, BAMT_NIGHT, true);
+  const rest = bamtDayCount(text, '쉬', false) ?? bamtDayCount(text, '휴무', true);
+  if (count > 0 && rest > 0 && count + rest <= 30) {
     const base = account.pattern.cycle.find(shift => shift.kind === 'night');
     pattern.cycle = [
       ...Array.from({ length: count }, () => ({ kind: 'night', start: from || base?.start || '19:00', end: to || base?.end || '07:00' })),
@@ -40,9 +52,14 @@ export function parseLocally(text, account, now) {
     }));
     pattern.templateId = 'custom';
   }
+  const today = koreaDate(now);
+  const anchor = text.match(/(오늘|내일|모레)\s*부터/u);
+  if (anchor && (pattern.cycle || /주기|근무표|시작/u.test(text))) {
+    pattern.startDate = addDays(today, ['오늘', '내일', '모레'].indexOf(anchor[1]));
+  }
   const exception = text.match(/(이번\s*주|다음\s*주)?\s*([월화수목금토일])요일[^.!?\n]{0,8}?(?:쉬는|휴무|연차)/u);
   if (exception) {
-    const today = koreaDate(now), weekday = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7;
+    const weekday = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7;
     const nextWeek = exception[1]?.startsWith('다음');
     let delta = BAMT_WEEKDAYS.indexOf(exception[2]) - weekday + (nextWeek ? 7 : 0);
     if (!exception[1] && delta < 0) delta += 7;

@@ -1,6 +1,7 @@
 import { koreaDate, addDays, templates, simulateDispatch } from './schedule.mjs';
 import { parseBamtInput } from './language.mjs';
 import { patchBamtAccount } from './account.mjs';
+import { analyzeModularMeal } from './meal-orders.mjs';
 
 const BAMT_MAX_INPUT = 24000;
 const bamtSecurity = {
@@ -186,8 +187,8 @@ export default {
         });
       }
       if (pathname === '/api/subscription' && method === 'POST') {
-        const { planId } = await bamtReadBody(request);
-        return await run(account => bamtSubscribe(account, planId, catalog, now), 201);
+        const { planId, useMealDesign } = await bamtReadBody(request);
+        return await run(account => bamtSubscribe(useMealDesign === true ? bamtEnableMealDesign(account) : account, planId, catalog, now), 201);
       }
       if (pathname === '/api/subscription' && method === 'PATCH') {
         const { status } = await bamtReadBody(request);
@@ -199,6 +200,14 @@ export default {
         return await run(account => bamtChangeOrder(account, orderId, body, catalog, now));
       }
       const { account } = await bamtReadAccount(db, tokenHash);
+      if (pathname === '/api/meal-design' && method === 'POST') {
+        bamtAllow(bamtParseRate, tokenHash, 10);
+        const input = await bamtReadBody(request);
+        if (typeof input.stateText !== 'string' || input.stateText.length > 400) bamtInvalid('현재 상태는 400자 이내로 입력해 주세요.');
+        bamtSetMealDesign(account, input, null); // Validate preferences before any optional external request.
+        const analysis = await analyzeModularMeal(input.stateText.trim().normalize('NFC'), account.profile.preferences, input.modelConsent === true, env);
+        return await run(previous => bamtReconcile(bamtSetMealDesign(previous, input, analysis), catalog, now, true));
+      }
       if (pathname === '/api/quote' && method === 'GET') {
         const plan = BAMT_PLANS.find(item => item.id === searchParams.get('planId'));
         if (!plan) bamtInvalid('구독 상품을 선택해 주세요.');
