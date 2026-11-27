@@ -65,6 +65,11 @@ const splitList = (value) => [...new Set(String(value ?? '').split(/[,;\n]/u).ma
 const dateObj = (value) => { if (!value) return null; const d = new Date(value); return Number.isFinite(+d) ? d : null; };
 const dateLabel = (value) => dateObj(value) ? kstDate.format(dateObj(value)) : '확인 필요';
 const clockLabel = (value) => dateObj(value) ? kstClock.format(dateObj(value)) : '시간 미정';
+// Korean particle by the final syllable: josa('사상구','은','는') → '사상구는' (V10 L1).
+const josa = (word, withFinal, withoutFinal) => {
+  const text = String(word ?? ''); const code = text.charCodeAt(text.length - 1) - 0xac00;
+  return text + (code >= 0 && code <= 11171 && code % 28 ? withFinal : withoutFinal);
+};
 const dateAndClock = (value) => dateObj(value) ? `${dateLabel(value)} ${clockLabel(value)}` : '시간 미정';
 // A locked delivery whose time no longer matches the saved shift (V10 H1).
 const conflictNote = (order) => order.scheduleConflict ? notice(order.scheduleConflict.expectedAt
@@ -397,6 +402,7 @@ function shiftsView() {
         <section class="panel">
           <h2>근무 주기</h2>
           <form id="pattern-form" class="form-grid">
+            <p class="hint">근무 유형은 대표 예시예요. 사업장마다 다르니 아래에서 근무일·휴무일과 시간을 확인하고 바꿔 주세요. 심야 출근도 시간을 직접 넣으면 돼요.</p>
             <p class="hint">근무가 바뀌면 변경 마감 전 배송만 새 시간으로 옮겨져요. 마감된 배송은 기존 시간에 도착해요.</p>
             <div class="form-grid form-grid--two">
               ${field('근무 유형', select('templateId', templates.length ? templates.map((t) => [t.id,t.name]) : [['custom','직접 설정']], draft.templateId, 'data-control="template"'))}
@@ -537,7 +543,7 @@ function windowLabel(value) {
 }
 function areaFeedback(area) {
   if (!area) return notice('생활권을 선택해 주세요.');
-  if (!supportedArea(area)) return notice(`${area.name}은 현재 배송 시범 권역 밖이에요.`, 'alert');
+  if (!supportedArea(area)) return notice(`${josa(area.name,'은','는')} 현재 배송 시범 권역 밖이에요.`, 'alert');
   return notice(`${area.name} 맞춤 배송 시연 가능 · 퇴근 수령 ${windowLabel(area.window)}${area.preWindow ? ` · 출근 수령 ${windowLabel(area.preWindow)}` : ''}`, 'success');
 }
 function profileFields() {
