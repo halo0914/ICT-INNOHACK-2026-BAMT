@@ -155,6 +155,12 @@ for (const [alias, name] of Object.entries({ 계란:'달걀', 난류:'달걀', �
   날달걀:'달걀', 삶은계란:'달걀', 모두부:'두부', 밀가루:'밀' })) {
   mealAliasMap.set(alias, name);
 }
+const mealIngestionReaction = '(?:먹으면|먹고(?:\\s*나면|\\s*나서)?|먹은\\s*뒤(?:에)?|먹었더니|먹었을\\s*때|마시면|마셨더니|섭취(?:하면|한\\s*뒤(?:에)?|했더니))'
+  + '[^,.!?;\\n]{0,24}?(?:부작용|이상(?:한\\s*)?\\s*반응|문제(?:가|도)?\\s*(?:생|있)|이상(?:해|하)|두드러기|발진|가려움|가렵|간지러|따갑'
+  + '|(?:입술|혀|목|얼굴)(?:이|가)?\\s*(?:부어|붓|부풀)|호흡\\s*곤란|숨(?:이|을)?\\s*(?:차|막|쉬기\\s*어려)'
+  + '|구토|토(?:하|해|했)|메스꺼|메슥|배탈|복통|설사|(?:속|배)(?:이|가)?[^,.!?;\\n]{0,8}?(?:불편|아프|아파|뒤집))';
+const mealSafetyMention = new RegExp(mealIngestionReaction + '|알레르기|알러지|알러기', 'gu');
+
 function mealExclusionGrammar(aliases) {
   const source = [...aliases.keys()].sort((a, b) => b.length - a.length)
     .map(name => name.replace(/[.*+?^\${}()|[\]\\]/gu, '\\$&')).join('|');
@@ -172,6 +178,7 @@ function mealExclusionGrammar(aliases) {
       + '(?=$|[^\\p{L}\\p{N}]|(?:이야|이에요|예요|입니다|임|이구|이고|이네|이요|야|요)(?:$|[^\\p{L}\\p{N}]))', 'gu'),
     safety: new RegExp('(?<![\\p{L}\\p{N}])(' + list + ')' + afterFood
       + '(?:(?:에|때문에)\\s*)?(?:절대\\s*)?(알레르기|알러지|알러기|못\\s*(?:먹|드)|먹지\\s*못)', 'gu'),
+    ingestion: new RegExp('(?<![\\p{L}\\p{N}])(' + list + ')' + afterFood + '(' + mealIngestionReaction + ')', 'gu'),
     preferred: new RegExp('(?<![\\p{L}\\p{N}])(' + list + ')' + afterFood
       + '(?:(?:같은\\s*(?:걸로|것으로|거)|종류|요리|메뉴)\\s*)?'
       + '(?:위주|중심|선호|좋아|(?:더|자주|많이|주로)\\s*(?:넣|먹|담|주세요)|먹고\\s*싶|넣어\\s*(?:줘|주|주세요)|담아\\s*(?:줘|주|주세요))', 'gu'),
@@ -209,22 +216,34 @@ function mealNegatedAllergy(tail) {
   return /^(?:(?:가|는|도|이)\s*)?(?:(?:전혀|딱히)\s*)?(?:없|아니)/u.test(tail);
 }
 
-export function mealAllergyCandidates(text, foods) {
+function mealSafetyReview(text, foods) {
   const grammar = mealGrammarFor(foods), candidates = new Map();
   const words = String(text ?? '').normalize('NFKC');
   const events = [
     ...words.matchAll(grammar.safety),
+    ...words.matchAll(grammar.ingestion),
     ...[...words.matchAll(grammar.leading)].filter(match => /알레르기|못\s*먹/u.test(match[0])),
   ].sort((left, right) => left.index - right.index);
+  const covered = [];
   for (const match of events) {
     const explicit = /알레르기|알러지|알러기/u.test(match[2] ?? match[0]);
     const tail = mealTrailingClause(words, match);
     if (explicit && mealNegatedAllergy(tail) || /^(?:는\s*게?\s*아니|지\s*않)/u.test(tail)) continue;
-    for (const food of mealMatchedTerms(match[1], grammar)) {
+    const terms = mealMatchedTerms(match[1], grammar);
+    if (terms.length) covered.push([match.index, match.index + match[0].length]);
+    for (const food of terms) {
       if (candidates.get(food) !== 'explicit') candidates.set(food, explicit ? 'explicit' : 'uncertain');
     }
   }
-  return [...candidates].map(([food, kind]) => ({ food, kind }));
+  const unresolved = [...words.matchAll(mealSafetyMention)].some(mention => {
+    if (/^알(?:레르기|러지|러기)$/u.test(mention[0]) && mealNegatedAllergy(mealTrailingClause(words, mention))) return false;
+    return !covered.some(([start,end]) => mention.index >= start && mention.index + mention[0].length <= end);
+  });
+  return { pendingAllergies:[...candidates].map(([food, kind]) => ({ food, kind })), unresolvedAllergy:unresolved };
+}
+
+export function mealAllergyCandidates(text, foods) {
+  return mealSafetyReview(text, foods).pendingAllergies;
 }
 
 export function mealRequestedLikes(text, foods) {
@@ -255,6 +274,10 @@ function explicitMealAvoids(text, foods, released = new Set()) {
     }
   }
   return [...result];
+}
+
+export function mealRequestedExcludes(text, foods) {
+  return explicitMealAvoids(text, foods);
 }
 
 function mealPurposeSignals(clauses, topic, qualified) {
@@ -326,7 +349,7 @@ export function parseHybridMealIntent(text, hints, foods) {
   const released = new Set();
   const avoidIngredients = explicitMealAvoids(input,foods,released).filter(food => food !== '튀김' || !noFriedRequested);
   const preferredIngredients = mealRequestedLikes(input, foods).filter(food => !avoidIngredients.includes(food));
-  const pendingAllergies = mealAllergyCandidates(input, foods);
+  const safety = mealSafetyReview(input, foods);
   const output = { ...mealConditionDefaults(purpose), avoidIngredients, preferredIngredients, ...parts };
   // A restriction on a named ingredient is not evidence for the food group it belongs to.
   const onlyExclusions = output.avoidIngredients.length > 0 && !purpose && !proteinRequested && !lightRequested && !smallRequested;
@@ -366,7 +389,7 @@ export function parseHybridMealIntent(text, hints, foods) {
     ...parts,
   };
   return { goal, conditions: output, note: mealGoalNotes[goal], provider: hybrid ? 'hybrid' : 'local',
-    modelStatus: hybrid ? 'hybrid' : 'rules', changes, pendingAllergies };
+    modelStatus: hybrid ? 'hybrid' : 'rules', changes, ...safety };
 }
 
 export function mealNoChanges() {
@@ -479,7 +502,7 @@ export function mergeMealDesign(previous, analysis) {
   const { goal, conditions } = prior ? derived : { goal:analysis.goal, conditions: {
     ...analysis.conditions, avoidIngredients:choices.avoid, preferredIngredients:choices.like,
   } };
-  const { changes: _changes, pendingAllergies: _pending, ...rest } = analysis;
+  const { changes: _changes, pendingAllergies: _pending, unresolvedAllergy: _unresolved, ...rest } = analysis;
   return { ...rest, goal, conditions, note: mealGoalNotes[goal] ?? analysis.note, choices };
 }
 

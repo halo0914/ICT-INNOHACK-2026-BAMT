@@ -362,9 +362,13 @@ export default {
         const useClaude = input.modelConsent === true && Boolean(stateText) && bamtClaudeConfigured(env);
         bamtAllowAnalysis(tokenHash, useClaude);
         let analysis = parseHybridMealIntent(stateText, useClaude ? null : bamtNlpHints(input.nlp,'meal'), catalog.foods);
+        const confirmAllergen = () => bamtProblem(422,'allergy_confirmation_needed',
+          '증상이나 알레르기를 일으킨 식재료를 확인해 알레르기 설정에 등록해 주세요. 이번 요청은 저장하지 않았어요.');
+        if (analysis.unresolvedAllergy) confirmAllergen();
         if (useClaude) {
-          analysis = bamtClaudeMeal(await bamtRequestClaude(request,env,'meal',stateText,{},account.profile.deliveryAddress),
-            stateText,analysis,catalog.foods);
+          const extracted = await bamtRequestClaude(request,env,'meal',stateText,{},account.profile.deliveryAddress);
+          analysis = bamtClaudeMeal(extracted,stateText,analysis,catalog.foods);
+          if (!analysis && extracted?.allergies != null && (!Array.isArray(extracted.allergies) || extracted.allergies.length)) confirmAllergen();
           if (!analysis) bamtLocalAnalysisNeeded();
         }
         if (stateText && !input.reset && !input.releaseCondition && !mealAnalysisHasChanges(analysis)) unsupported();

@@ -44,6 +44,13 @@ test('model access checks the precise authenticated Anthropic endpoint and repor
   assert.deepEqual(await bamtClaudeModelAccess({},async()=>assert.fail('no key must make no request')),{ok:false,code:'unconfigured'});
 });
 
+test('F2 V11 rejects a model exclusion attached to another food or negated by the user', () => {
+  for (const input of ['생선은 좋아요, 돼지고기는 빼주세요','생선은 싫지 않아요']) {
+    const wrong = {...goodMeal,excluded:[{food:'생선',source:input}]};
+    assert.equal(bamtClaudeMeal(wrong,input,parseHybridMealIntent(input),[]),null);
+  }
+});
+
 test('consented Claude meal is structured, minimizes outbound data and preserves allergies', async t => {
   const {env,request,guest} = setup(t);
   let calls = 0;

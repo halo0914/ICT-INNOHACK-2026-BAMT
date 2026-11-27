@@ -20,8 +20,72 @@ async function guest(t) {
   };
   token = (await api('sessions','POST',null,201)).token;
   const meal = (text, extra = {}, expected = 200) => api('meal-design','POST',{stateText:text,...extra},expected);
-  return {api, meal};
+  return {api, meal, env};
 }
+
+const reactionText = '다이어트 중인데 계란 먹으면 두드러기 나요.';
+const modelReply = allergies => Response.json({
+  model:'claude-sonnet-5-5', stop_reason:'end_turn', content:[{type:'text',text:JSON.stringify({
+    goal:'diet',highProtein:false,size:null,mild:false,noFried:false,excluded:[],preferred:[],allergies,
+  })}],
+});
+
+test('F1: a named ingestion reaction blocks a previously liked ingredient in the real worker', async t => {
+  const {meal} = await guest(t);
+  const initial = await meal('계란 위주로 담아 주세요.');
+  assert.ok(initial.mealPlanSummary.preferenceResults.some(row => row.food==='달걀' && row.matched));
+  const result = await meal(reactionText);
+  assert.equal(result.mealUpdate.status,'review');
+  assert.deepEqual(result.mealUpdate.allergyReview,[{food:'달걀',kind:'uncertain'}]);
+  assert.ok(result.mealPreview.parts.length);
+  assert.ok(result.mealPreview.parts.every(part=>!part.allergens.includes('달걀')));
+  assert.ok(!result.mealPlanSummary.preferenceResults.some(row=>row.food==='달걀' && row.matched));
+});
+
+test('F1: everyday descriptions of adverse reactions never count as a preference for the named food', async t => {
+  for (const symptom of ['목이 간지러워요','호흡곤란이 와요','먹고 나면 토해요','속이 좀 이상해져요']) {
+    await t.test(symptom, async t => {
+      const {meal} = await guest(t);
+      await meal('계란 위주로 담아 주세요.');
+      const phrase = symptom.startsWith('먹고') ? '계란 ' + symptom : '계란 먹으면 ' + symptom;
+      const result = await meal('다이어트 중인데 ' + phrase);
+      assert.ok(result.mealUpdate.allergyReview.some(row=>row.food==='달걀'&&row.kind==='uncertain'));
+      assert.ok(result.mealPreview.parts.every(part=>!part.allergens.includes('달걀')));
+    });
+  }
+});
+
+test('F1: Claude accepts a verified reaction quote and applies the same pending restriction', async t => {
+  const {meal,env} = await guest(t);
+  env.ANTHROPIC_API_KEY = 'mock-anthropic-test';
+  env.BAMT_CLAUDE_FETCH = async () => modelReply([{food:'달걀',source:'계란 먹으면 두드러기 나요',kind:'uncertain'}]);
+  const result = await meal(reactionText,{modelConsent:true});
+  assert.equal(result.profile.mealDesign.provider,'anthropic');
+  assert.deepEqual(result.mealUpdate.allergyReview,[{food:'달걀',kind:'uncertain'}]);
+  assert.ok(result.mealPreview.parts.every(part=>!part.allergens.includes('달걀')));
+});
+
+test('F1: an unverifiable Claude allergy claim requests confirmation with no writes or fallback', async t => {
+  const {api,meal,env} = await guest(t);
+  const saved = await meal('계란 위주로 담아 주세요.');
+  env.ANTHROPIC_API_KEY = 'mock-anthropic-test';
+  env.BAMT_CLAUDE_FETCH = async () => modelReply([{food:'달걀',source:'계란 좋아해요',kind:'uncertain'}]);
+  const failed = await meal(reactionText,{modelConsent:true},422);
+  assert.equal(failed.error.code,'allergy_confirmation_needed');
+  const actual = await api('account');
+  assert.equal(actual.profile.mealDesign.revision,saved.profile.mealDesign.revision);
+  assert.deepEqual(actual.profile.preferences,saved.profile.preferences);
+});
+
+test('F1: an unknown reaction ingredient blocks even a recognizable diet request', async t => {
+  const {api,meal} = await guest(t);
+  const saved = await meal('계란 위주로 담아 주세요.');
+  const failed = await meal('다이어트 중인데 가상의음식 먹으면 두드러기 나요.',{},422);
+  assert.equal(failed.error.code,'allergy_confirmation_needed');
+  const actual = await api('account');
+  assert.equal(actual.profile.mealDesign.revision,saved.profile.mealDesign.revision);
+  assert.deepEqual(actual.profile.preferences,saved.profile.preferences);
+});
 
 test('F1: pending allergies survive reset, need explicit confirmation and cannot be removed via a meal tag', async t => {
   const {api,meal} = await guest(t);
