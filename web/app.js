@@ -181,7 +181,7 @@ function menuCard(meal) {
       <h3>${escape(meal.name)}</h3>
       <p>${escape(meal.description ?? '')}</p>
       <div class="menu-card-bottom">
-        ${Number.isFinite(meal.price) ? `<strong class="menu-price" aria-label="참고 가격 ${escape(priceLabel(meal.price))}">${escape(priceLabel(meal.price))}</strong>` : ''}
+        ${Number.isFinite(meal.price) ? `<strong class="menu-price" aria-label="메뉴 예시 참고 가격 ${escape(priceLabel(meal.price))}"><small>참고 가격</small> ${escape(priceLabel(meal.price))}</strong>` : ''}
         ${statusControl('자세히 보기','meal-detail',`data-id="${escape(meal.id)}" aria-label="${escape(meal.name)} 자세히 보기"`,'plain')}
       </div>
     </div></article>`;
@@ -189,7 +189,8 @@ function menuCard(meal) {
 function menuCatalog() {
   const catalog = meals();
   return `<section id="menu" class="home-section" aria-labelledby="menu-title">
-    <header class="section-heading"><h2 id="menu-title">전체 메뉴</h2></header>
+    <header class="section-heading"><h2 id="menu-title">메뉴 예시</h2></header>
+    <p class="hint">구성 예시와 참고 가격이에요. 실제 도시락은 내 근무·식단 조건과 알레르기에 맞춰 ${escape(list(appState.catalog?.foods).length || '등록된')}가지 음식으로 구성되고, 구독료로 결제돼요.</p>
     ${catalog.length ? `<div class="meal-grid">${catalog.map(menuCard).join('')}</div>`
       : empty('메뉴를 불러오지 못했어요', '잠시 후 다시 시도해 주세요.', statusControl('다시 연결','retry'))}
   </section>`;
@@ -787,11 +788,17 @@ function mealDetail(meal) {
   const rows = [['총중량','weight','g'],['열량','kcal','kcal'],['탄수화물','carbs','g'],['단백질','protein','g'],['지방','fat','g'],['당류','sugar','g'],['나트륨','sodium','mg']];
   const source = sourceName(meal.source);
   const url = userSafeLink(meal.nutritionReference?.url ?? meal.source?.url);
+  const mine = list(profile().preferences?.allergens);
+  const clash = mine.filter(item => triggers.includes(item) || components.some(part => part.includes(item)));
+  const unsure = mine.length && !clash.length && (!triggers.length || meal.ingredientsComplete === false);
+  const verified = rows.some(([,key]) => Number.isFinite(facts[key]));
   openModal(meal.name, `<div class="detail-stack">
+    ${notice('메뉴 예시예요. 실제 도시락은 내 조건에 맞춰 구성돼서 이 메뉴와 다를 수 있어요.')}
+    ${clash.length ? notice(`등록한 알레르기(${clash.join(', ')})와 겹치는 재료가 있어요.`,'alert') : unsure ? notice('원재료 정보가 확실하지 않아 등록한 알레르기와 겹치는지 확인이 필요해요.','alert') : ''}
     ${mealFigure(meal,true)}
     <p>${escape(meal.description ?? '')}</p>
     <dl class="meta-list">
-      <div><dt>참고 가격</dt><dd>${escape(priceLabel(meal.price))}</dd></div>
+      <div><dt>메뉴 예시 참고 가격</dt><dd>${escape(priceLabel(meal.price))}</dd></div>
       <div><dt>주요 재료</dt><dd>${escape(components.join(', ') || '확인 필요')}</dd></div>
       <div><dt>표시 대상 알레르기 유발 재료</dt><dd>${escape(triggers.join(', ') || '확인 필요')}</dd></div>
       <div><dt>보관</dt><dd>${escape(meal.storage ?? '확인 필요')}</dd></div>
@@ -799,7 +806,7 @@ function mealDetail(meal) {
       <div><dt class="heating-label">가열</dt><dd>${escape(meal.heating ?? '실물 안내 확인 필요')}</dd></div>
     </dl>
     <h3>공개 영양 참고값</h3>
-    <dl class="nutrition-grid">${rows.map(([name,key,unit]) => `<div><dt>${escape(name)}</dt><dd>${Number.isFinite(facts[key]) ? `${escape(facts[key])} ${unit}` : '미확인'}</dd></div>`).join('')}</dl>
+    ${verified ? `<dl class="nutrition-grid">${rows.filter(([,key]) => Number.isFinite(facts[key])).map(([name,key,unit]) => `<div><dt>${escape(name)}</dt><dd>${escape(facts[key])} ${unit}</dd></div>`).join('')}</dl>` : '<p class="hint">확인된 영양정보가 없어 표시하지 않아요.</p>'}
     <p class="hint">${url ? `<a class="text-link" target="_blank" rel="noopener noreferrer" href="${escape(url)}">${escape(source)} ${icon('chevron')}</a>` : escape(source)}</p>
     <p class="hint">알레르기 교차접촉 여부는 미확인입니다.</p>
   </div>`,{type:'details'});
