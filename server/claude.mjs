@@ -62,6 +62,7 @@ function claudeError(status) {
   if (status === 401) return 'authentication';
   if (status === 403 || status === 404) return 'access';
   if (status === 429) return 'rate_limited';
+  if (status >= 300 && status < 400) return 'redirect';
   return 'upstream';
 }
 
@@ -73,7 +74,7 @@ export async function bamtClaudeModelAccess(env, request = bamtClaudeFetch) {
   if (!bamtClaudeConfigured(env)) return { ok:false, code:'unconfigured' };
   try {
     const response = await request(claudeApi + '/models/' + BAMT_CLAUDE_MODEL, {
-      method:'GET', headers:claudeHeaders(env), redirect:'error', signal:AbortSignal.timeout(claudeDeadline),
+      method:'GET', headers:claudeHeaders(env), redirect:'manual', signal:AbortSignal.timeout(claudeDeadline),
     });
     if (!response.ok) return { ok:false, code:claudeError(response.status) };
     const model = await response.json();
@@ -103,7 +104,7 @@ export async function bamtClaudeExtract(env, domain, input, context = {}, reques
     const headers = new Headers(claudeHeaders(env));
     stage = 'request';
     const response = await request(claudeApi + '/messages', {
-      method:'POST', headers, redirect:'error', signal:controller.signal,
+      method:'POST', headers, redirect:'manual', signal:controller.signal,
       body:JSON.stringify({
         model:BAMT_CLAUDE_MODEL, max_tokens:850, thinking:{type:'between_tools'},
         system:claudeSystem[domain], messages:[{role:'user',content:JSON.stringify({...context,input})}],

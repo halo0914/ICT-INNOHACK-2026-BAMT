@@ -35,7 +35,7 @@ test('model access checks the precise authenticated Anthropic endpoint and repor
     assert.equal(url,'https://api.anthropic.com/v1/models/claude-sonnet-5-5');
     assert.equal(new Headers(options.headers).get('authorization'), 'Bearer ' + fixtureCredential);
     assert.equal(options.headers['anthropic-version'],'2026-10-21');
-    assert.equal(options.redirect,'error');
+    assert.equal(options.redirect,'manual');
     return Response.json({id:BAMT_CLAUDE_MODEL});
   });
   assert.deepEqual(result,{ok:true,model:BAMT_CLAUDE_MODEL});
@@ -167,4 +167,18 @@ test('a malformed production secret is rejected before creating an outbound head
   assert.deepEqual(result,{ok:false,code:'authentication'});
   assert.deepEqual(JSON.parse(warn.mock.calls[0].arguments[0]),{event:'bamt_claude_messages_failed',domain:'meal',
     code:'authentication',upstreamStatus:null,failureKind:'credential_format'});
+});
+
+test('Worker-compatible manual redirects never forward the Anthropic authorization', async t => {
+  const warn=t.mock.method(console,'warn',()=>{});
+  let calls=0;
+  const result=await bamtClaudeExtract({ANTHROPIC_API_KEY:fixtureCredential},'meal',mealText,{},async(url,options)=>{
+    assert.equal(++calls,1);
+    assert.equal(url,'https://api.anthropic.com/v1/messages');
+    assert.equal(options.redirect,'manual');
+    return new Response(null,{status:307,headers:{location:'https://example.test/redirect'}});
+  });
+  assert.deepEqual(result,{ok:false,code:'redirect'});
+  assert.deepEqual(JSON.parse(warn.mock.calls[0].arguments[0]),{event:'bamt_claude_messages_failed',domain:'meal',
+    code:'redirect',upstreamStatus:307});
 });
