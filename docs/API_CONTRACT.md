@@ -8,10 +8,10 @@ JSON, UTF-8. 응답 성공은 표의 리소스, 실패는 `{error:{code,message}
 | GET `/api/catalog` | 없음 | 공공 지역 자료, 시연 상품과 구성용 음식, 구독안, 예시 근무 주기 |
 | GET `/api/regions/:id` | 없음 | 권역과 해당 산업단지·공급 후보 |
 | POST `/api/sessions` | 없음 | 새 시연 세션 토큰, 201 |
-| GET `/api/account?days=30&phase=post` | 필요 | 프로필, 근무 패턴, 일정, KST 기준 `weekly` 7일, 기존 추천, 구독, 저장 주문 |
+| GET `/api/account?days=30&phase=post` | 필요 | 프로필, 근무 패턴, 일정, KST 기준 `weekly` 7일, `mealPlanSummary`, 기존 추천, 구독, 저장 주문 |
 | PATCH `/api/account` | 필요 | `{profile?,pattern?}` 공유 필드만 병합, 변경 가능 일정 재계산 |
-| POST `/api/meal-design` | 필요 | `{stateText,allergyStatus,allergens,modelConsent?,likes?}`로 식단 구성 및 저장. `likes` 생략 시 기존 값 유지 |
-| POST `/api/parse` | 필요 | `{text,consent?}`에서 구조를 제안하고 저장하지 않음 |
+| POST `/api/meal-design` | 필요 | `{stateText,allergyStatus?,allergens?,modelConsent?,likes?}`로 식단 구성 및 저장. 빈 문장은 기본 식단이며 생략한 환경설정은 보존 |
+| POST `/api/parse` | 필요 | `{text,consent?}`에서 저장 전 근무표 초안과 `modelStatus`를 반환. 확인이 필요하면 `requestType: clarify`와 `questions`를 반환 |
 | GET `/api/quote?planId=both&days=14` | 필요 | 상품을 선택했을 때 마감 전 후보 일정. 결제와 상태 변경 없음 |
 | POST `/api/subscription` | 필요 | `{planId,useMealDesign?}`. 구독 및 모의 주문 저장, 201 |
 | PATCH `/api/subscription` | 필요 | `{status}`. `paused`, `active`, `cancelled` |
@@ -22,3 +22,5 @@ JSON, UTF-8. 응답 성공은 표의 리소스, 실패는 `{error:{code,message}
 근무 주기는 `{templateId,startDate,cycle:[{kind,start?,end?}],overrides:{[date]:shift|null}}`이다. 날짜와 시계는 한국 시간의 `YYYY-MM-DD`, `HH:mm`이며 ISO 타임스탬프는 UTC 형태로 반환한다. `kind`는 `night`, `day`, `evening`, `off`이다. 주문의 수령 기준은 퇴근일이며 ID의 날짜는 근무 시작일이다. `null` 예외는 해당 날짜를 반복 주기로 복원한다.
 
 프로필은 `areaId, mode, pickupId, commuteMinutes, receiveAfter, sleepAt, preferences`와 선택형 식사 설정을 사용한다. `phase`는 퇴근 `post` 또는 출근 `pre`, `mode`는 자택 `home` 또는 후보지 픽업 `pickup`이다. 주문의 `receipt`에 주문별 수령 권역과 방식을 저장한다. 예상, 잠금, 준비 시각 도달, 시연 완료, 건너뜀과 취소는 별개 상태다. 유효하지 않은 입력에는 400, 없는 주문에 404, 마감 또는 동시 충돌에 409, 불가능한 배송에 422를 반환한다.
+
+`mealPlanSummary`는 변경 가능 건수 `editable`, 확정 건수 `fixed`, 구성 불가 건수 `unavailable`를 표시한다. 식단 생성 응답의 `changed`는 직전의 음식 ID와 제공량을 비교한 실제 변경 건수다. `modelStatus`의 `success`는 LLM 스키마 검증을 통과한 경우다. `unconfigured`, `consent_required`, `privacy_blocked`, `failed`, `not_needed`는 외부 모델 성공과 구분한다. 키는 Sites의 비밀 환경변수 `BAMT_AI_API_KEY` 또는 `OPENAI_API_KEY`로만 지정한다. 사용자 입력 원문은 저장하지 않는다.

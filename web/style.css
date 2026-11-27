@@ -373,3 +373,5 @@ textarea { resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+.weekly-feedback { margin-block: -8px 14px; }
+.design-part-list li.without-thumb { grid-template-columns: minmax(0,1fr) max-content; }

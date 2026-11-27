@@ -46,12 +46,12 @@ const stateExamples = [
   ['가볍게 먹고 싶어요','퇴근하면 입맛이 별로 없어서 가볍게 먹고 싶어요.'],
   ['운동하고 있어요','운동하고 있어서 단백질을 충분히 먹고 싶어요.'],
 ];
-const nutrientRows = [['열량','kcal','kcal'],['단백질','protein','g'],['탄수화물','carbs','g'],['지방','fat','g'],['당류','sugar','g'],['나트륨','sodium','mg']];
+const nutrientRows = [['열량','kcal','kcal'],['단백질','protein','g'],['탄수화물','carbs','g'],['지방','fat','g'],['당류','sugar','g'],['나트륨','sodium','mg'],['식이섬유','fiber','g']];
 const appState = {
   route: routeFromHash(), catalog: null, account: null, token:'', loading:true, error:'',
   days:30, selectedDate:'', patternDraft:null, planId:'',
   consent:false, recording:null, transcript:'', voiceMessage:'', voiceError:false,
-  activeModal:null, pending:false, noticeTimeout:0, analytics:null, analyticsError:'', quote:null,
+  activeModal:null, pending:false, noticeTimeout:0, analytics:null, analyticsError:'', quote:null, accountRequest:0,
 };
 const money = new Intl.NumberFormat('ko-KR');
 const kstDate = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'short'});
@@ -190,24 +190,39 @@ function weekDelivery(order) {
   const saved = orders().some(item => item.id === order.id);
   const title = order.design || (saved && order.mealId) ? orderMealTitle(order) : '';
   const partsText = parts.map(part => part.name).join(' · ');
+  const thumbs = parts.map(part => componentThumb(part.foodId)).filter(Boolean).slice(0,4).join('');
   const reason = typeof order.reason === 'string' ? order.reason : order.reason?.message;
   return `<div class="weekly-receipt">
     <div class="weekly-time">${deliveryTime(order) ? `<time datetime="${escape(deliveryTime(order))}">${escape(clockLabel(deliveryTime(order)))}</time>` : ''}
       <span>${escape(order.preview ? '미확정' : statusName(order.status))}</span></div>
     ${title ? `<strong>${escape(title)}</strong>` : (!past && order.status === 'unavailable' && reason ? `<p class="hint">${escape(reason)}</p>` : '')}
     ${order.mealSafetyNote ? notice(order.mealSafetyNote,'alert') : ''}
-    ${parts.length && !past ? `<div class="meal-thumbnails" aria-hidden="true">${parts.slice(0,4).map(part => componentThumb(part.foodId)).join('')}</div><p class="weekly-components">${escape(partsText)}</p>` : ''}
+    ${parts.length && !past ? `${thumbs ? `<div class="meal-thumbnails" aria-hidden="true">${thumbs}</div>` : ''}<p class="weekly-components">${escape(partsText)}</p>` : ''}
     ${order.design ? designTrigger(order) : (saved && order.mealId ? statusControl('자세히 보기','meal-detail',`data-id="${escape(order.mealId)}"`,'plain') : '')}
   </div>`;
 }
+
+function mealPlanNotice(view) {
+  const summary = view.mealPlanSummary;
+  if (!summary) return '';
+  if (summary.status === 'paused') return '구독 일시정지 중이에요. 예정 배송 식단은 구독을 재개하면 확인할 수 있어요.';
+  if (summary.status === 'locked') return '이번 주는 마감된 주문만 있어요. 새 조건은 변경 가능한 다음 식단에 적용돼요.';
+  if (summary.status === 'unavailable') return '이번 주에 식단을 구성할 수 있는 배송이 없어요. 수령 시간과 식단 조건을 확인해 주세요.';
+  if (summary.status === 'no_schedule') return '이번 주에 배송 일정이 없어요. 근무표와 수령 시간을 확인해 주세요.';
+  if (summary.status === 'unchanged') return '이번 주에는 같은 조합이 선택됐어요.';
+  return '';
+}
+
 function weeklyMeals({showAction = true} = {}) {
   const days = weekly();
   const design = profile().mealDesign;
+  const feedback = design && mealPlanNotice(account());
   return `<section id="weekly-meals" class="home-section" aria-labelledby="weekly-title">
     <header class="section-heading weekly-heading">
       <h2 id="weekly-title" tabindex="-1">앞으로 일주일 식단</h2>
       ${showAction ? link(design ? '상태 다시 입력' : '내 식단 구성하기', 'meals', 'outline') : ''}
     </header>
+    ${feedback ? `<p class="hint weekly-feedback">${escape(feedback)}</p>` : ''}
     ${days.length ? `<ol class="weekly-grid">
       ${days.map(day => `<li class="weekly-date" data-week-date="${escape(day.date)}" data-week-status="${escape(day.status)}">
         <h3><time datetime="${escape(day.date)}">${escape(dateLabel(day.date))}</time></h3>
@@ -306,6 +321,7 @@ function shiftsView() {
           <h2>말하거나 글로 입력</h2>
           <form id="parse-form" class="form-grid">
             ${field('근무 일정', `<textarea name="text" id="natural-input" rows="2" maxlength="350" placeholder="야간 4일 근무하고 2일 쉬어요.">${escape(appState.transcript)}</textarea>`)}
+            ${appState.catalog?.aiAvailable ? '<label class="checkbox-row"><input type="checkbox" name="modelConsent"><span>입력 문장과 기존 근무표를 OpenAI로 분석하는 데 동의합니다.</span></label>' : ''}
             <p id="voice-status" class="${appState.voiceError ? 'inline-error' : 'hint'}" role="status">${escape(appState.voiceMessage || voiceUnavailable())}</p>
             ${errorField()}
             <div class="shift-tools">${voiceControl()} <button type="submit" class="button button--primary button--small">근무표 미리보기</button></div>
@@ -359,12 +375,12 @@ function mealsView() {
           <div class="food-chips" role="group" aria-label="상태 예시">${stateExamples.map(([label],index) => statusControl(label,'meal-state-example',`data-id="${index}"`)).join('')}</div>
           <div class="shift-tools">${voiceControl()}</div>
           <p id="voice-status" class="hint" role="status">${escape(voiceUnavailable())}</p>
-          <p class="hint" id="meal-state-hint">입력 문장은 저장하지 않아요.</p>
+          <p class="hint" id="meal-state-hint">입력 문장은 저장하지 않아요. 이름, 주소, 연락처는 빼 주세요.</p>
           ${appState.catalog?.aiAvailable ? '<label class="checkbox-row"><input type="checkbox" name="modelConsent"><span>상태 문장 분석에 OpenAI 사용에 동의합니다.</span></label>' : ''}
         </div>
         ${allergyFields()}
         ${errorField()}
-        <div class="form-actions"><button class="button button--primary" type="submit" ${appState.account ? '' : 'disabled'}>내 식단 구성하기</button></div>
+        <div class="form-actions">${profile().mealDesign ? statusControl('기본 식단으로', 'meal-state-reset', '', 'plain') : ''}<button class="button button--primary" type="submit" ${appState.account ? '' : 'disabled'}>내 식단 구성하기</button></div>
       </form>
     </section>
     ${weeklyMeals({showAction:false})}
@@ -622,8 +638,9 @@ function designDetailBody(order) {
       const removable = part.category === 'side' || (wasExcluded && part.category === 'soup');
       const label = wasExcluded ? '다시 담기' : '빼기';
       const sub = [foodCategories[part.category],Number.isFinite(part.servingGrams) ? part.servingGrams + 'g' : '',wasExcluded ? '제외됨' : ''].filter(Boolean).join(' · ');
-      return `<li data-food-id="${escape(part.foodId)}" ${wasExcluded ? 'data-excluded' : ''}>
-        <div class="design-part-thumb" aria-hidden="true">${componentThumb(part.foodId)}</div>
+      const thumb = componentThumb(part.foodId);
+      return `<li data-food-id="${escape(part.foodId)}" ${!thumb ? 'class="without-thumb"' : ''} ${wasExcluded ? 'data-excluded' : ''}>
+        ${thumb ? `<div class="design-part-thumb" aria-hidden="true">${thumb}</div>` : ''}
         <div><strong>${escape(part.name)}</strong><small>${escape(sub)}</small></div>
         ${editable && removable ? statusControl(label,wasExcluded ? 'restore-food' : 'exclude-food',`data-id="${escape(part.foodId)}" aria-label="${escape(part.name)} ${label}"`,'outline') : ''}
       </li>`;
@@ -648,9 +665,9 @@ async function changeDesignPart(button, foodId, action) {
   button.disabled = true;
   body?.setAttribute('aria-busy','true');
   try {
-    const response = await api(`/orders/${encodeURIComponent(context.id)}`,{method:'PATCH',body:{action,foodId}});
+    const response = await api(`/orders/${encodeURIComponent(context.id)}?days=${appState.days}`,{method:'PATCH',body:{action,foodId}});
     const updated = response.account ?? response;
-    if (Array.isArray(updated.orders)) appState.account = updated;
+    if (Array.isArray(updated.orders)) useAccount(updated);
     else await refreshAccount();
     render();
     if (!modal.open || appState.activeModal !== context) return;
@@ -674,8 +691,10 @@ async function changeDesignPart(button, foodId, action) {
 function previewParsed(value) {
   const found = value.pattern ?? {};
   const stored = currentPatternDraft();
-  if (!Object.keys(found).length) throw Error('근무 일정을 찾지 못했어요. “야간 4일, 휴무 2일”처럼 일수나 시간을 넣어 주세요.');
+  if (!Object.keys(found).length) throw Error(list(value.questions).join(' ') || '근무 일정을 찾지 못했어요. 근무일과 휴무일, 또는 시간을 넣어 주세요.');
   openModal('근무표 미리보기', `<form id="parse-modal" class="form-grid">
+    ${value.note ? `<p class="hint">${escape(value.note)}</p>` : ''}
+    ${modelFallbackNote(value.modelStatus) ? `<p class="hint">${escape(modelFallbackNote(value.modelStatus))}</p>` : ''}
     ${(found.startDate || found.cycle) ? field('시작일',textField('startDate',found.startDate ?? stored.startDate,'type="date" required')) : ''}
     ${list(found.cycle).length ? `<ol class="cycle-list">${found.cycle.map((row,index) => cycleRow(row,index,found.cycle.length,true)).join('')}</ol>` : ''}
     ${Object.entries(found.overrides ?? {}).map(([date, override]) => `<label class="checkbox-row"><input name="keepOverride" type="checkbox" value="${escape(date)}" checked><span>${escape(dateLabel(date))} · ${escape(shiftNames[override?.kind] ?? '근무표 복원')}${override?.start ? ` ${escape(override.start)}–${escape(override.end)}` : ''}</span></label>`).join('')}
@@ -885,10 +904,15 @@ async function freshSession() {
   appState.token = session.token;
   try { localStorage.setItem('bamt.session',session.token); } catch { /* Browser-only session stays usable. */ }
 }
+function useAccount(value) {
+  appState.accountRequest++;
+  appState.account = value.account ?? value;
+}
 async function refreshAccount() {
   const days = appState.days;
+  const request = ++appState.accountRequest;
   const result = await api(`/account?days=${days}`);
-  if (days === appState.days) appState.account = result.account ?? result;
+  if (request === appState.accountRequest && days === appState.days) useAccount(result);
 }
 async function loadQuote() {
   const planId = selectedPlan(), days = appState.days;
@@ -980,20 +1004,23 @@ async function loadAnalytics() {
 }
 
 async function mutate(path, method, body, success, close = false) {
-  await api(path,{method,body});
+  const view = await api(`${path}?days=${appState.days}`,{method,body});
+  useAccount(view);
   if (close && modal.open) modal.close();
-  try { await refreshAccount(); }
-  catch (error) {
-    appState.error = error.message;
-    notify('요청은 접수됐어요. 최신 상태를 다시 불러와 주세요.');
-    render();
-    return;
-  }
   appState.patternDraft = null;
   render();
   if (appState.route === 'subscription') void loadQuote();
   if (success) notify(success);
 }
+
+function modelFallbackNote(status) {
+  return ({
+    failed:'외부 분석을 연결하지 못해 기본 분석을 사용했어요.',
+    privacy_blocked:'개인정보로 보이는 내용이 있어 기본 분석을 사용했어요.',
+    unconfigured:'기본 분석을 사용했어요.',
+  })[status] ?? '';
+}
+
 async function submit(event) {
   const form = event.target;
   const accepted = ['pattern-form','parse-form','meal-design-form','receiving-form','subscription-form','voice-form','parse-modal','shift-exception-form','order-form','sub-status-form','dispatch-form'];
@@ -1006,8 +1033,13 @@ async function submit(event) {
   const current = appState.activeModal;
   if (error) error.textContent = '';
   appState.pending = true;
-  const button = event.submitter;
+  const button = event.submitter ?? form.querySelector('button[type=submit]');
+  const originalLabel = button?.textContent;
   if (button) button.disabled = true;
+  if (['meal-design-form','parse-form'].includes(form.id)) {
+    form.setAttribute('aria-busy','true');
+    if (button) button.textContent = form.id === 'meal-design-form' ? '식단 구성 중…' : '근무표 확인 중…';
+  }
   try {
     if (form.id === 'pattern-form') {
       const pattern = currentPatternDraft();
@@ -1016,11 +1048,16 @@ async function submit(event) {
       const text = String(data.text ?? '').trim();
       if (!text) throw Error('근무 일정을 먼저 입력해 주세요.');
       appState.transcript = text;
-      const result = await api('/parse',{method:'POST',body:{text}});
+      const result = await api('/parse',{method:'POST',body:{text,consent:data.modelConsent === 'on'}});
       if (appState.route === 'shifts') previewParsed(result);
     } else if (form.id === 'meal-design-form') {
       const payload = {...pullAllergyPreferences(form), stateText:String(data.stateText ?? '').trim(), modelConsent:data.modelConsent === 'on'};
-      await mutate('/meal-design','POST',payload,'저장한 조건으로 도시락을 구성했어요.');
+      const view = await api(`/meal-design?days=${appState.days}`,{method:'POST',body:payload});
+      useAccount(view);
+      render();
+      const summary = view.mealPlanSummary;
+      const message = summary?.changed ? `일주일 식단 ${summary.changed}건을 바꿨어요.` : mealPlanNotice(view) || '식단을 확인했어요.';
+      notify([message, modelFallbackNote(view.profile?.mealDesign?.modelStatus)].filter(Boolean).join(' '));
       const heading = appState.route === 'meals' ? el('weekly-title') : null;
       heading?.focus({preventScroll:true});
       heading?.scrollIntoView({block:'start'});
@@ -1072,7 +1109,11 @@ async function submit(event) {
     else notify(problem.message);
   } finally {
     appState.pending = false;
-    if (button?.isConnected) button.disabled = false;
+    form.removeAttribute('aria-busy');
+    if (button?.isConnected) {
+      button.disabled = false;
+      button.textContent = originalLabel;
+    }
   }
 }
 function chooseRoute() {
@@ -1171,6 +1212,12 @@ function onClick(event) {
         input.value = example[1];
         input.focus();
       }
+      break;
+    }
+    case 'meal-state-reset': {
+      const form = el('meal-design-form');
+      el('meal-state-input').value = '';
+      form.requestSubmit(form.querySelector('button[type=submit]'));
       break;
     }
     case 'photo-credits': showPhotoCredits(); break;

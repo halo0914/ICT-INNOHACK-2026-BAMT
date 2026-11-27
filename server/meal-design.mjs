@@ -1,9 +1,10 @@
-const mealNutrientKeys = ['kcal', 'carbs', 'protein', 'fat', 'sugar', 'sodium'];
+const mealNutrientKeys = ['kcal', 'carbs', 'protein', 'fat', 'sugar', 'sodium', 'fiber'];
 const mealCoreNutrientKeys = ['kcal', 'carbs', 'protein', 'fat', 'sodium'];
 const mealGoalNotes = {
   balanced: '밥, 메인 요리와 서로 다른 반찬을 고르게 담았어요.',
   protein: '등록된 단백질 수치를 비교해 메인 요리와 반찬을 골랐어요.',
   light: '한 번에 먹는 양과 알려진 열량을 비교해 가볍게 구성했어요.',
+  mild: '매운 양념이 확인된 음식은 제외했어요.',
   moderate: '확인된 나트륨 수치를 비교해 낮은 쪽을 우선했어요.',
 };
 
@@ -19,7 +20,7 @@ const mealIngredientFamilies = [
   { names: ['돼지고기', '돼지', '돈육', '삼겹살', 'pork'] },
   { names: ['생선', '어류', 'fish'], members: ['고등어', '연어', '명태', '황태', '북어', '대구', '가자미', '참치', '멸치', '가쓰오', '까나리', 'salmon', 'mackerel', 'anchovy', 'pollock', 'tuna'], sources: ['피시소스', '액젓', 'fishsauce'] },
   { names: ['갑각류', 'crustacean', 'shellfish'], members: ['새우', '게', '꽃게', '가재', 'shrimp', 'crab', 'lobster'] },
-  { names: ['조개류', '패류', 'shellfish', 'mollusk'], members: ['조개', '굴', '전복', '홍합', '바지락', '가리비', 'oyster', 'mussel', 'clam'], sources: ['굴소스', 'oystersauce'] },
+  { names: ['조개류', '패류', '연체류', 'shellfish', 'mollusk'], members: ['조개', '굴', '전복', '홍합', '바지락', '가리비', '문어', '오징어', '주꾸미', 'oyster', 'mussel', 'clam', 'octopus', 'squid'], sources: ['굴소스', 'oystersauce'] },
   { names: ['견과류', '견과', 'nuts', 'treenuts'], members: ['땅콩', '호두', '아몬드', '캐슈넛', '잣', '피스타치오', 'peanut', 'almond', 'walnut', 'cashew'] },
   { names: ['참깨', '통깨', '참기름', 'sesame'] },
   { names: ['채소', '야채', 'vegetables'], members: ['브로콜리', '시금치', '콩나물', '감자', '당근', '배추'] },
@@ -81,19 +82,44 @@ export function mealPartPermitted(food, preferences = {}) {
   return [...allergens, ...avoids].every(term => !mealFoodContains(term, labels));
 }
 
+export const mealConditionAvoids = ['달걀','대두','밀','글루텐','우유','닭고기','소고기','돼지고기','오리','생선','고등어','연어','멸치','갑각류','새우','조개류','문어','오징어','견과류','땅콩','참깨','메밀','버섯','마늘','양파','고추','브로콜리','두부','감자','배추','시금치','토마토','김치','해조류'];
+
+export function mealConditionDefaults(goal) {
+  return {
+    portion: goal === 'light' ? 'small' : 'regular',
+    protein: goal === 'protein' ? 'high' : 'regular',
+    energy: goal === 'light' ? 'low' : 'regular',
+    spice: goal === 'mild' ? 'mild' : 'any',
+    avoidFried: goal === 'light', avoidIngredients: [],
+  };
+}
+
 export function parseMealIntent(text, legacyPreferences = {}) {
   const sentence = String(text ?? '').normalize('NFKC').toLowerCase();
   let goal = 'balanced';
-  if (/덜\s*짜|짜지\s*않|저염|나트륨|less salty|lower sodium/u.test(sentence)) goal = 'moderate';
-  else if (/가볍게|입맛.{0,8}(?:없|별로)|더부룩|소화.{0,8}(?:안|어렵)|부담.{0,8}(?:덜|없)|light meal/u.test(sentence)) goal = 'light';
-  else if (/운동|헬스|단백질|근력|트레이닝|protein|workout/u.test(sentence)) goal = 'protein';
+  const spicy = /맵지\s*않|(?:매운|자극적|얼큰한|맵거나).{0,16}(?:피하|말고|빼|싫|않)|순한\s*(?:맛|식단)|담백한|mild/u.test(sentence);
+  const wantsLight = /가볍|입맛.{0,12}(?:없|별로|떨어)|더부룩|소화.{0,8}(?:안|어렵)|부담.{0,10}(?:덜|없|스럽지)|무거운.{0,10}(?:싫|말고|피하)|(?:바로|곧)\s*(?:잘|잠)|light meal/u.test(sentence);
+  const wantsProtein = /운동|헬스|단백질|근력|트레이닝|protein|workout/u.test(sentence);
+  const noPreference = /특별.{0,14}(?:없|아니)|아무거나|상관없|기본으로|균형|골고루|보통으로/u.test(sentence);
+  if (spicy) goal = 'mild';
+  else if (/덜\s*짜|짜지\s*않|저염|나트륨|less salty|lower sodium/u.test(sentence)) goal = 'moderate';
+  else if (wantsLight) goal = 'light';
+  else if (wantsProtein) goal = 'protein';
   else if (/체중|식사량.{0,8}(?:줄|적)|소식/u.test(sentence)) goal = 'light';
-  else if (!/균형|골고루|보통으로/u.test(sentence)) {
+  else if (!noPreference) {
     if (['light', 'small'].includes(legacyPreferences.portion) || legacyPreferences.goal === 'light') goal = 'light';
     else if (['high', 'protein', 'more'].includes(legacyPreferences.protein) || legacyPreferences.goal === 'protein') goal = 'protein';
     else if (['low', 'less'].includes(legacyPreferences.sodium)) goal = 'moderate';
   }
-  return { goal, note: mealGoalNotes[goal], provider: 'local' };
+  const conditions = mealConditionDefaults(goal);
+  if (wantsLight) Object.assign(conditions, { portion: 'small', energy: 'low', avoidFried: true });
+  if (wantsProtein) conditions.protein = 'high';
+  if (/푸짐|든든하게|양이\s*많/u.test(sentence) && !wantsLight) conditions.portion = 'large';
+  if (/(?:기름진|튀김|튀긴).{0,12}(?:말고|빼|피|싫)|기름기\s*(?:적|없)/u.test(sentence)) conditions.avoidFried = true;
+  const localAliases = { 달걀: '(?:달걀|계란|난류)', 대두: '(?:대두|콩)', 돼지고기: '(?:돼지고기|돈육)', 소고기: '(?:소고기|쇠고기)', 닭고기: '(?:닭고기|치킨)' };
+  conditions.avoidIngredients = mealConditionAvoids.filter(food => new RegExp((localAliases[food] ?? food)
+    + '(?:은|는|을|를|이|가)?\\s*(?:꼭\\s*)?(?:빼|피하|제외|싫|못\\s*먹|알레르기)', 'u').test(sentence));
+  return { goal, conditions, note: mealGoalNotes[goal], provider: 'local' };
 }
 
 function mealTotals(parts) {
@@ -133,85 +159,100 @@ function mealPartSnapshot(food) {
     mayContain: [...mealLabels(food.mayContain)], crossContact: food.crossContact ?? 'unverified', price: food.price,
     source: structuredClone(food.source ?? null), nutritionBasis: food.nutritionBasis ?? null,
     storage: food.storage ?? null, heating: food.heating ?? null,
+    spicy: mealSpice(food), fried: mealFried(food),
   };
 }
 
-function mealCandidateRank(food, goal, preferences, repeated, used) {
+function mealSpice(food) {
+  if (Number.isInteger(food.spicy)) return food.spicy;
+  return /고추장|고춧가루|매운|청양|김치|매콤/u.test([food.name, ...mealLabels(food.ingredients)].join(' ')) ? 1 : 0;
+}
+function mealFried(food) {
+  return typeof food.fried === 'boolean' ? food.fried : /튀김|튀긴|튀기|돈까스|돈가스/u.test([food.name, food.cookingMethod].join(' '));
+}
+export function mealIntentPermits(food, conditions, preferences) {
+  return (!conditions.avoidFried || !mealFried(food)) && (conditions.spice !== 'mild' || mealSpice(food) === 0)
+    && mealPartPermitted(food, { ...preferences, avoids: [...mealLabels(preferences.avoids), ...conditions.avoidIngredients] });
+}
+
+function mealCandidateRank(food, goal, conditions, preferences, repeated, used, latest) {
   const labels = [food.name, food.mainIngredients ?? food.ingredients].flatMap(mealLabels).map(mealNormalize);
   const liked = mealLabels(preferences.likes).some(term => mealFoodContains(term, labels, false));
   const nutrient = food.nutrition ?? {};
   const safe = key => Number.isFinite(nutrient[key]) && nutrient[key] >= 0 ? nutrient[key] : null;
-  let points = (liked ? 11 : 0) - repeated * 2.25 - (used / food.stock) * 3;
+  let points = (liked ? (latest && goal !== 'balanced' ? 3 : 11) : 0)
+    - repeated * ({ main: 19, rice: 7, side: 8, soup: 10 }[food.category]) - (used / food.stock) * 3;
   points -= mealCoreNutrientKeys.filter(key => safe(key) === null).length * 3.5;
-  if (goal === 'protein') points += safe('protein') === null ? -5 : Math.min(safe('protein'), 45) * .68;
-  if (goal === 'light') points -= (safe('kcal') ?? 220) * .045 + food.servingGrams * .035;
-  if (goal === 'moderate' || ['low', 'less'].includes(preferences.sodium)) points -= (safe('sodium') ?? 280) * .018;
+  if (conditions.protein === 'high') points += safe('protein') === null ? -6 : Math.min(safe('protein'), 55) * 1.55;
+  if (conditions.energy === 'low') points -= (safe('kcal') ?? 280) * .09 + (safe('fat') ?? 12) * .35;
+  if (conditions.portion === 'small') points -= food.servingGrams * .04;
+  if (goal === 'moderate' || (!latest && ['low', 'less'].includes(preferences.sodium))) points -= (safe('sodium') ?? 330) * .035;
   return { food, points, liked };
 }
 
-function mealSideOptions(sides, goal, sideLimit) {
-  const limit = Math.min(goal === 'light' ? 2 : 3, sideLimit ?? 3);
-  if (limit === 0) return [{ items: [], price: 0, points: 0 }];
-  const groups = [];
-  for (let a = 0; a < sides.length; a++) {
-    if (limit === 1) {
-      groups.push([sides[a]]);
-      continue;
-    }
-    for (let b = a + 1; b < sides.length; b++) {
-      const pair = [sides[a], sides[b]];
-      groups.push(pair);
-      if (limit === 3) {
-        for (let c = b + 1; c < sides.length; c++) groups.push([...pair, sides[c]]);
-      }
-    }
-  }
-  return groups.map(items => ({
-    items, price: items.reduce((sum, entry) => sum + entry.food.price, 0),
-    points: items.reduce((sum, entry) => sum + entry.points, (items.length - 2) * 3.5),
-  }));
+function mealBeam(choices) {
+  const ranked = choices.sort((a, b) => b.points - a.points || a.price - b.price || a.key.localeCompare(b.key));
+  const kept = new Map(ranked.slice(0, 9).map(choice => [choice.key, choice]));
+  const cheapest = ranked.reduce((best, choice) => !best || choice.price < best.price ? choice : best, null);
+  if (cheapest) kept.set(cheapest.key, cheapest);
+  return [...kept.values()];
 }
 
-export function composeMeal({ foods, areaId, preferences = {}, goal = 'balanced', usage = {}, recent = [], phase = 'post', sideLimit, omitSoup = false }) {
+function mealExtend(choices, candidates, budget, bonus = 0) {
+  const next = new Map();
+  for (const choice of choices) {
+    for (const item of candidates) {
+      const price = choice.price + item.food.price;
+      if (price > budget || choice.items.some(existing => existing.food.id === item.food.id)) continue;
+      const items = [...choice.items, item];
+      const key = items.map(entry => entry.food.id).sort().join('/');
+      if (!next.has(key)) next.set(key, { items, key, price, points: choice.points + item.points + bonus });
+    }
+  }
+  return mealBeam([...next.values()]);
+}
+
+export function composeMeal({ foods, areaId, preferences = {}, goal = 'balanced', conditions, usage = {}, recent = [], phase = 'post', sideLimit, omitSoup = false }) {
   if (!Array.isArray(foods) || !areaId) return null;
   if (!Object.hasOwn(mealGoalNotes, goal)) goal = 'balanced';
-  const groups = { rice: [], main: [], side: [], soup: [] };
+  const latest = Boolean(conditions);
+  const intent = { ...mealConditionDefaults(goal), ...conditions };
+  const groups = { rice: [], main: [], side: [], soup: [] }, seen = new Set();
   const recentIds = recent.flatMap(entry => typeof entry === 'string' ? entry
     : (entry?.parts ?? []).filter(part => !entry.excludedIds?.includes(part.foodId)).map(part => part.foodId)).slice(-48);
   for (const food of foods) {
     if (!food?.id || !Object.hasOwn(groups, food.category) || food.available !== true
+      || (latest && food.nutritionConfidence === 'unverified')
       || !Array.isArray(food.areaIds) || !food.areaIds.includes(areaId)
       || (food.phases && !food.phases.includes(phase))
       || !Number.isFinite(food.price) || food.price < 0 || !Number.isFinite(food.servingGrams) || food.servingGrams <= 0
-      || !Number.isFinite(food.stock) || !mealPartPermitted(food, preferences)) continue;
+      || !Number.isFinite(food.stock) || !mealIntentPermits(food, intent, preferences) || seen.has(food.id)) continue;
     const count = usage instanceof Map ? usage.get(food.id) : usage?.[food.id];
     const used = Number.isFinite(count) && count >= 0 ? count : 0;
     if (used >= food.stock) continue;
     const repeated = recentIds.filter(id => id === food.id).length;
-    if (!groups[food.category].some(item => item.food.id === food.id)) {
-      groups[food.category].push(mealCandidateRank(food, goal, preferences, repeated, used));
-    }
+    seen.add(food.id);
+    groups[food.category].push(mealCandidateRank(food, goal, intent, preferences, repeated, used, latest));
   }
   for (const candidates of Object.values(groups)) candidates.sort((a, b) => a.food.id.localeCompare(b.food.id));
-  const sides = mealSideOptions(groups.side, goal, sideLimit);
-  const soups = goal === 'light' && !omitSoup ? [null, ...groups.soup] : [null];
   const budget = Number(preferences.budget) > 0 ? Number(preferences.budget) : Infinity;
-  let best = null;
-  for (const rice of groups.rice) {
-    for (const main of groups.main) {
-      for (const side of sides) {
-        for (const soup of soups) {
-          const price = rice.food.price + main.food.price + side.price + (soup?.food.price ?? 0);
-          if (price > budget) continue;
-          const points = rice.points + main.points + side.points + (soup ? soup.points + 4 : 0);
-          if (!best || points > best.points) best = { rice, main, side, soup, points };
-        }
-      }
-    }
+  const withRice = mealExtend([{ items: [], key: '', points: 0, price: 0 }], groups.rice, budget);
+  let choices = mealExtend(withRice, groups.main, budget);
+  if (latest && intent.protein === 'high' && intent.portion === 'large') {
+    choices = mealBeam([...choices, ...mealExtend(choices, groups.main, budget, -23)]);
   }
+  const maxSides = Math.min(sideLimit ?? 4, intent.portion === 'small' ? 2 : intent.portion === 'large' ? 4 : 3);
+  const minSides = Math.min(2, maxSides);
+  const completed = minSides ? [] : [...choices];
+  for (let count = 1; count <= maxSides && choices.length; count++) {
+    choices = mealExtend(choices, groups.side, budget, count > 2 ? 4 : 0);
+    if (count >= minSides) completed.push(...choices);
+  }
+  if (!omitSoup && goal === 'light') completed.push(...mealExtend(mealBeam([...completed]), groups.soup, budget, 4));
+  const best = mealBeam(completed)[0];
   if (!best) return null;
-  const chosen = [best.rice, best.main, ...best.side.items, ...(best.soup ? [best.soup] : [])];
+  const chosen = best.items;
   const reasons = [mealGoalNotes[goal], '해당 생활권의 시연 공급 품목과 예산을 확인했어요.'];
   if (chosen.some(item => item.liked)) reasons.push('좋아한다고 알려준 재료를 포함했어요.');
-  return updateMealExclusions({ version: 1, goal, parts: chosen.map(item => mealPartSnapshot(item.food)), reasons }, []);
+  return updateMealExclusions({ version: 2, goal, parts: chosen.map(item => mealPartSnapshot(item.food)), reasons }, []);
 }

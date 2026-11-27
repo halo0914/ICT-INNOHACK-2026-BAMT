@@ -1,7 +1,7 @@
 import { templates, koreaDate, addDays, generateSchedule } from './schedule.mjs';
 import { assignMeals, recommend } from './recommend.mjs';
 import { parseMealIntent, updateMealExclusions } from './meal-design.mjs';
-import { assignModularOrders, modularAllergyWarning, modularChoiceError, modularWeeklyPlan } from './meal-orders.mjs';
+import { assignModularOrders, modularAllergyWarning, modularChoiceError, modularPlanSummary, modularWeeklyPlan } from './meal-orders.mjs';
 
 const BAMT_PLANS = [
   { id: 'post', name: '퇴근 식단 구독', price: 89000, phases: ['post'] },
@@ -159,13 +159,18 @@ function bamtForecast(account, catalog, now, days, fromDate = koreaDate(now)) {
 }
 function bamtEnableMealDesign(account) {
   if (account.profile.mealDesign) return account;
-  return { ...account, profile: { ...account.profile, mealDesign: parseMealIntent('', account.profile.preferences) } };
+  return { ...account, profile: { ...account.profile, mealDesign: parseMealIntent('') } };
 }
-function bamtSetMealDesign(account, input, analysis) {
-  const preferences = bamtPreferencePatch(account.profile.preferences, {
-    ...('likes' in input && { likes: input.likes }), allergens: input.allergens, allergyStatus: input.allergyStatus
-  });
-  return { ...account, profile: { ...account.profile, preferences, mealDesign: analysis } };
+function bamtSetMealDesign(account, input, analysis, now, requestedAt) {
+  const preferences = bamtPreferencePatch(account.profile.preferences, Object.fromEntries(
+    ['likes','allergens','allergyStatus'].filter(key => Object.hasOwn(input,key)).map(key => [key,input[key]])));
+  if (!analysis) return account;
+  const { mealDesign: old, mealDesignHistory, mealDraft, ...profile } = account.profile;
+  if (old?.requestedAt > requestedAt) bamtProblem(409, 'newer_meal_design', '더 최근에 입력한 식단이 이미 저장됐어요. 다시 확인해 주세요.');
+  const history = [...(mealDesignHistory ?? [])];
+  if (old?.appliedAt) history.push({ revision: old.revision, recordedAt: old.appliedAt });
+  return { ...account, profile: { ...profile, preferences, mealDesignHistory: history.slice(-8),
+    mealDesign: { ...analysis, revision: (old?.revision ?? 0) + 1, appliedAt: new Date(now).toISOString(), requestedAt } } };
 }
 function bamtAtTime(order, now) {
   if (order.status !== 'planned' && order.status !== 'locked') return order;
@@ -187,6 +192,7 @@ function bamtReconcile(account, catalog, now, refreshMenus = false) {
   const receipt = { areaId, mode, pickupId };
   const rows = active ? next.flatMap(work => work.deliveries.filter(item => (item.mealId || item.design) && item.receiveAt
     && Date.parse(item.cutoffAt) > now).map(item => ({ ...item, workDate: work.workDate, status: 'planned', receipt }))) : [];
+  const unavailable = new Map(next.flatMap(work => work.deliveries.filter(order => order.status === 'unavailable').map(order => [order.id, order.reason])));
   const eligible = modular ? null : Object.fromEntries(['post', 'pre'].map(phase => [phase,
     new Set(recommend(catalog.meals, account.profile, phase).map(item => item.mealId))]));
   const candidates = new Map(rows.map(row => [row.id, row]));
@@ -196,7 +202,7 @@ function bamtReconcile(account, catalog, now, refreshMenus = false) {
     const nextOrder = candidates.get(id);
     if (!nextOrder) {
       candidates.set(id, value.status === 'cancelled' ? value : { ...value, status: 'cancelled',
-        reason: active ? '근무일 또는 수령 조건이 변경됐어요.' : '구독 상태가 변경됐어요.' });
+        reason: active ? unavailable.get(id) ?? '근무일 또는 수령 조건이 변경됐어요.' : '구독 상태가 변경됐어요.' });
     } else if (!modular && (!refreshMenus || value.manual) && value.status === 'planned' && eligible[nextOrder.phase].has(value.mealId)) {
       candidates.set(id, { ...nextOrder, mealId: value.mealId, ...(value.manual && { manual: true }) });
     }
@@ -204,8 +210,27 @@ function bamtReconcile(account, catalog, now, refreshMenus = false) {
   return { ...account, orders: [...candidates.values()].sort((a, b) => a.receiveAt.localeCompare(b.receiveAt) || a.id.localeCompare(b.id)) };
 }
 
-function bamtView(account, catalog, now, days, phase) {
-  const forecast = bamtForecast(account, catalog, now, days);
+function bamtWeekForecast(account, catalog, now) {
+  return bamtForecast(account, catalog, now, 8, addDays(koreaDate(now), -1));
+}
+
+function bamtWeekly(account, catalog, now, orders = account.orders, forecast = bamtWeekForecast(account, catalog, now)) {
+  return modularWeeklyPlan(forecast, orders, now,
+    ['active', 'paused'].includes(account.subscription?.status));
+}
+
+function bamtStoreMealDraft(account, catalog, now) {
+  if (['active', 'paused'].includes(account.subscription?.status)) return account;
+  const deliveries = bamtWeekly(account, catalog, now).flatMap(day => day.deliveries)
+    .filter(item => item.status === 'planned' && item.design).map(({ id, design }) => ({ id, design }));
+  return { ...account, profile: { ...account.profile, mealDraft: { revision: account.profile.mealDesign.revision, deliveries } } };
+}
+
+function bamtView(account, catalog, now, days, phase, previousWeek) {
+  const weekForecast = bamtWeekForecast(account, catalog, now);
+  const weekRows = new Map(weekForecast.map(work => [work.workDate, work]));
+  const forecast = account.profile.mealDesign ? bamtRawSchedule(account, catalog, now, days).map(work => weekRows.get(work.workDate) ?? work)
+    : bamtForecast(account, catalog, now, days);
   const preferences = account.profile.preferences;
   const visibleOrders = account.orders.map(order => {
     const mealSafetyNote = modularAllergyWarning(order, catalog.meals, preferences);
@@ -222,11 +247,12 @@ function bamtView(account, catalog, now, days, phase) {
     const pastOrders = (orderDates.get(work.workDate) ?? []).filter(order => !deliveryIds.has(order.id));
     return { ...work, deliveries: [...work.deliveries.map(item => orders.get(item.id) ?? item), ...pastOrders] };
   });
-  const profile = { ...account.profile, preferences: { ...preferences,
+  const { mealDraft, ...publicProfile } = account.profile;
+  const profile = { ...publicProfile, preferences: { ...preferences,
     allergyStatus: preferences.allergyStatus ?? (preferences.allergens?.length ? 'specified' : 'unset') } };
-  const weekly = modularWeeklyPlan(bamtForecast(account, catalog, now, 8, addDays(koreaDate(now), -1)),
-    visibleOrders, now, ['active', 'paused'].includes(account.subscription?.status));
-  return { ...account, profile, orders: visibleOrders, schedule, weekly, recommendations: recommend(catalog.meals, account.profile, phase) };
+  const weekly = bamtWeekly(account, catalog, now, visibleOrders, weekForecast);
+  return { ...account, profile, orders: visibleOrders, schedule, weekly, mealPlanSummary: modularPlanSummary(weekly, account, previousWeek),
+    recommendations: recommend(catalog.meals, account.profile, phase) };
 }
 
 function bamtChangeOrder(account, id, input, catalog, now) {

@@ -31,10 +31,10 @@ const json = async name => JSON.parse(await readFile(path('data/' + name + '.jso
 const meals = (await json('meals')).map(meal => ({ ...meal, image: mealPhotoFor(meal.id)?.large?.path ?? null }));
 const foods = await json('foods');
 for (const food of foods) {
-  if (!assets[food.image]) throw new Error(`Missing component image for ${food.id}`);
+  if (food.image && !assets[food.image]) throw new Error(`Missing component image for ${food.id}`);
 }
 const catalog = { ...(await json('regions')), meals, foods };
-const units = ['schedule', 'recommend', 'language', 'meal-design', 'meal-orders', 'account', 'api'];
+const units = ['schedule', 'recommend', 'model', 'language', 'meal-design', 'meal-orders', 'account', 'api'];
 const code = await Promise.all(units.map(async name => {
   const source = await readFile(path('server/' + name + '.mjs'), 'utf8');
   // The audited Worker uses Web APIs only. Bundle sibling named imports into one entry.

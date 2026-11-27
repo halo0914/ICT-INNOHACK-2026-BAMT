@@ -17,6 +17,7 @@ NUTRIENTS = {
     "fat": "1004",
     "sugar": "2000",
     "sodium": "1093",
+    "fiber": "1079",
 }
 ARCHIVE_SHA256 = "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
 CATALOG = Path(__file__).resolve().parents[1] / "data" / "foods.json"
@@ -66,6 +67,25 @@ def serving_estimate(records, reference):
     return totals
 
 
+def validate_recipes(catalog):
+    ids = set()
+    for item in catalog:
+        food_id = item["id"]
+        if food_id in ids:
+            raise ValueError(f"Duplicate food ID: {food_id}")
+        ids.add(food_id)
+        if item["category"] not in {"rice", "main", "side", "soup"}:
+            raise ValueError(f"{food_id}: invalid food category")
+        if item["spicy"] not in (0, 1, 2) or type(item["fried"]) is not bool:
+            raise ValueError(f"{food_id}: invalid cooking attributes")
+        records = item["source"]["records"]
+        if not records or any(record["grams"] <= 0 for record in records):
+            raise ValueError(f"{food_id}: recipe requires positive component weights")
+        weight = sum(Decimal(str(record["grams"])) for record in records)
+        if weight != Decimal(str(item["servingGrams"])):
+            raise ValueError(f"{food_id}: recipe weights do not sum to the serving weight")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
@@ -76,6 +96,7 @@ def main():
         parser.error("The USDA archive SHA-256 does not match the pinned source.")
 
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    validate_recipes(catalog)
     record_ids = {
         record["fdcId"]
         for item in catalog
@@ -85,13 +106,13 @@ def main():
     names, reference = load_references(args.archive, record_ids)
     for item in catalog:
         records = item["source"]["records"]
-        weight = sum(Decimal(str(record["grams"])) for record in records)
-        if weight != Decimal(str(item["servingGrams"])):
-            raise ValueError(f"{item['id']}: recipe weights do not sum to the serving weight")
         for record in records:
             if record["fdcId"] is not None:
                 record["description"] = names[record["fdcId"]]
         item["nutrition"] = serving_estimate(records, reference)
+        item["nutritionConfidence"] = (
+            "unverified" if item["nutrition"]["kcal"] is None else "ingredient-estimate"
+        )
     CATALOG.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n",
                        encoding="utf-8", newline="\n")
     print(f"Updated {len(catalog)} foods from {len(record_ids)} pinned USDA records.")

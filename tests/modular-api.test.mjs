@@ -24,7 +24,7 @@ test('A, B: current condition produces registered Korean foods on seven receipt 
   const { request, guest } = mealFixture(t);
   const token = await guest();
   const catalog = (await request('catalog')).data;
-  assert.equal(catalog.foods.length, 15);
+  assert.ok(catalog.foods.length >= 70);
   const result = await request('meal-design', 'POST', token, {
     stateText: '운동 후 단백질을 먹고 싶어요. QA 문장',
     likes: ['닭고기'], allergens: ['달걀'], allergyStatus: 'specified'

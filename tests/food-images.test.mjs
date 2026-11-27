@@ -23,8 +23,11 @@ test('legacy menu mappings restore the original photographs and components have 
   }
   assert.equal(urls.size, 6);
   for (const meal of meals) assert.equal(meal.image, mealPhotoFor(meal.id).large.path);
-  assert.equal(foods.length, 15);
-  for (const food of foods) {
+  assert.ok(foods.length >= 70);
+  const illustrated = foods.filter(food => food.image);
+  assert.equal(illustrated.length, 15);
+  assert.ok(foods.filter(food => !food.image).every(food => food.image === null));
+  for (const food of illustrated) {
     assert.ok(!urls.has(food.image), food.image);
     const result = await worker.fetch(new Request('http://bamt.test' + food.image), {});
     assert.equal(result.status, 200);

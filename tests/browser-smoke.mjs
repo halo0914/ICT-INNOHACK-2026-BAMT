@@ -136,7 +136,7 @@ try {
   }
   await change('#natural-input', '그냥 좋은 저녁이에요.');
   await submit('#parse-form');
-  await until(() => has('근무 일정을 찾지 못했어요'), 'unrecognized text has a recovery example');
+  await until(() => run("Boolean(document.querySelector('#parse-form [data-form-error]').textContent.trim())"), 'unrecognized text asks for a schedule detail');
   assert.ok(!(await present('dialog[open]')));
   await change('#natural-input', '야간 4일 근무하고 2일 쉬어요. 오후 7시에 출근해서 오전 7시에 퇴근해요. 이번 주기는 오늘부터 시작해요.');
   await submit('#parse-form');
@@ -214,8 +214,11 @@ try {
   await until(() => present('[data-order-action=skip]'), 'upcoming delivery entry');
   const booked = await own();
   const selected = booked.orders.find(item => item.status === 'planned'
-    && item.design?.parts.some(part => part.foodId === 'side-broccoli'));
-  assert.ok(selected, 'eligible order contains broccoli');
+    && item.design?.parts.some(part => part.category === 'side'));
+  assert.ok(selected, 'eligible order contains a removable side');
+  const sideId = selected.design.parts.find(part => part.category === 'side').foodId;
+  const removeSide = `dialog [data-action=exclude-food][data-id="${sideId}"]`;
+  const restoreSide = `dialog [data-action=restore-food][data-id="${sideId}"]`;
   const detail = `[data-action=design-detail][data-id="${selected.id}"]`;
   const openDetails = async () => {
     await until(() => present(detail), 'specific delivery action');
@@ -225,16 +228,16 @@ try {
   await openDetails();
   assert.ok(await noFiller());
   assert.ok(await run("Array.from(document.querySelectorAll('dialog [data-action=exclude-food]')).every(button=>button.dataset.id.startsWith('side-'))"));
-  await click('dialog [data-action=exclude-food][data-id=side-broccoli]');
-  await until(() => present('dialog [data-action=restore-food][data-id=side-broccoli]'), 'broccoli excluded');
+  await click(removeSide);
+  await until(() => present(restoreSide), 'side excluded');
   const edited = (await own()).orders.find(row => row.id === selected.id);
   assert.equal(edited.receiveAt, selected.receiveAt);
   assert.ok(edited.design.totals.kcal < selected.design.totals.kcal);
-  assert.ok(!edited.design.packing.some(part => part.foodId === 'side-broccoli'));
+  assert.ok(!edited.design.packing.some(part => part.foodId === sideId));
   assert.deepEqual(edited.design.parts.map(part => part.foodId), selected.design.parts.map(part => part.foodId));
   await send('Page.reload');
   await openDetails();
-  assert.ok(await present('dialog [data-action=restore-food][data-id=side-broccoli]'));
+  assert.ok(await present(restoreSide));
   for (const [width, height] of [[320,760],[390,844],[1440,1000]]) {
     await dimensions(width, height, width < 600);
     assert.ok(await run("(()=>{const d=document.querySelector('dialog[open]');return d.scrollWidth<=d.clientWidth+1})()"), width + ' modal overflow');
@@ -242,8 +245,8 @@ try {
     await screenshot('detail-' + width + '.png');
   }
   await dimensions(390, 844, true);
-  await click('dialog [data-action=restore-food][data-id=side-broccoli]');
-  await until(() => present('dialog [data-action=exclude-food][data-id=side-broccoli]'), 'broccoli restored');
+  await click(restoreSide);
+  await until(() => present(removeSide), 'side restored');
   const restored = (await own()).orders.find(row => row.id === selected.id);
   assert.deepEqual(restored.design.totals, selected.design.totals);
   assert.deepEqual(restored.design.packing, selected.design.packing);
@@ -276,7 +279,7 @@ try {
   assert.deepEqual(exceptions, []);
   console.log(JSON.stringify({ browser: metadata.Browser, health, voiceConstructor: voice,
     checked: ['320px mobile', '390px mobile', '1440px desktop', 'meal cards', 'NanumSquare', 'calendar', 'shift labels and persisted text', 'voice denial and persisted transcript', 'meal construction and allergy exclusion',
-      'mock subscription', 'broccoli removal, reload, restore and packing', 'skip and reload', 'dispatch', 'storage degraded mode'], exceptions }));
+      'mock subscription', 'side removal, reload, restore and packing', 'skip and reload', 'dispatch', 'storage degraded mode'], exceptions }));
 } finally {
   websocket?.close();
   if (chrome?.exitCode === null) chrome.kill();
