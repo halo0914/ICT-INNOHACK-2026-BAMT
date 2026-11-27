@@ -139,10 +139,13 @@ function bamtPatternPatch(previous, values) {
     pattern.startDate = values.startDate;
   }
   if ('templateId' in values) {
-    const template = templates.find(item => item.id === values.templateId);
+    // The removed demo option (V10 L2) is read as a custom schedule so saved accounts keep working.
+    const templateId = values.templateId === 'late-night-demo' ? 'custom' : values.templateId;
+    const template = templates.find(item => item.id === templateId);
     if (!template) bamtInvalid('근무 유형을 선택해 주세요.');
+    const previousId = previous.templateId === 'late-night-demo' ? 'custom' : previous.templateId;
     pattern.templateId = template.id;
-    if (values.templateId !== previous.templateId && !('cycle' in values)) pattern.cycle = template.cycle;
+    if (template.id !== previousId && !('cycle' in values)) pattern.cycle = template.cycle;
   }
   if ('cycle' in values) {
     if (!Array.isArray(values.cycle) || values.cycle.length < 1 || values.cycle.length > 30) bamtInvalid('근무 주기는 1~30일 범위입니다.');

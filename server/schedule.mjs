@@ -15,13 +15,11 @@ export const templates = [
   { id: 'fixed-night', name: '고정 야간근무', cycle: [night, night, night, night, off, off] },
   { id: 'two-two', name: '2조 2교대', cycle: [day, day, night, night, off, off] },
   { id: 'three-two', name: '3조 2교대', cycle: [day, day, off, night, night, off] },
-  { id: 'three-shift', name: '3교대', cycle: [morning, evening, late] },
+  // Representative examples only; workplaces differ, so the UI asks the user to check days and times.
+  { id: 'three-shift', name: '3교대 예시 (각 2일, 휴무 2일)', cycle: [morning, morning, evening, evening, late, late, off, off] },
   { id: 'four-two', name: '4조 2교대', cycle: [day, day, off, off, night, night, off, off] },
   { id: 'four-three', name: '4조 3교대', cycle: [morning, morning, evening, evening, late, late, off, off] },
   { id: 'custom', name: '직접 설정', cycle: [night, off] },
-  { id: 'late-night-demo', name: '심야근무 시연 (23:10 출근)', cycle: [
-    { kind:'night', start:'23:10', end:'08:00' }, { kind:'night', start:'23:10', end:'08:00' }, off, off, off, off, off
-  ] }
 ];
 
 function asDate(value) {

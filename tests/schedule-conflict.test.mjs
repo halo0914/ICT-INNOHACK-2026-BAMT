@@ -56,3 +56,15 @@ test('M6: a delivery ruled out only by the sleep time says so instead of a gener
   assert.equal(blocked.status, 'unavailable');
   assert.match(blocked.reason, /수면시간 이후/);
 });
+
+test('L2: the demo-only shift option is gone and a saved demo schedule keeps its cycle', async () => {
+  const { templates } = await import('../server/schedule.mjs');
+  const { patchBamtAccount } = await import('../server/account.mjs');
+  assert.ok(!templates.some(item => /시연/.test(item.name)), 'no demo wording in the shift types');
+  assert.ok(templates.find(item => item.id === 'three-shift').cycle.some(day => day.kind === 'off'), '3교대 example has days off');
+  const demoCycle = [{ kind: 'night', start: '23:10', end: '08:00' }, { kind: 'off' }];
+  const saved = { profile: {}, pattern: { templateId: 'late-night-demo', startDate: '2026-11-27', cycle: demoCycle, overrides: {} } };
+  const next = patchBamtAccount(saved, { pattern: { templateId: 'late-night-demo' } }, { areas: [] });
+  assert.equal(next.pattern.templateId, 'custom');
+  assert.deepEqual(next.pattern.cycle, demoCycle);
+});
