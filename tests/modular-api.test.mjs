@@ -46,6 +46,17 @@ test('A, B: current condition produces registered Korean foods on seven receipt 
   assert.ok(!JSON.stringify(result.data).includes('QA 문장'));
 });
 
+test('a condition and allergy-only form keeps legacy food preferences intact', async t => {
+  const { request, guest } = mealFixture(t);
+  const token = await guest();
+  await request('account', 'PATCH', token, { profile: { preferences: { likes: ['브로콜리'], avoids: ['생선'] } } });
+  const response = await request('meal-design', 'POST', token, { stateText: '가볍게', allergens: [], allergyStatus: 'none' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.data.profile.preferences.likes, ['브로콜리']);
+  assert.deepEqual(response.data.profile.preferences.avoids, ['생선']);
+  assert.equal(response.data.profile.mealDesign.goal, 'light');
+});
+
 test('C–F: exclusions, nutritional totals and packing survive reads and replanning', async t => {
   const { request, guest } = mealFixture(t);
   const token = await guest();

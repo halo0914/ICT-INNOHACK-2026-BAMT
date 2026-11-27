@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const chromePath = process.env.BAMT_CHROME || 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe';
 const hosted = process.env.BAMT_SMOKE_SITE ? new URL(process.env.BAMT_SMOKE_SITE) : null;
 if (hosted && hosted.origin !== 'https://bamt-innohack-2026.kh103229.chatgpt.site') throw Error('Unexpected BAMT smoke target');
-const output = resolve('.local', 'modular-qa', hosted ? 'live' : 'local');
+const output = resolve('.local', 'ux-qa', hosted ? 'hosted-smoke' : 'local');
 await mkdir(output, { recursive: true });
 const fixture = await mkdtemp(join(output, 'fixture-'));
 const server = hosted ? null : spawn(process.execPath, ['server/local.mjs'], {
@@ -72,6 +72,8 @@ try {
   const click = selector => run('document.querySelector(' + JSON.stringify(selector) + ').click()');
   const change = (selector, value) => run(`(()=>{const input=document.querySelector(${JSON.stringify(selector)});input.value=${JSON.stringify(value)};input.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   const submit = selector => run('document.querySelector(' + JSON.stringify(selector) + ').requestSubmit()');
+  const own = () => run("(async()=>{const r=await fetch('/api/account?days=30',{headers:{authorization:'Bearer '+localStorage.getItem('bamt.session')}});return r.json()})()");
+  const noFiller = () => run("!/AI 생성 예시|AI 추천 예시|입력 내용을 규칙으로 분석했어요|교대근무표를 기준으로 받을 식단이에요|도시락을 구성하는 완조리 음식이에요|좋아하는 식재료|좋아하는 재료/.test(document.body.innerText)");
   const nav = async route => {
     await run('location.hash=' + JSON.stringify(route));
     await until(() => run('location.hash===' + JSON.stringify('#' + route)), route);
@@ -90,19 +92,23 @@ try {
   assert.equal(await run("new URL(document.querySelector('.hero-photo img').currentSrc).pathname"), '/assets/hero.jpg');
   assert.ok(await has('앞으로 일주일 식단'));
   assert.ok(await has('전체 메뉴'));
+  assert.ok(await noFiller());
+  assert.equal(await run("document.querySelectorAll('#menu [data-menu-id]').length"), 6);
+  assert.ok(await run("Array.from(document.querySelectorAll('#menu [data-menu-id]')).every(el=>el.querySelector('img')&&el.querySelector('.menu-price')&&el.querySelector('h3'))"));
+  assert.ok(await run("(async()=>{const title=document.getElementById('weekly-title');const fonts=await document.fonts.load('800 24px NanumSquare',title.textContent);return getComputedStyle(title).fontFamily.includes('NanumSquare') && fonts.some(face=>face.status==='loaded')})()"));
   assert.equal(await run("[...document.querySelectorAll('main h2')].some(x=>x.textContent.includes('추천 식단')||x.textContent.includes('퇴근 후 메뉴'))"), false);
   await screenshot('desktop.png');
   await dimensions(390, 844, true);
   assert.ok(await run('document.documentElement.scrollWidth <= innerWidth'));
   await screenshot('mobile.png');
-  await click('[data-action=food-category][data-id=main]');
-  const foodDetail = '[data-action=component-detail][data-id=main-chicken]';
-  await until(() => present(foodDetail), 'whole menu food');
+  const foodDetail = '#menu [data-action=meal-detail][data-id=chicken-tofu]';
+  await until(() => present(foodDetail), 'whole meal card');
   for (const width of [320, 390, 1440]) {
     await dimensions(width, width < 600 ? 844 : 1000, width < 600);
     assert.ok(await run(`(()=>{const button=document.querySelector('${foodDetail}');return button.scrollWidth<=button.clientWidth+1&&getComputedStyle(button).whiteSpace==='nowrap'})()`), width + ' detail button clip');
     await click(foodDetail);
     await until(() => present('dialog[open] .heating-label'), 'heating details');
+    assert.ok(await noFiller());
     assert.ok(await run("(()=>{const label=document.querySelector('dialog .heating-label');const range=document.createRange();range.selectNodeContents(label);return range.getClientRects().length===1&&document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth+1})()"), width + ' heating label wrap');
     await screenshot('heating-' + width + '.png');
     await click('dialog [data-action=dialog-close]');
@@ -111,6 +117,12 @@ try {
 
   await nav('shifts');
   await until(() => present('#pattern-form'), 'shift form');
+  for (const width of [320,390,1440]) {
+    await dimensions(width, width < 600 ? 844 : 1000, width < 600);
+    assert.ok(await run("(()=>{const e=document.querySelector('#pattern-form [data-cycle-row]:not(.is-off)');return e.innerText.includes('근무 구분')&&e.innerText.includes('출근 시간')&&e.innerText.includes('퇴근 시간')&&e.innerText.includes('다음 날')&&e.scrollWidth<=e.clientWidth+1})()"), width + ' shift labels');
+    assert.ok(await run("Array.from(document.querySelectorAll('#pattern-form [data-cycle-row]:not(.is-off) input[type=time]')).every(input=>input.clientWidth>=115&&input.labels.length===1)"), width + ' readable time controls');
+  }
+  await dimensions(390, 844, true);
   assert.equal(await run("document.querySelectorAll('[data-action=shift-day]').length"), 30);
   await click('[data-action=days][data-id="14"]');
   await until(() => run("document.querySelectorAll('[data-action=shift-day]').length===14"), '14-day forecast');
@@ -122,16 +134,38 @@ try {
     await submit('#voice-form');
     await until(() => present('#voice-status.inline-error'), 'real microphone permission-denied fallback');
   }
-  await change('#natural-input', '저녁 7시에 출근하고 아침 7시에 퇴근해. 야간근무 4일 하고 이틀 쉬어.');
+  await change('#natural-input', '그냥 좋은 저녁이에요.');
+  await submit('#parse-form');
+  await until(() => has('근무 일정을 찾지 못했어요'), 'unrecognized text has a recovery example');
+  assert.ok(!(await present('dialog[open]')));
+  await change('#natural-input', '야간 4일 근무하고 2일 쉬어요. 오후 7시에 출근해서 오전 7시에 퇴근해요. 이번 주기는 오늘부터 시작해요.');
   await submit('#parse-form');
   await until(() => present('#parse-modal'), 'structured natural-language preview');
   assert.equal(await run("document.querySelector('#parse-modal [name=cycleStart]').value"), '19:00');
+  assert.equal(await run("document.querySelectorAll('#parse-modal [data-cycle-row].is-off').length"), 2);
+  assert.equal(await run("document.querySelector('#parse-modal [name=startDate]').value"), await run("new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())"));
   await submit('#parse-modal');
-  await until(() => has('확인한 내용을 반영했어요'), 'apply preview');
+  await until(() => has('근무표를 저장했어요.'), 'apply text preview');
+  await run(`window.SpeechRecognition=class{
+    start(){this.onstart();this.onresult({results:[[{transcript:'4일은 야간, 2일은 휴무예요. 출근은 오후 8시, 퇴근은 오전 7시.'}]]});this.onend()}
+  }`);
+  await click('#parse-form [data-action=voice]');
+  await submit('#voice-form');
+  await until(() => run("document.querySelector('#natural-input').value.includes('오후 8시')"), 'shift transcript feeds the text form');
+  assert.equal((await own()).pattern.cycle[0].start, '19:00');
+  await submit('#parse-form');
+  await until(() => present('#parse-modal'), 'voice uses schedule preview');
+  assert.equal(await run("document.querySelector('#parse-modal [name=cycleStart]').value"), '20:00');
+  await submit('#parse-modal');
+  await until(() => run("document.querySelector('#pattern-form [name=cycleStart]').value==='20:00'"), 'applied schedule visible in form');
+  await send('Page.reload');
+  await until(() => run("document.querySelector('#pattern-form [name=cycleStart]')?.value==='20:00'"), 'shift edit persisted after reload');
+  assert.equal((await own()).pattern.cycle[0].start, '20:00');
 
   await nav('meals');
   await until(() => present('#meal-design-form'), 'simplified meal design');
-  const own = () => run("(async()=>{const r=await fetch('/api/account?days=30',{headers:{authorization:'Bearer '+localStorage.getItem('bamt.session')}});return r.json()})()");
+  assert.ok(!(await present('[name=likes]')));
+  assert.ok(await noFiller());
   if (voice === 'function') {
     await click('#meal-design-form [data-action=voice]');
     await until(() => present('dialog[open] #voice-form'), 'meal voice permission explanation');
@@ -146,7 +180,6 @@ try {
   await until(() => run("document.querySelector('#meal-state-input').value==='운동하고 있어요'"), 'voice transcript available for review');
   assert.ok(!(await own()).profile.mealDesign, 'voice transcription does not submit a meal design');
   await change('#meal-state-input', '운동 후 단백질을 충분히 먹고 싶어요.');
-  await click("label:has([name=likes][value='닭고기'])");
   await click("label:has([name=allergyStatus][value=specified])");
   for (const allergy of ['대두','달걀']) await click(`label:has([name=allergens][value="${allergy}"])`);
   await change('#meal-design-form [name=allergenCustom]', '생선');
@@ -161,11 +194,13 @@ try {
     assert.ok(!order.design.parts.some(part => ['side-egg','main-tofu','main-mackerel','side-anchovy','soup-pollock'].includes(part.foodId)));
   }
   await until(() => present('#weekly-meals [data-action=design-detail]'), 'weekly browser design cards');
+  assert.ok(await noFiller());
   await run("document.querySelector('#weekly-meals').scrollIntoView()");
   await screenshot('meal-results.png');
 
   await nav('subscription');
   await until(() => present('#subscription-form [name=consent]'), 'mock subscription form');
+  assert.ok(await noFiller());
   await click('#subscription-form [value=both]');
   await until(() => has('출근 전 수령 가능'), 'integrated subscription quote');
   await click('#subscription-form [value=post]');
@@ -188,6 +223,8 @@ try {
     await until(() => present('dialog[open] [data-design-content]'), 'modular delivery detail');
   };
   await openDetails();
+  assert.ok(await noFiller());
+  assert.ok(await run("Array.from(document.querySelectorAll('dialog [data-action=exclude-food]')).every(button=>button.dataset.id.startsWith('side-'))"));
   await click('dialog [data-action=exclude-food][data-id=side-broccoli]');
   await until(() => present('dialog [data-action=restore-food][data-id=side-broccoli]'), 'broccoli excluded');
   const edited = (await own()).orders.find(row => row.id === selected.id);
@@ -222,13 +259,23 @@ try {
   await nav('analytics');
   await until(async () => await has('직선거리') && await has('시뮬레이션'), 'dispatch analytics');
   assert.ok(await run('document.documentElement.scrollWidth <= innerWidth'));
+  await nav('profile');
+  assert.ok(await noFiller());
+  assert.ok(!(await present('[name=likes]')));
   await send('Fetch.enable', { patterns: [{ urlPattern: origin + '/api/account*' }] });
   await send('Page.navigate', { url: origin + '/?storage-smoke=1#home' });
-  await until(async () => await has('테스트 저장소 연결 실패') && await present('[data-action=component-detail]'), 'stored-account failure keeps public meal catalog');
+  await until(async () => await has('테스트 저장소 연결 실패') && await present('#menu [data-action=meal-detail]'), 'stored-account failure keeps public meal catalog');
   await send('Fetch.disable');
+  await send('Page.addScriptToEvaluateOnNewDocument',{
+    source: "for (const feature of ['SpeechRecognition','webkitSpeechRecognition']) Object.defineProperty(window,feature,{value:undefined,configurable:true});"
+  });
+  await send('Page.navigate',{url:origin+'/?voice-unavailable=1#shifts'});
+  await until(() => present('#parse-form [data-action=voice]:disabled'), 'unsupported browser disables microphone');
+  assert.ok(await has('글로 입력해 주세요'));
+  assert.ok(await present('#natural-input:not(:disabled)'));
   assert.deepEqual(exceptions, []);
   console.log(JSON.stringify({ browser: metadata.Browser, health, voiceConstructor: voice,
-    checked: ['320px mobile', '390px mobile', '1440px desktop', 'calendar', 'parser preview', 'voice denial and transcript review', 'meal construction and allergy exclusion',
+    checked: ['320px mobile', '390px mobile', '1440px desktop', 'meal cards', 'NanumSquare', 'calendar', 'shift labels and persisted text', 'voice denial and persisted transcript', 'meal construction and allergy exclusion',
       'mock subscription', 'broccoli removal, reload, restore and packing', 'skip and reload', 'dispatch', 'storage degraded mode'], exceptions }));
 } finally {
   websocket?.close();

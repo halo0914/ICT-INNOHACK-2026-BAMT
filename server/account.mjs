@@ -163,7 +163,7 @@ function bamtEnableMealDesign(account) {
 }
 function bamtSetMealDesign(account, input, analysis) {
   const preferences = bamtPreferencePatch(account.profile.preferences, {
-    likes: input.likes, allergens: input.allergens, allergyStatus: input.allergyStatus
+    ...('likes' in input && { likes: input.likes }), allergens: input.allergens, allergyStatus: input.allergyStatus
   });
   return { ...account, profile: { ...account.profile, preferences, mealDesign: analysis } };
 }

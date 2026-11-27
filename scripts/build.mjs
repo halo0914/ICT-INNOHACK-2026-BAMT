@@ -8,7 +8,8 @@ const path = name => new URL('../' + name, import.meta.url);
 const type = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg',
-  '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon'
+  '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon',
+  '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8'
 };
 const assets = {};
 async function addAssets(directory, prefix = '') {

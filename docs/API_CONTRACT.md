@@ -10,7 +10,7 @@ JSON, UTF-8. 응답 성공은 표의 리소스, 실패는 `{error:{code,message}
 | POST `/api/sessions` | 없음 | 새 시연 세션 토큰, 201 |
 | GET `/api/account?days=30&phase=post` | 필요 | 프로필, 근무 패턴, 일정, KST 기준 `weekly` 7일, 기존 추천, 구독, 저장 주문 |
 | PATCH `/api/account` | 필요 | `{profile?,pattern?}` 공유 필드만 병합, 변경 가능 일정 재계산 |
-| POST `/api/meal-design` | 필요 | `{stateText,likes,allergyStatus,allergens,modelConsent?}`로 식단 구성 및 저장 |
+| POST `/api/meal-design` | 필요 | `{stateText,allergyStatus,allergens,modelConsent?,likes?}`로 식단 구성 및 저장. `likes` 생략 시 기존 값 유지 |
 | POST `/api/parse` | 필요 | `{text,consent?}`에서 구조를 제안하고 저장하지 않음 |
 | GET `/api/quote?planId=both&days=14` | 필요 | 상품을 선택했을 때 마감 전 후보 일정. 결제와 상태 변경 없음 |
 | POST `/api/subscription` | 필요 | `{planId,useMealDesign?}`. 구독 및 모의 주문 저장, 201 |
