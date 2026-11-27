@@ -14,9 +14,13 @@ function modularCountParts(usage, design) {
   }
 }
 
-function modularPreserve(design, foods, areaId, preferences, usage) {
-  return design?.packing?.length && design.packing.every(item =>
-    modularFoodAvailable(foods.find(food => food.id === item.foodId), areaId, preferences, usage, item.stockUnits ?? item.quantity ?? 1));
+function modularPreserve(design, foods, areaId, preferences, conditions, usage) {
+  return design?.packing?.length && design.packing.every(item => {
+    const food = foods.find(candidate => candidate.id === item.foodId);
+    const savedPart = design.parts?.find(part => part.foodId === item.foodId);
+    return modularFoodAvailable(food, areaId, preferences, usage, item.stockUnits ?? item.quantity ?? 1)
+      && savedPart && mealIntentPermits(food, conditions, preferences) && mealIntentPermits(savedPart, conditions, preferences);
+  });
 }
 
 export function assignModularOrders(schedule, account, catalog, refreshMenus, now) {
@@ -44,7 +48,7 @@ export function assignModularOrders(schedule, account, catalog, refreshMenus, no
     const oldDesign = previous?.design ?? draft.get(slot.id)?.design;
     let design;
     if (!refreshMenus && oldDesign?.planRevision === mealDesign.revision
-      && modularPreserve(oldDesign, foods, areaId, { ...preferences, avoids: [...(preferences.avoids ?? []), ...allowed.avoidIngredients] }, usage)) {
+      && modularPreserve(oldDesign, foods, areaId, preferences, allowed, usage)) {
       design = oldDesign;
     } else {
       const removed = new Set(oldDesign?.excludedIds ?? []);

@@ -53,7 +53,7 @@ const appState = {
   route: routeFromHash(), catalog: null, account: null, token:'', loading:true, error:'',
   days:30, selectedDate:'', patternDraft:null, planId:'', calendarMonth:'', calendar:null, calendarRequest:0,
   consent:false, recording:null, transcript:'', voiceMessage:'', voiceError:false,
-  activeModal:null, pending:false, noticeTimeout:0, analytics:null, analyticsError:'', quote:null, quoteRequest:0, accountRequest:0,
+  activeModal:null, pending:false, noticeTimeout:0, analytics:null, analyticsRequest:0, analyticsError:'', quote:null, quoteRequest:0, accountRequest:0,
 };
 const money = new Intl.NumberFormat('ko-KR');
 const kstDate = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'short'});
@@ -544,7 +544,7 @@ function quotePreview() {
   const formatted = next ? dateAndClock(deliveryTime(next)) + receiveNotice(next) : '확인 필요';
   const pricing = appState.quote.pricing;
   return `<dl class="meta-list">
-    <div><dt>예정 근무</dt><dd>${escape(schedule.filter((r) => r.kind !== 'off').length)}일 / ${escape(appState.days)}일</dd></div>
+    <div><dt>예정 근무</dt><dd>${escape(schedule.filter((r) => !r.carryover && r.kind !== 'off').length)}일 / ${escape(appState.days)}일</dd></div>
     <div><dt>퇴근 후 수령 가능</dt><dd>${escape(postCount)}회</dd></div>
     ${plan === 'both' ? `<div><dt>출근 전 수령 가능</dt><dd>${escape(preCount)}회</dd></div>` : ''}
     <div><dt>첫 수령 후보</dt><dd>${escape(formatted)}</dd></div>
@@ -674,27 +674,40 @@ function dispatchInputs() {
   </form>`;
 }
 
-function analyticsView() {
+function analyticsRegionDetails() {
   const info = appState.analytics;
   const region = info?.region;
   const candidates = list(region?.suppliers ?? region?.candidates ?? region?.supplierCandidates);
   const parks = list(region?.complexes ?? region?.industrialComplexes);
+  return `${candidates.length ? `<h3>공개 데이터의 공급 후보</h3><ul>${candidates.map((item) => `<li>${escape(htmlLabel(item))}</li>`).join('')}</ul><p class="hint">공급 계약과 생산량은 확인되지 않았습니다.</p>` : '<p class="hint">이 생활권의 공개 공급 후보가 표시되지 않습니다.</p>'}
+      ${parks.length ? `<h3>산업단지</h3><ul>${parks.map((item) => `<li>${escape(htmlLabel(item))}</li>`).join('')}</ul>` : ''}`;
+}
+function analyticsResults() {
+  const info = appState.analytics;
   const route = info?.dispatch;
   const independent = route?.individualKm ?? route?.baselineKm;
   const combined = route?.consolidatedKm ?? route?.combinedKm ?? route?.optimizedKm;
   const groups = list(route?.groups ?? route?.clusters);
   const dist = (value) => Number.isFinite(value) ? `${value.toFixed(1)} km` : '미확인';
+  return `${appState.analyticsError ? notice(appState.analyticsError,'alert') : ''}
+      ${route ? `<dl class="meta-list"><div><dt>개별 배송</dt><dd>${escape(dist(independent))}</dd></div><div><dt>묶음 배송</dt><dd>${escape(dist(combined))}</dd></div><div><dt>예상 거리 차이</dt><dd>${Number.isFinite(route.reductionPercent) ? escape(route.reductionPercent) + '% 감소' : '미확인'}</dd></div><div><dt>동일 조건의 공동 배송 묶음</dt><dd>${escape(groups.length)}개</dd></div></dl>` : '<p class="hint">공동 배송 계산을 연결하고 있어요.</p>'}
+      ${list(route?.demands).length ? `<h3>권역별 모의 수요</h3><ul>${list(route.demands).map((item) => `<li>${escape(item.name)} · ${escape(item.count)}건</li>`).join('')}</ul>` : ''}`;
+}
+function updateAnalyticsPanels() {
+  const region = main.querySelector("[data-analytics-region]");
+  const results = main.querySelector("[data-analytics-results]");
+  if (region) region.innerHTML = analyticsRegionDetails();
+  if (results) results.innerHTML = analyticsResults();
+}
+function analyticsView() {
   return `<div class="shell page">${pageHead('시범 권역 · 배송 분석','생활권 정보와 모의 주문을 사용하는 운영 검증 화면입니다.')}
     <div class="content-grid">
     <section class="panel flow"><h2>${escape(profileArea()?.name ?? '현재 생활권')}</h2>${areaFeedback(profileArea())}
-      ${candidates.length ? `<h3>공개 데이터의 공급 후보</h3><ul>${candidates.map((item) => `<li>${escape(htmlLabel(item))}</li>`).join('')}</ul><p class="hint">공급 계약과 생산량은 확인되지 않았습니다.</p>` : '<p class="hint">이 생활권의 공개 공급 후보가 표시되지 않습니다.</p>'}
-      ${parks.length ? `<h3>산업단지</h3><ul>${parks.map((item) => `<li>${escape(htmlLabel(item))}</li>`).join('')}</ul>` : ''}
+      <div data-analytics-region>${analyticsRegionDetails()}</div>
       <a class="text-link" href="#subscription">수령 설정 ${icon('chevron')}</a>
     </section>
     <section class="panel flow"><h2>공동 배송 시뮬레이션</h2><p class="hint">합성 주문과 직선거리 기반 추정입니다. 실배송 시간과 비용은 별도 검증이 필요합니다.</p>
-      ${appState.analyticsError ? notice(appState.analyticsError,'alert') : ''}
-      ${route ? `<dl class="meta-list"><div><dt>개별 배송</dt><dd>${escape(dist(independent))}</dd></div><div><dt>묶음 배송</dt><dd>${escape(dist(combined))}</dd></div><div><dt>예상 거리 차이</dt><dd>${Number.isFinite(route.reductionPercent) ? escape(route.reductionPercent) + '% 감소' : '미확인'}</dd></div><div><dt>동일 조건의 공동 배송 묶음</dt><dd>${escape(groups.length)}개</dd></div></dl>` : '<p class="hint">공동 배송 계산을 연결하고 있어요.</p>'}
-      ${list(route?.demands).length ? `<h3>권역별 모의 수요</h3><ul>${list(route.demands).map((item) => `<li>${escape(item.name)} · ${escape(item.count)}건</li>`).join('')}</ul>` : ''}
+      <div data-analytics-results>${analyticsResults()}</div>
       <details><summary>모의 주문 직접 입력하기</summary><p class="hint">가상 좌표를 입력해 주세요.</p>${dispatchInputs()}</details>
       <div>${statusControl('기본값 다시 계산','analytics-retry')}</div>
     </section></div></div>`;
@@ -993,16 +1006,28 @@ async function api(path, {method='GET', body, authenticated = true} = {}) {
   const headers = new Headers({Accept:'application/json'});
   if (body !== undefined) headers.set('Content-Type','application/json');
   if (authenticated && appState.token) headers.set('Authorization',`Bearer ${appState.token}`);
-  let response;
-  try { response = await fetch(`/api${path}`,{method,headers,body:body === undefined ? undefined : JSON.stringify(body)}); }
-  catch { throw Error('서버에 연결할 수 없어요. 네트워크를 확인하고 다시 시도해 주세요.'); }
-  const value = await response.json().catch(() => ({}));
+  const controller = new AbortController();
+  const deadline = window.setTimeout(() => controller.abort(),20000);
+  let response, value;
+  try {
+    response = await fetch(`/api${path}`,{method,headers,signal:controller.signal,body:body === undefined ? undefined : JSON.stringify(body)});
+    value = await response.json().catch(() => null);
+    if (controller.signal.aborted) throw Error('Timed out');
+  } catch {
+    if (controller.signal.aborted) throw Error('서버 응답이 늦어요. 저장 여부를 다시 확인해 주세요.');
+    throw Error('서버에 연결할 수 없어요. 네트워크를 확인하고 다시 시도해 주세요.');
+  } finally {
+    window.clearTimeout(deadline);
+  }
   if (!response.ok) {
-    const message = value.error?.message ?? (typeof value.error === 'string' ? value.error : value.message);
+    const message = value?.error?.message ?? (typeof value?.error === 'string' ? value.error : value?.message);
     const error = Error(message || (response.status === 503 ? '저장소에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : '요청을 저장하지 못했어요. 입력을 확인해 주세요.'));
     error.status = response.status;
-    error.code = value.error?.code;
+    error.code = value?.error?.code;
     throw error;
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !Object.keys(value).length) {
+    throw Error('서버 응답을 확인할 수 없어요. 저장 여부를 다시 확인해 주세요.');
   }
   return value;
 }
@@ -1068,7 +1093,7 @@ async function loadQuote() {
   const request = ++appState.quoteRequest;
   if (preview) { appState.quote = null; preview.innerHTML = quotePreview(); }
   let result;
-  try { result = await api(`/quote?planId=${encodeURIComponent(planId)}&days=${days}`); }
+  try { result = await api(`/quote?planId=${encodeURIComponent(planId)}&days=${days}&useMealDesign=true`); }
   catch (error) { result = { planId, error: error.message }; }
   if (request !== appState.quoteRequest || planId !== selectedPlan() || days !== appState.days) return;
   appState.quote = result;
@@ -1150,21 +1175,29 @@ function updatePickupMode(form) {
   if (section) section.innerHTML = areaFeedback(area);
 }
 async function loadAnalytics() {
-  appState.analyticsError = '';
+  const request = ++appState.analyticsRequest;
   const area = profile().areaId;
   const [region,dispatch] = await Promise.allSettled([area ? api(`/regions/${encodeURIComponent(area)}`) : Promise.resolve(null),api('/dispatch')]);
+  if (request !== appState.analyticsRequest || area !== profile().areaId) return;
+  appState.analyticsError = '';
   appState.analytics = {region:region.status === 'fulfilled' ? region.value : null,dispatch:dispatch.status === 'fulfilled' ? dispatch.value : null};
   if (dispatch.status === 'rejected') appState.analyticsError = dispatch.reason.message;
   else if (region.status === 'rejected') appState.analyticsError = region.reason.message;
-  if (appState.route === 'analytics') render();
+  updateAnalyticsPanels();
 }
 
 async function mutate(path, method, body, success, close = false) {
+  const dialog = close ? appState.activeModal : null;
+  const savesCycle = Boolean(body?.pattern?.cycle || body?.pattern?.startDate);
+  const draftAtStart = savesCycle ? currentPatternDraft() : null;
   const view = await api(`${path}?days=${appState.days}`,{method,body});
+  const visibleDraft = el('pattern-form') ? currentPatternDraft() : appState.patternDraft;
+  const draftChanged = savesCycle && JSON.stringify(visibleDraft) !== JSON.stringify(draftAtStart);
   useAccount(view);
-  if (close && modal.open) modal.close();
+  if (dialog && modal.open && appState.activeModal === dialog) modal.close();
   if (appState.route === 'subscription') appState.quote = null;
-  appState.patternDraft = null;
+  appState.patternDraft = visibleDraft && (!savesCycle || draftChanged)
+    ? {...visibleDraft,overrides:account().pattern?.overrides ?? {}} : null;
   render();
   if (appState.route === 'subscription') void loadQuote();
   if (appState.route === 'shifts') void loadCalendar();
@@ -1259,11 +1292,14 @@ async function submit(event) {
         id:'sample-' + (index + 1), coordinate:[Number(data['lat' + index]),Number(data['lon' + index])],
         receiveAt:data.date + 'T' + data['time' + index] + ':00+09:00'
       }));
+      const request = ++appState.analyticsRequest;
       const result = await api('/dispatch',{method:'POST',body:{origin,orders}});
-      appState.analyticsError = '';
-      appState.analytics = {...appState.analytics,dispatch:result};
-      render();
-      notify('입력한 조건의 모의 배송 거리를 계산했어요.');
+      if (request === appState.analyticsRequest) {
+        appState.analyticsError = '';
+        appState.analytics = {...appState.analytics,dispatch:result};
+        updateAnalyticsPanels();
+        notify('입력한 조건의 모의 배송 거리를 계산했어요.');
+      }
     }
   } catch (problem) {
     if (error?.isConnected) error.textContent = problem.message;
@@ -1355,6 +1391,11 @@ function changeField(event) {
 function onClick(event) {
   const target = event.target;
   if (!(target instanceof Element)) return;
+  if (target.closest('a.skip-link[href="#main"]')) {
+    event.preventDefault();
+    main.focus();
+    return;
+  }
   const button = target.closest('button[data-action]');
   if (!button || button.disabled) return;
   const {action,id,index,orderAction} = button.dataset;

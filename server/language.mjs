@@ -41,8 +41,10 @@ const BAMT_SLOT_AFTER = new RegExp('^\\s*(?:은|는|씩|간|동안|을|를|만)?
 const BAMT_SLOT_COUNT = new RegExp('(' + BAMT_DURATION + ')|(' + BAMT_NUMBER
   + ')\\s*(?:일(?!곱|차|째)|(?<!이)번(?=\\s*(?:은|는|의|씩|\\s|야간|주간|휴무|출근|쉼|일하|$)))', 'gu');
 const BAMT_CALENDAR_DAY = /(?<!\d)(?:(20\d{2})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일/u;
+const BAMT_RELATIVE_MONTH_DAY = /(?:이번|다음)\s*달\s*(\d{1,2})\s*일/u;
+const BAMT_NEXT_YEAR = /(?:내년|다음\s*(?:해|연도|년))\s*$/u;
 const BAMT_SLASH_DATE = /(?<![\d/])(?:(20\d{2})\/)?(\d{1,2})\/(\d{1,2})(?![\d/])/u;
-const BAMT_DATED_EXPRESSION = /20\d{2}-\d{2}-\d{2}|(?:20\d{2}\s*년\s*)?\d{1,2}\s*월\s*\d{1,2}\s*일|(?<![\d/])(?:20\d{2}\/)?\d{1,2}\/\d{1,2}(?![\d/])|[월화수목금토일]요일|오늘|내일|모레|글피/gu;
+const BAMT_DATED_EXPRESSION = /(?:이번|다음)\s*달\s*\d{1,2}\s*일|20\d{2}-\d{2}-\d{2}|(?:20\d{2}\s*년\s*)?\d{1,2}\s*월\s*\d{1,2}\s*일|(?<![\d/])(?:20\d{2}\/)?\d{1,2}\/\d{1,2}(?![\d/])|[월화수목금토일]요일|오늘|내일|모레|글피/gu;
 const BAMT_SHIFT_QUESTIONS = {
   repeat: '근무와 휴무가 어떤 순서로 며칠씩 반복되나요?',
   working_kind: '근무일은 주간, 야간, 오후 중 어떤 근무인가요?',
@@ -172,9 +174,17 @@ function bamtWeekDay(date) {
 function bamtKoreanDate(text, today, monday, recurring) {
   const explicit = text.match(/(?<!\d)(20\d{2}-\d{2}-\d{2})(?!\d)/u);
   if (explicit) return bamtLanguageDate(explicit[1]) ? explicit[1] : null;
+  const monthDay = text.match(BAMT_RELATIVE_MONTH_DAY);
+  if (monthDay) {
+    const month = new Date(today + 'T00:00:00Z');
+    month.setUTCMonth(month.getUTCMonth() + Number(monthDay[0].startsWith('다음')), 1);
+    const date = month.toISOString().slice(0, 8) + monthDay[1].padStart(2, '0');
+    return bamtLanguageDate(date) ? date : null;
+  }
   const calendarDay = text.match(BAMT_CALENDAR_DAY) ?? text.match(BAMT_SLASH_DATE);
   if (calendarDay) {
-    const date = [calendarDay[1] ?? today.slice(0, 4), calendarDay[2].padStart(2, '0'), calendarDay[3].padStart(2, '0')].join('-');
+    const year = Number(today.slice(0, 4)) + Number(BAMT_NEXT_YEAR.test(text.slice(0, calendarDay.index)));
+    const date = [calendarDay[1] ?? year, calendarDay[2].padStart(2, '0'), calendarDay[3].padStart(2, '0')].join('-');
     return bamtLanguageDate(date) ? date : null;
   }
   const date = text.match(/(오늘|내일|모레|글피)(?=\s|[은는만부로이에,.;!?]|$)/u);
@@ -243,6 +253,11 @@ function bamtLocalSchedule(text, account, now, hints = []) {
   if (/아니면|또는|혹은|둘\s*중|미정|정해지지|(?:할|될|일)\s*수도\s*있|모르겠|잘\s*모르|결정\s*못|아직.{0,14}(?:몰라|모르|못\s*정)|만약|어떻게\s*(?:돼|되)|(?:잡으|바꾸|쉬|하)면\s*(?:안\s*(?:돼|되)|어때)|(?:쓰|바꾸|하)면\s*(?:어때|괜찮)|(?:바뀔|달라질|변경될)\s*것\s*같|(?:인지|일지).{0,20}(?:몰라|모르)|(?:할|갈|쉴|뺄|바꿀)\s*수\s*있(?:나|을까|는지|겠)|(?:근무|휴무|쉬는\s*날|일하는\s*날)(?:인|이)(?:가요|야|가)\s*\?$/u.test(text)) {
     return issue('conflict');
   }
+  const uncertainty = /(?:는지|인지|건지).{0,40}(?:는지|인지|건지).{0,24}(?:확인|헷갈|몰라|모르|미정)/u.test(text)
+    || /아직.{0,32}(?:답|회신|연락|통보|결과).{0,16}(?:못\s*받|안\s*(?:왔|받)|없|기다)/u.test(text);
+  if (uncertainty) return issue('conflict');
+  const cycleDenial = text.search(/아니라|아니고|아닌|아니에요|아니야/u);
+  if (cycleDenial >= 0 && bamtRepeatGroups(text.slice(0, cycleDenial)).groups.length) return issue('conflict');
   const action = text.replace(/(?:원래|기존에?)[^.!?]*?(?:이었는데|였는데|인데|지만)/gu, '')
     .replace(/(?:주간|야간|휴무|휴가|연차|비번|쉬는\s*날)(?:\s*근무)?(?:가|이|은|는)?\s*(?:아니라|아니고|아닌|아니에요|아니야)\s*/gu, '')
     .replace(/(?:휴무|연차|휴가)(?:을|를|는|은)?\s*(?:취소|철회)(?:하고|하고서|해서)?|쉬지\s*않(?:고|아요|을래)/gu, '');
@@ -267,7 +282,7 @@ function bamtLocalSchedule(text, account, now, hints = []) {
   if (linked.incomplete) return issue('repeat');
   const dateOnly = anchor && /(?:오늘|내일|모레|글피|[월화수목금토일]요일)\s*만/u.test(action);
   if (dateOnly && linked.groups.length > 1) return issue('conflict');
-  const starts = /(?:오늘|내일|모레|글피|20\d{2}-\d{2}-\d{2}|\d+\s*월\s*\d+\s*일|\d{1,2}\/\d{1,2}|이번\s*주|다음\s*주|[월화수목금토일]요일)\s*부터|(?:주기|근무표|교대)[^.!?]{0,24}시작|첫\s*날|주\s*에\s*시작/u.test(action)
+  const starts = /(?:(?:이번|다음)\s*달\s*\d{1,2}\s*일|오늘|내일|모레|글피|20\d{2}-\d{2}-\d{2}|\d+\s*월\s*\d+\s*일|\d{1,2}\/\d{1,2}|이번\s*주|다음\s*주|[월화수목금토일]요일)\s*부터|(?:주기|근무표|교대)[^.!?]{0,24}시작|첫\s*날|주\s*에\s*시작/u.test(action)
     || Boolean(anchor && linked.groups.length > 1 && !dateOnly);
 
   if (anchor && !starts && !weekly) {
@@ -280,7 +295,8 @@ function bamtLocalSchedule(text, account, now, hints = []) {
     if (/원래대로|되돌려|복원/u.test(action)) return preview({ overrides: { [anchor]: null } }, 'modify');
     const explicitDayOff = /휴무|휴가|쉬(?:는|어|고|게|자)|쉴|쉼|쉽|연[차가]|비번|오프|출근(?:은|이|을|도)?\s*(?:없|하지\s*않|안\s*(?:해|하|함)|빼)|(?:회사|직장|일터)(?:에는|에|은|는|을|를)?\s*(?:안\s*가|안\s*나가|가지\s*않)|회사(?:에|는)?\s*못\s*가/u.test(action);
     const hintedDayOff = hints.includes('off') && /비워/u.test(action);
-    if (explicitDayOff && (clocks.start || clocks.end || scopedClocks)) return issue('conflict');
+    const simultaneousWork = explicitKinds.length > 0 && /둘\s*다|동시에/u.test(action);
+    if (explicitDayOff && (clocks.start || clocks.end || scopedClocks || simultaneousWork)) return issue('conflict');
     if ((explicitDayOff || hintedDayOff) && !clocks.start && !clocks.end) {
       return preview({ overrides: { [anchor]: { kind: 'off' } } }, 'modify');
     }
@@ -315,8 +331,11 @@ function bamtLocalSchedule(text, account, now, hints = []) {
     return issue('date');
   }
 
+  const daily = /매일|휴무\s*없이/u.test(action);
+  if (daily && explicitKinds.length > 1) return issue('conflict');
   const groups = weekly ? weekly.kinds.map(kind => ({ count: 1, kind })) : linked.groups;
-  if (groups.length && (groups.length > 1 || groups.some(group => group.kind !== 'off') && /매일|휴무\s*없이/u.test(action))) {
+  if (daily && !groups.length && inferredKind) groups.push({ kind:inferredKind, count:1 });
+  if (groups.length && (groups.length > 1 || groups.some(group => group.kind !== 'off') && daily)) {
     const length = groups.reduce((sum, group) => sum + group.count, 0);
     if (length < 1 || length > 30 || groups.some(group => group.count < 1)) return issue('repeat');
     if (groups.some(group => group.kind === 'work') && !inferredKind) return issue('working_kind');

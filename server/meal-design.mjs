@@ -10,6 +10,12 @@ const mealGoalNotes = {
   moderate: '확인된 나트륨 수치를 비교해 낮은 쪽을 우선했어요.',
 };
 
+const mealFish = ['고등어', '연어', '명태', '황태', '북어', '대구', '가자미', '참치', '멸치', '갈치', '임연수', '조기',
+  '가쓰오', '까나리', 'salmon', 'mackerel', 'anchovy', 'pollock', 'tuna'];
+const mealCrab = ['게', '꽃게', '참게', '대게', '홍게', 'crab'];
+const mealCrustaceans = ['새우', '가재', 'shrimp', 'lobster', ...mealCrab];
+const mealMollusks = ['조개', '굴', '전복', '홍합', '바지락', '가리비', '문어', '낙지', '오징어', '주꾸미', '쭈꾸미',
+  'oyster', 'mussel', 'clam', 'octopus', 'squid'];
 const mealIngredientFamilies = [
   { names: ['달걀', '계란', '난류', '난백', '난황', 'egg', 'eggs'], sources: ['마요네즈', 'mayonnaise'] },
   { names: ['대두', '콩', 'soy', 'soya', 'soybean'], members: ['두부', '콩나물', '두유', 'tofu'], sources: ['간장', '된장', '쌈장', '고추장', '콩기름', '대두유', '대두단백', 'soysauce', 'miso'] },
@@ -21,10 +27,12 @@ const mealIngredientFamilies = [
   { names: ['소고기', '쇠고기', '한우', '우육', '소불고기', 'beef'] },
   { names: ['돼지고기', '돼지', '돈육', '삼겹살', 'pork'] },
   { names: ['육류', '고기'], members: ['닭고기', '닭가슴살', '닭다리살', '소고기', '소불고기', '돼지고기', '돈육', '오리고기', '햄', '소시지', '베이컨'] },
-  { names: ['생선', '어류', 'fish'], members: ['고등어', '연어', '명태', '황태', '북어', '대구', '가자미', '참치', '멸치', '가쓰오', '까나리', 'salmon', 'mackerel', 'anchovy', 'pollock', 'tuna'], sources: ['피시소스', '액젓', 'fishsauce'] },
-  { names: ['갑각류', 'crustacean', 'shellfish'], members: ['새우', '게', '꽃게', '가재', 'shrimp', 'crab', 'lobster'] },
-  { names: ['조개류', '패류', '연체류', 'shellfish', 'mollusk'], members: ['조개', '굴', '전복', '홍합', '바지락', '가리비', '문어', '오징어', '주꾸미', 'oyster', 'mussel', 'clam', 'octopus', 'squid'], sources: ['굴소스', 'oystersauce'] },
-  { names: ['해산물', '수산물'], members: ['생선', '어류', '고등어', '연어', '명태', '황태', '북어', '대구', '가자미', '참치', '멸치', '오징어', '문어', '쭈꾸미', '주꾸미', '새우', '게', '조개', '굴', '전복', '홍합', '가리비', '바지락'], sources: ['어묵', '액젓', '굴소스', '가쓰오'] },
+  { names: ['생선', '어류', 'fish'], members: mealFish, sources: ['어묵', '피시소스', '액젓', 'fishsauce'] },
+  { names: ['갑각류', 'crustacean', 'shellfish'], members: mealCrustaceans, sources: ['게맛살'] },
+  { names: mealCrab, sources: ['게맛살'] },
+  { names: ['조개류', '패류', '연체류', 'shellfish', 'mollusk'], members: mealMollusks, sources: ['굴소스', 'oystersauce'] },
+  { names: ['해산물', '수산물'], members: ['생선', '어류', '갑각류', '조개류', '패류', '연체류', ...mealFish, ...mealCrustaceans, ...mealMollusks],
+    sources: ['어묵', '게맛살', '액젓', '굴소스', '피시소스', 'fishsauce', 'oystersauce'] },
   { names: ['견과류', '견과', 'nuts', 'treenuts'], members: ['땅콩', '호두', '아몬드', '캐슈넛', '잣', '피스타치오', 'peanut', 'almond', 'walnut', 'cashew'] },
   { names: ['참깨', '통깨', '참기름', 'sesame'] },
   { names: ['채소', '야채', 'vegetables'], members: ['브로콜리', '시금치', '콩나물', '감자', '당근', '배추'] },
@@ -149,7 +157,7 @@ function mealExclusionGrammar(aliases) {
     trailing: new RegExp('(?<![\\p{L}\\p{N}])(' + list + ')'
       + '(?:은|는|이|가|을|를|도|만)?\\s*(?:(?:든|들어\\s*(?:간|있는)|넣은)\\s*(?:것|거|건|음식|반찬|메뉴)(?:은|는|이|가|을|를|도|만)?\\s*)?'
       + '(?:(?:절대|꼭|좀|아예|되도록|가급적|가능하면|전부|모두|하나도|일절|다|식판에|도시락에)\\s*)*'
-      + '(안\\s*(?:먹|넣|들)|못\\s*먹|들어가면\\s*안|(?:넣|올리|주|담)지\\s*(?:말|않)|먹지\\s*(?:못|않)|먹기\\s*싫|배제|제외|빼|뺀|피하|싫|별로|없(?:이|는|으면|게)|알레르기|알러지|말고|대신|금지|사양|걸러|못\\s*드|멀리\\s*(?:하|해))', 'gu'),
+      + '(안\\s*(?:먹|넣|들)|못\\s*먹|들어가면\\s*안|(?:넣|올리|얹|주|담)지\\s*(?:말|마(?=세요|십시오|라|요|$)|않)|먹지\\s*(?:못|않)|먹기\\s*싫|배제|제외|빼|뺀|피하|싫|별로|없(?:이|는|으면|게)|알레르기|알러지|말고|대신|금지|사양|걸러|못\\s*드|멀리\\s*(?:하|해))', 'gu'),
     leading: new RegExp('(?:못\\s*먹는|먹지\\s*못하는|알레르기(?:가)?\\s*있는|빼(?:고 싶|야 하)는|피하는|제외할)\\s*'
       + '(?:음식|재료|것|건|거)?(?:은|는|이|가)?\\s*[:=]?\\s*(' + list + ')'
       + '(?=$|[^\\p{L}\\p{N}]|(?:이야|이에요|예요|입니다|임|이구|이고|이네|이요|야|요)(?:$|[^\\p{L}\\p{N}]))', 'gu'),
@@ -180,6 +188,9 @@ function explicitMealAvoids(text, foods) {
   for (const match of events) {
     const following = text.slice(match.index + match[0].length).split(/[,.;!?]|지만|는데|으나/u, 1)[0];
     const tail = following.trimStart();
+    const noAllergy = /(?:알레르기|알러지)$/u.test(match[0])
+      && /^(?:(?:가|는|도|이)\s*)?(?:(?:전혀|딱히)\s*)?(?:없|아니)/u.test(tail);
+    if (noAllergy) continue;
     const cancel = !/(?:지\s*(?:말|않)|안\s*(?:먹|넣|들))$/u.test(match[0])
       && /^(?:지\s*말|지\s*않|하지\s*말|할\s*필요\s*없|하지\s*않아도|도?\s*괜찮|는\s*게?\s*아니|은\s*건\s*아니|\S{0,4}\s*(?:건|게|것은)\s*아니|안\s*(?:해|하))/u.test(tail)
       && !/^(?:지\s*않고|도\s*돼)/u.test(tail);
@@ -201,7 +212,7 @@ function mealPurposeSignals(clauses, topic, qualified) {
       continue;
     }
     const tail = clause.slice(match.index + match[0].length);
-    if (/^(?:\s*(?:은|는|을|를|이|가|도|용|식단|음식|메뉴|중|의|이유로|위한|거|하려고|할|하는|하고|필요|계속)){0,6}\s*(?:안\s*(?:해|하|할|한|할래|하는|합|먹|넣)|하지\s*않|그만|아니|포기|관뒀|관두|멈췄|쉬|싫|말고|피하|피해|제외|빼|필요\s*없|원치|원하지)/u.test(tail)) {
+    if (/^(?:\s*(?:은|는|을|를|이|가|도|용|식단|음식|메뉴|중|의|이유로|위한|거|게|건|것|하려고|할|하는|하고|필요|계속)){0,6}\s*(?:안\s*(?:해|하|할|한|할래|하는|합|먹|넣)|하지\s*않|그만|아니|포기|관뒀|관두|멈췄|쉬|싫|말고|피하|피해|제외|빼|필요\s*없|원치|원하지)/u.test(tail)) {
       stated = false;
       veto = true;
     } else {
@@ -235,7 +246,7 @@ export function parseHybridMealIntent(text, hints, foods) {
     && !any(/푸짐.{0,10}(?:말고|싫|아니)|많이.{0,12}(?:먹고\s*싶지|싫)/u);
   const explicitNeutral = /특별.{0,15}(?:없|아니)|아무거나|기본으로|골고루|보통으로|평소대로/u.test(input);
   const mildRequested = any(/(?:매운|매콤|맵|자극|얼큰).{0,22}(?:안\s*먹|원하지|빼|제외|못\s*먹|피하|싫|말고|없이|줄여|적게)|자극적이지\s*않|맵지\s*않|순한\s*(?:맛|음식|반찬|거|식단)|담백/u);
-  const noFriedRequested = any(/(?:튀김|튀긴|기름진|기름기|느끼).{0,30}(?:싫|별로|피하|빼|제외|말고|없이|안\s*(?:먹|당기)|적은|줄)|기름기를?\s*(?:줄|빼)|튀기지\s*않|담백/u);
+  const noFriedRequested = any(/(?:튀김|튀긴|기름진|기름기|느끼).{0,30}(?:싫|별로|피하|빼|제외|말고|없이|사양|안\s*(?:먹|당기)|적은|줄)|기름기를?\s*(?:줄|빼)|튀기지\s*않|담백/u);
   const lightVeto = any(/(?:가벼운|가볍게|소량).{0,10}(?:말고|아니|싫|원치|원하지)|적게.{0,12}(?:먹고\s*싶지|싫)/u);
   const lightRequested = !lightVeto && any(/가볍|입맛.{0,12}(?:없|별로|떨어)|입이\s*(?:짧|깔깔)|더부룩|소화.{0,12}(?:안|어렵|편)|부담.{0,12}(?:덜|없|스럽지|적|되)|속.{0,12}(?:편|부대)|무거운.{0,12}(?:싫|말고|피하|말아|안\s*먹)|(?:바로|곧)\s*(?:잘|잠)|한두\s*입|몇\s*(?:숟가락|입)|간단히\s*(?:때우|먹)|간단하게\s*(?:먹|때우)|light meal/u);
   const smallRequested = !lightVeto && any(/(?:많이|과하게|많게).{0,14}(?:먹고\s*싶지|싫|말아|말고)|조금만\s*(?:담|먹|넣)|(?:양|분량|양이)(?:은|는|을|이|가)?\s*(?:작게|줄여|적게|적었|적은|반만)|소량|소식|반\s*공기/u);

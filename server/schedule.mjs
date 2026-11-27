@@ -79,7 +79,7 @@ function postWindow(profile, end, mode) {
   if (Number.isFinite(minutesOf(profile.sleepAt))) {
     const endDate = koreaDate(end);
     let sleep = atTime(endDate, profile.sleepAt);
-    if (end >= atTime(endDate, '18:00') && minutesOf(profile.sleepAt) < 6 * 60) sleep += DAY;
+    if (end >= atTime(endDate, '18:00') && sleep < end) sleep += DAY;
     latest = Math.min(latest, sleep - MINUTE);
   }
   return [earliest, latest];

@@ -58,6 +58,8 @@ function claudeHeaders(env) {
   return { authorization:'Bearer ' + env.ANTHROPIC_API_KEY.trim(), 'anthropic-version':claudeApiVersion, 'content-type':'application/json' };
 }
 
+const claudeExpectedModel = id => typeof id === 'string' && (id === BAMT_CLAUDE_MODEL || id.startsWith(BAMT_CLAUDE_MODEL + '-'));
+
 function claudeError(status) {
   if (status === 401) return 'authentication';
   if (status === 403 || status === 404) return 'access';
@@ -78,7 +80,7 @@ export async function bamtClaudeModelAccess(env, request = bamtClaudeFetch) {
     });
     if (!response.ok) return { ok:false, code:claudeError(response.status) };
     const model = await response.json();
-    return typeof model.id === 'string' && /^claude-sonnet-5-5(?:-|$)/u.test(model.id)
+    return claudeExpectedModel(model.id)
       ? {ok:true, model:model.id} : {ok:false, code:'unexpected_model'};
   } catch {
     return {ok:false, code:'connection'};
@@ -115,6 +117,7 @@ export async function bamtClaudeExtract(env, domain, input, context = {}, reques
     if (!response.ok) return bamtClaudeFailure(domain,claudeError(status),status);
     stage = 'response';
     const message = await response.json();
+    if (!claudeExpectedModel(message?.model)) return bamtClaudeFailure(domain,'unexpected_model',status);
     const text = Array.isArray(message.content)
       ? message.content.filter(block=>block.type === 'text').map(block=>block.text).join('') : '';
     if (message.stop_reason !== 'end_turn' || !text || text.length > 12000) return bamtClaudeFailure(domain,'invalid_output',status);

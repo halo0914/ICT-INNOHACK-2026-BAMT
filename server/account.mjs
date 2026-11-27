@@ -11,6 +11,7 @@ const BAMT_KINDS = ['night', 'day', 'evening', 'off'];
 const BAMT_TIME = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
 const BAMT_ADDRESS_LENGTHS = { label: 24, base: 120, detail: 120, instructions: 240 };
 const BAMT_PICKUP_DISCOUNT = 1500;
+const BAMT_RETAINED_ORDER_STATES = new Set(['ready', 'locked', 'completed', 'skipped']);
 
 class BamtProblem extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
@@ -209,33 +210,30 @@ function bamtAtTime(order, now) {
   return Date.parse(order.cutoffAt) <= now ? { ...order, status: 'locked' } : order;
 }
 
-function bamtReconcile(account, catalog, now, refreshMenus = false) {
+function bamtReconcile(account, catalog, now, refreshMenus = false, days = 30) {
   const active = account.subscription?.status === 'active';
   if (!active && !account.orders.length) return account;
   const current = koreaDate(now);
   const priorDate = addDays(current, -1);
-  const modular = Boolean(account.profile.mealDesign);
-  const next = modular
-    ? assignModularOrders([...bamtRawSchedule(account, catalog, now, 1, priorDate),
-      ...bamtRawSchedule(account, catalog, now, 30, current)], account, catalog, refreshMenus, now)
-    : [...bamtForecast(account, catalog, now, 1, priorDate), ...bamtForecast(account, catalog, now, 30, current)];
+  const schedule = [...bamtRawSchedule(account, catalog, now, 1, priorDate), ...bamtRawSchedule(account, catalog, now, days, current)];
+  const old = new Map(account.orders.map(order => [order.id, bamtAtTime(order, now)]));
+  const retained = [...old.values()].filter(order => BAMT_RETAINED_ORDER_STATES.has(order.status));
+  const preferred = new Map([...old].filter(([, order]) => order.status === 'planned' && (!refreshMenus || order.manual)));
+  const next = account.profile.mealDesign
+    ? assignModularOrders(schedule, account, catalog, refreshMenus, now)
+    : assignMeals(schedule, catalog.meals, account.profile, { now, retained, preferred });
   const { areaId, mode, pickupId, deliveryAddress } = account.profile;
   const receipt = { areaId, mode, pickupId, ...(mode === 'home' && deliveryAddress && { deliveryAddress }) };
   const rows = active ? next.flatMap(work => work.deliveries.filter(item => (item.mealId || item.design) && item.receiveAt
     && Date.parse(item.cutoffAt) > now).map(item => ({ ...item, workDate: work.workDate, status: 'planned', receipt }))) : [];
   const unavailable = new Map(next.flatMap(work => work.deliveries.filter(order => order.status === 'unavailable').map(order => [order.id, order.reason])));
-  const eligible = modular ? null : Object.fromEntries(['post', 'pre'].map(phase => [phase,
-    new Set(recommend(catalog.meals, account.profile, phase).map(item => item.mealId))]));
   const candidates = new Map(rows.map(row => [row.id, row]));
-  const old = new Map(account.orders.map(order => [order.id, bamtAtTime(order, now)]));
   for (const [id, value] of old) {
-    if (['ready', 'locked', 'completed', 'skipped'].includes(value.status)) { candidates.set(id, value); continue; }
+    if (BAMT_RETAINED_ORDER_STATES.has(value.status)) { candidates.set(id, value); continue; }
     const nextOrder = candidates.get(id);
     if (!nextOrder) {
       candidates.set(id, value.status === 'cancelled' ? value : { ...value, status: 'cancelled',
         reason: active ? unavailable.get(id) ?? '근무일 또는 수령 조건이 변경됐어요.' : '구독 상태가 변경됐어요.' });
-    } else if (!modular && (!refreshMenus || value.manual) && value.status === 'planned' && eligible[nextOrder.phase].has(value.mealId)) {
-      candidates.set(id, { ...nextOrder, mealId: value.mealId, ...(value.manual && { manual: true }) });
     }
   }
   return { ...account, orders: [...candidates.values()].sort((a, b) => a.receiveAt.localeCompare(b.receiveAt) || a.id.localeCompare(b.id)) };
@@ -281,7 +279,7 @@ function bamtCalendar(account, catalog, now, month) {
   if (days === 31) forecast.push(...bamtRawSchedule(account, catalog, now, 1, addDays(start, 30)));
   const orders = account.orders.map(order => bamtAtTime(order, now));
   const rows = bamtCalendarOrders(forecast, orders).map(row => ({ ...row, deliveries: row.deliveries.map(
-    ({ id, phase, receiveAt, cutoffAt, status, reason }) => ({ id, phase, receiveAt, cutoffAt, status, reason })) }));
+    ({ id, phase, receiveAt, cutoffAt, status, reason, lateSimulation }) => ({ id, phase, receiveAt, cutoffAt, status, reason, lateSimulation })) }));
   return { month, rows };
 }
 

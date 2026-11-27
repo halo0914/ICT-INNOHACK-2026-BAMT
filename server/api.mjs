@@ -70,6 +70,14 @@ async function bamtHash(value) {
   return Array.from(new Uint8Array(buffer), value => value.toString(16).padStart(2, '0')).join('');
 }
 
+function bamtCheckMealRevision(account, expected) {
+  if (expected === undefined) return;
+  if (!Number.isSafeInteger(expected) || expected < 0) bamtInvalid('식단 버전 번호를 확인해 주세요.');
+  if (expected !== (account.profile.mealDesign?.revision ?? 0)) {
+    bamtProblem(409, 'newer_meal_design', '더 최근에 입력한 식단이 이미 저장됐어요. 다시 확인해 주세요.');
+  }
+}
+
 function bamtLocalAnalysisNeeded() {
   bamtProblem(503,'local_analysis_needed','외부 분석에 연결하지 못했어요. 기기에서 분석할 수 있어요.');
 }
@@ -115,16 +123,23 @@ async function bamtReadAccount(db, tokenHash) {
     subscription: JSON.parse(row.subscription_json), orders: JSON.parse(row.orders_json) } };
 }
 
-async function bamtMutate(db, tokenHash, now, catalog, edit) {
+async function bamtMutate(db, tokenHash, clock, catalog, edit) {
   for (let retry = 0; retry < 4; retry++) {
     const { row, account } = await bamtReadAccount(db, tokenHash);
+    const now = clock();
     const current = bamtReconcile(account, catalog, now);
-    const next = edit(current);
-    if (JSON.stringify(account) === JSON.stringify(next)) return next;
+    const next = edit(current, now);
+    if (JSON.stringify(account) === JSON.stringify(next)) return { account:next, at:now };
+    const writeAt = clock();
+    const crossedCutoff = order => {
+      const cutoff = Date.parse(order.cutoffAt);
+      return order.status === 'planned' && cutoff > now && cutoff <= writeAt;
+    };
+    if (writeAt > now && (account.orders.some(crossedCutoff) || next.orders.some(crossedCutoff))) continue;
     const changed = await db.prepare('UPDATE accounts SET profile_json = ?, pattern_json = ?, subscription_json = ?, orders_json = ?, updated_at = ?, revision = revision + 1 WHERE id = ? AND revision = ?')
       .bind(JSON.stringify(next.profile), JSON.stringify(next.pattern), next.subscription ? JSON.stringify(next.subscription) : null,
-        JSON.stringify(next.orders), bamtTimeISO(now), row.id, row.revision).run();
-    if (Number(changed.meta?.changes) === 1) return next;
+        JSON.stringify(next.orders), bamtTimeISO(writeAt), row.id, row.revision).run();
+    if (Number(changed.meta?.changes) === 1) return { account:next, at:now };
   }
   bamtProblem(409, 'concurrent_change', '다른 변경사항이 먼저 저장됐어요. 새로고침한 뒤 다시 시도해 주세요.');
 }
@@ -153,6 +168,26 @@ function bamtSubscriptionState(account, state, catalog, now) {
   const next = bamtReconcile({ ...account, subscription: { ...account.subscription, status: state } }, catalog, now);
   if (state === 'active' && !next.orders.some(order => order.status === 'planned')) bamtProblem(422, 'no_deliveries', '재개 가능한 배송이 없어요. 근무·수령 설정을 확인해 주세요.');
   return next;
+}
+
+function bamtQuote(account, plan, catalog, now, days) {
+  const preview = bamtReconcile({ ...account, subscription: { planId: plan.id, status: 'active' } }, catalog, now, false, days);
+  const today = koreaDate(now);
+  const priorDate = addDays(today, -1);
+  const forecast = [...bamtRawSchedule(preview, catalog, now, 1, priorDate), ...bamtRawSchedule(preview, catalog, now, days, today)];
+  const orders = new Map(preview.orders.map(order => [order.id, order]));
+  const schedule = forecast.map(row => {
+    const carryover = row.workDate === priorDate;
+    const deliveries = row.deliveries.filter(slot => slot.cutoffAt && Date.parse(slot.cutoffAt) > now).map(slot => {
+      const order = orders.get(slot.id);
+      if (order?.status !== 'planned') return { ...slot, status: 'unavailable',
+        reason: order?.reason ?? '현재 등록된 메뉴 조건과 수령 일정에서 예약할 수 없어요.' };
+      const { receipt, ...delivery } = order;
+      return delivery;
+    }).filter(delivery => !carryover || delivery.status === 'planned');
+    return { ...row, deliveries, ...(carryover && { carryover }) };
+  }).filter(row => !row.carryover || row.deliveries.length);
+  return { planId: plan.id, pricing: bamtPricing(plan, account, catalog), schedule };
 }
 
 function bamtPublicRegion(catalog, id) {
@@ -220,28 +255,32 @@ export default {
       const tokenHash = await bamtHash(token);
       const days = searchParams.get('days') === '30' ? 30 : 14;
       const phase = searchParams.get('phase') === 'pre' ? 'pre' : 'post';
-      const run = async (edit, status = 200) => bamtJson(bamtView(await bamtMutate(db, tokenHash, now, catalog, edit), catalog, now, days, phase), status);
+      const clock = () => bamtNow(env);
+      const run = async (edit, status = 200) => {
+        const updated = await bamtMutate(db, tokenHash, clock, catalog, edit);
+        return bamtJson(bamtView(updated.account, catalog, updated.at, days, phase), status);
+      };
       if (pathname === '/api/account' && method === 'GET') return await run(account => account);
       if (pathname === '/api/account' && method === 'PATCH') {
         const body = await bamtReadBody(request);
-        return await run(account => {
+        return await run((account, at) => {
           const next = patchBamtAccount(account, body, catalog);
           const refreshMenus = JSON.stringify(account.profile.preferences) !== JSON.stringify(next.profile.preferences);
-          return bamtReconcile(next, catalog, now, refreshMenus);
+          return bamtReconcile(next, catalog, at, refreshMenus);
         });
       }
       if (pathname === '/api/subscription' && method === 'POST') {
         const { planId, useMealDesign } = await bamtReadBody(request);
-        return await run(account => bamtSubscribe(useMealDesign === true ? bamtEnableMealDesign(account) : account, planId, catalog, now), 201);
+        return await run((account, at) => bamtSubscribe(useMealDesign === true ? bamtEnableMealDesign(account) : account, planId, catalog, at), 201);
       }
       if (pathname === '/api/subscription' && method === 'PATCH') {
         const { status } = await bamtReadBody(request);
-        return await run(account => bamtSubscriptionState(account, status, catalog, now));
+        return await run((account, at) => bamtSubscriptionState(account, status, catalog, at));
       }
       if (pathname.startsWith('/api/orders/') && method === 'PATCH') {
         const orderId = pathname.split('/').at(-1);
         const body = await bamtReadBody(request);
-        return await run(account => bamtChangeOrder(account, orderId, body, catalog, now));
+        return await run((account, at) => bamtChangeOrder(account, orderId, body, catalog, at));
       }
       const { account } = await bamtReadAccount(db, tokenHash);
       if (pathname === '/api/calendar' && method === 'GET') {
@@ -251,6 +290,7 @@ export default {
         bamtAllow(bamtParseRate, tokenHash, 10);
         const input = await bamtReadBody(request);
         if (typeof input.stateText !== 'string' || input.stateText.length > 400) bamtInvalid('현재 상태는 400자 이내로 입력해 주세요.');
+        bamtCheckMealRevision(account, input.expectedRevision);
         bamtSetMealDesign(account, input, null);
         const stateText = input.stateText.trim().normalize('NFC');
         const useClaude = input.modelConsent === true && Boolean(stateText) && bamtClaudeConfigured(env);
@@ -261,23 +301,19 @@ export default {
           if (!analysis) bamtLocalAnalysisNeeded();
         }
         let previousWeek;
-        const updated = await bamtMutate(db, tokenHash, now, catalog, previous => {
-          if (input.expectedRevision !== undefined && input.expectedRevision !== (previous.profile.mealDesign?.revision ?? 0)) {
-            bamtProblem(409, 'newer_meal_design', '더 최근에 입력한 식단이 이미 저장됐어요. 다시 확인해 주세요.');
-          }
-          previousWeek = bamtWeekly(previous, catalog, now);
-          const withState = bamtSetMealDesign(previous, input, analysis, now, requestedAt);
-          return bamtStoreMealDraft(bamtReconcile(withState, catalog, now, true), catalog, now);
+        const updated = await bamtMutate(db, tokenHash, clock, catalog, (previous, at) => {
+          bamtCheckMealRevision(previous, input.expectedRevision);
+          previousWeek = bamtWeekly(previous, catalog, at);
+          const withState = bamtSetMealDesign(previous, input, analysis, at, requestedAt);
+          return bamtStoreMealDraft(bamtReconcile(withState, catalog, at, true), catalog, at);
         });
-        return bamtJson(bamtView(updated, catalog, now, days, phase, previousWeek));
+        return bamtJson(bamtView(updated.account, catalog, updated.at, days, phase, previousWeek));
       }
       if (pathname === '/api/quote' && method === 'GET') {
         const plan = BAMT_PLANS.find(item => item.id === searchParams.get('planId'));
         if (!plan) bamtInvalid('구독 상품을 선택해 주세요.');
-        const preview = bamtForecast({ ...account, subscription: { planId: plan.id } }, catalog, now, days);
-        return bamtJson({ planId: plan.id, pricing: bamtPricing(plan, account, catalog), schedule: preview.map(row => ({ ...row,
-          deliveries: row.deliveries.filter(order => order.cutoffAt && Date.parse(order.cutoffAt) > now)
-        })) });
+        const choice = searchParams.get('useMealDesign') === 'true' ? bamtEnableMealDesign(account) : account;
+        return bamtJson(bamtQuote(choice, plan, catalog, now, days));
       }
       if (pathname === '/api/parse' && method === 'POST') {
         bamtAllow(bamtParseRate, tokenHash, 10);
