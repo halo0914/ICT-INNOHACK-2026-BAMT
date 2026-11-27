@@ -155,7 +155,7 @@ function renderChrome() {
   el('site-header').innerHTML = `<div class="shell header-inner">${wordmark()}<nav class="top-nav" aria-label="주 메뉴">${navLinks()}</nav>
     <a class="button button--primary button--small header-cta" href="#${isSubscribed() ? 'deliveries' : 'shifts'}">${isSubscribed() ? '다음 배송' : '배송 준비하기'} ${icon('arrow')}</a></div>`;
   el('mobile-nav').innerHTML = navLinks(true);
-  el('site-footer').innerHTML = `<div class="shell footer-inner">${wordmark()}<p>체험 서비스 · 실제 결제와 배송은 없어요.</p>${statusControl('사진 출처', 'photo-credits', '', 'plain')}</div>`;
+  el('site-footer').innerHTML = `<div class="shell footer-inner">${wordmark()}<p>체험 서비스 · 실제 결제와 배송은 없어요.</p><a class="text-link" href="#analytics">배송 분석 (합성 주문 실험)</a>${statusControl('사진 출처', 'photo-credits', '', 'plain')}</div>`;
 }
 
 function foodFigure(photo, surface) {
@@ -179,7 +179,7 @@ function showPhotoCredits() {
     const source = userSafeLink(photo.original);
     const license = userSafeLink(photo.licenseUrl);
     const out = (url, label) => `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>`;
-    return `<li><strong>${escape(photo.name)}</strong><p>${escape(photo.sourceTitle)} · ${escape(photo.author)}</p><p>${source ? out(source, photo.platform + ' 원본') : escape(photo.platform)} · ${license ? out(license, photo.license) : escape(photo.license)}</p><p>${escape(photo.edits)}</p></li>`;
+    return `<li><strong>${escape(photo.name)}</strong><p>${escape(photo.sourceTitle)} · ${escape(photo.author)}</p><p>${source ? out(source, photo.platform + ' 원본') : escape(photo.platform)} · ${license ? out(license, photo.license) : escape(photo.license)}</p><p>${escape(photo.kind === 'generated' ? 'AI로 생성한 메뉴 연출 이미지입니다.' : '실제 음식 참고 사진입니다.')}</p></li>`;
   });
   openModal('음식 사진 출처', `<ul class="photo-credits">${credits.join('')}</ul>
     <a class="text-link" href="/assets/fonts/NanumSquare-OFL.txt">나눔스퀘어 글꼴 라이선스</a>`, {type:'credits'});
@@ -725,7 +725,7 @@ function profileView() {
   return `<div class="shell page">${pageHead('마이페이지')}
   <div class="content-grid"><div class="flow">
     <section class="panel"><h2>내 생활권</h2><dl class="meta-list"><div><dt>생활권</dt><dd>${escape(profileArea()?.name ?? '미등록')}</dd></div><div><dt>수령 방식</dt><dd>${p.mode === 'pickup' ? '직접 픽업' : '맞춤 배송'}</dd></div><div><dt>배송지</dt><dd>${p.deliveryAddress ? escape([p.deliveryAddress.label,addressText(p.deliveryAddress)].filter(Boolean).join(' · ')) : '미등록'}</dd></div><div><dt>통근 시간</dt><dd>${escape(p.commuteMinutes ?? 0)}분</dd></div><div><dt>수면 예정</dt><dd>${escape(p.sleepAt || '미등록')}</dd></div></dl><a class="text-link" href="#subscription">배송지와 수령 설정 수정 ${icon('chevron')}</a></section>
-    <section class="panel"><h2>내 설정</h2><dl class="meta-list"><div><dt>근무 주기</dt><dd>${escape(list(account().pattern?.cycle).length)}일</dd></div></dl><div class="button-row"><a class="text-link" href="#shifts">근무표 수정 ${icon('chevron')}</a><a class="text-link" href="#meals">맞춤 식단 ${icon('chevron')}</a></div></section>
+    <section class="panel"><h2>내 설정</h2><dl class="meta-list"><div><dt>근무 주기</dt><dd>${escape(list(account().pattern?.cycle).length)}일</dd></div></dl><div class="button-row"><a class="text-link" href="#shifts">근무표 수정 ${icon('chevron')}</a><a class="text-link" href="#meals">맞춤 식단 ${icon('chevron')}</a><a class="text-link" href="#analytics">배송 분석 ${icon('chevron')}</a></div></section>
   </div>
   <section class="panel panel--accent">
     <h2>구독 관리</h2>
@@ -787,7 +787,7 @@ function analyticsView() {
       <div data-analytics-region>${analyticsRegionDetails()}</div>
       <a class="text-link" href="#subscription">수령 설정 ${icon('chevron')}</a>
     </section>
-    <section class="panel flow"><h2>공동 배송 시뮬레이션</h2><p class="hint">합성 주문과 직선거리 기반 추정입니다. 실배송 시간과 비용은 별도 검증이 필요합니다.</p>
+    <section class="panel flow"><h2>공동 배송 시뮬레이션</h2><p class="hint">실제 구독 주문이 아니라 합성 주문으로 계산한 직선거리 실험이에요. 실제 도로 거리, 배송 비용, 운행 시간 감소를 뜻하지 않아요.</p>
       <div data-analytics-results>${analyticsResults()}</div>
       <details><summary>모의 주문 직접 입력하기</summary><p class="hint">가상 좌표를 입력해 주세요.</p>${dispatchInputs()}</details>
       <div>${statusControl('기본값 다시 계산','analytics-retry')}</div>
