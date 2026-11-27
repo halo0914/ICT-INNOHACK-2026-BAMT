@@ -284,7 +284,7 @@ function bamtSetMealDesign(account, input, analysis, now, requestedAt) {
     ? releaseMealCondition(old, release.key, release.value) ?? mergeMealDesign(old, analysis) : mergeMealDesign(old, analysis);
   const preferencesChanged = JSON.stringify(preferences) !== JSON.stringify(account.profile.preferences);
   const emptyRequest = !input.stateText.trim() && input.reset !== true && !release;
-  if (!preferencesChanged && ((!old && (emptyRequest || release))
+  if (input.reset !== true && !preferencesChanged && ((!old && (emptyRequest || release))
     || old && JSON.stringify(merged?.choices) === JSON.stringify(mealChoicesOf(old)))) return account;
   const history = [...(mealDesignHistory ?? [])];
   if (old?.appliedAt) history.push({ revision: old.revision, recordedAt: old.appliedAt });

@@ -31,6 +31,42 @@ const active = view => view.weekly.flatMap(day => day.deliveries)
 const parts = slot => slot.design.packing.map(part => part.foodId);
 const average = (slots, field) => slots.reduce((total, slot) => total + slot.design.totals[field], 0) / slots.length;
 
+test('the default weekly plan rotates main ingredients across actual delivery days', async t => {
+  const { call, design } = await mealQa(t);
+  await call('account','PATCH',{pattern:{startDate:'2026-11-27',cycle:[
+    {kind:'night',start:'19:00',end:'02:05'},
+    {kind:'night',start:'19:00',end:'02:05'},
+    {kind:'off'},
+  ]}});
+  const week = await design('',{reset:true});
+  const mains = active(week).map(slot=>slot.design.parts.find(part=>part.category==='main'));
+  assert.ok(mains.length >= 4);
+  const names = mains.map(part=>part.name);
+  const families = [
+    /닭|치킨/u, /돼지|돼지갈비|삼겹살|갈매기살|동파육|돈가스|제육|족발/u, /소고기|소불고기/u,
+    /두부/u, /달걀|계란|수란|에그/u, /고등어|연어|가자미|갈치|대구|삼치|장어|조기|명태|동태|황태/u,
+    /새우|오징어|낙지|주꾸미|문어|해물/u, /오리/u,
+  ];
+  assert.ok(families.filter(family=>names.some(name=>family.test(name))).length >= 3, names.join(', '));
+  assert.ok(names.slice(1).every((name,index)=>!(/닭|치킨/u.test(name) && /닭|치킨/u.test(names[index]))), names.join(', '));
+  assert.deepEqual(active(await call('account')).map(parts), active(week).map(parts));
+});
+
+test('explicitly rebuilding an already-default plan refreshes unlocked meals and preserves the locked order', async t => {
+  const { call, design, env } = await mealQa(t);
+  const baseline = await design('',{reset:true});
+  const booked = await call('subscription','POST',{planId:'post',useMealDesign:true},201);
+  const first = booked.orders.find(slot=>slot.status==='planned');
+  assert.ok(first?.design);
+  env.BAMT_TEST_NOW = first.cutoffAt;
+  const refreshed = await design('',{reset:true});
+  assert.equal(refreshed.profile.mealDesign.revision,baseline.profile.mealDesign.revision + 1);
+  const locked = refreshed.orders.find(slot=>slot.id===first.id);
+  assert.equal(locked.status,'locked');
+  assert.deepEqual(locked.design,first.design);
+  assert.ok(refreshed.orders.some(slot=>slot.status==='planned' && slot.design?.planRevision===refreshed.profile.mealDesign.revision));
+});
+
 test('same guest chooses different meals after state change; clear ignores the older nutrition goal', async t => {
   const { call, design, DB } = await mealQa(t);
   await call('account', 'PATCH', { profile: { preferences: { protein: 'high', allergens: ['달걀'] } } });

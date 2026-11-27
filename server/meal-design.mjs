@@ -679,12 +679,43 @@ function mealObjectiveScore(choice, goal, conditions, fraction = 1) {
   }, 0);
 }
 
-export function composeMeal({ foods, areaId, preferences = {}, goal = 'balanced', conditions, usage = {}, recent = [], adjacentMains = [], phase = 'post', sideLimit, omitSoup = false }) {
+const mealMainFamilies = [
+  ['chicken', /닭|치킨|chicken/u],
+  ['pork', /돼지|돈육|삼겹살|갈매기살|동파육|돈[까가]스|제육|탕수육|족발|pork/u],
+  ['beef', /소고기|쇠고기|소불고기|한우|우육|beef/u],
+  ['fish', new RegExp(['생선', '어류', '동태', '코다리', '꽁치', '삼치', '장어', '병어', ...mealFish].join('|'), 'u')],
+  ['seafood', new RegExp(['해물', '해산물', '꼬막', ...mealCrustaceans.filter(name=>name !== '게'), ...mealMollusks].join('|'), 'u')],
+  ['duck', /오리고기|오리대파|오리불고기|훈제오리|duck/u],
+  ['tofu', /두부|대두|tofu|soybean/u],
+  ['egg', /달걀|계란|수란|에그|egg/u],
+];
+
+function mealMainFamily(food) {
+  for (const label of [food.name, ...mealLabels(food.mainIngredients)].map(mealNormalize)) {
+    const match = mealMainFamilies.find(([, pattern]) => pattern.test(label));
+    if (match) return match[0];
+  }
+  return 'other';
+}
+
+export function composeMeal({ foods, areaId, preferences = {}, goal = 'balanced', conditions, usage = {}, recent = [], recentMains = [], adjacentMains = [], phase = 'post', sideLimit, omitSoup = false }) {
   if (!Array.isArray(foods) || !areaId) return null;
   if (!Object.hasOwn(mealGoalNotes, goal)) goal = 'balanced';
   const latest = Boolean(conditions);
   const intent = { ...mealConditionDefaults(goal), ...conditions };
   const groups = { rice: [], main: [], side: [], soup: [] }, seen = new Set();
+  const familyPenalties = new Map();
+  if (goal === 'balanced' && intent.protein === 'regular' && !mealLabels(intent.preferredIngredients).length) {
+    const mains = new Map(foods.filter(food => food?.category === 'main').map(food => [food.id, food]));
+    for (const [ids, points] of [[recentMains, 24], [adjacentMains, 18]]) {
+      for (const id of ids) {
+        const main = mains.get(id);
+        if (!main) continue;
+        const family = mealMainFamily(main);
+        familyPenalties.set(family, (familyPenalties.get(family) ?? 0) + points);
+      }
+    }
+  }
   const recentIds = recent.flatMap(entry => typeof entry === 'string' ? entry
     : (entry?.parts ?? []).filter(part => !entry.excludedIds?.includes(part.foodId)).map(part => part.foodId)).slice(-48);
   for (const food of foods) {
@@ -698,11 +729,15 @@ export function composeMeal({ foods, areaId, preferences = {}, goal = 'balanced'
     const used = Number.isFinite(count) && count >= 0 ? count : 0;
     if (used >= food.stock) continue;
     const repeated = recentIds.filter(id => id === food.id).length + (food.category === 'main' && adjacentMains.includes(food.id) ? 2 : 0);
+    const familyPenalty = food.category === 'main' && familyPenalties.size
+      ? familyPenalties.get(mealMainFamily(food)) ?? 0 : 0;
     seen.add(food.id);
     const amounts = new Set(mealOfferTiers(food.category,goal,intent).map(tier => mealServing(food,tier)));
     for (const grams of amounts) {
       if (used + grams / food.servingGrams > food.stock + Number.EPSILON * food.stock) continue;
-      groups[food.category].push(mealCandidateRank(food, grams, goal, intent, preferences, repeated, used, latest));
+      const candidate = mealCandidateRank(food, grams, goal, intent, preferences, repeated, used, latest);
+      candidate.points -= familyPenalty;
+      groups[food.category].push(candidate);
     }
   }
   for (const candidates of Object.values(groups)) candidates.sort((a, b) => a.food.id.localeCompare(b.food.id));

@@ -27,7 +27,7 @@ export function assignModularOrders(schedule, account, catalog, refreshMenus, no
   const { areaId, preferences, mealDesign } = account.profile;
   const foods = catalog.foods ?? [];
   const allowed = { ...mealConditionDefaults(mealDesign.goal), ...mealDesign.conditions };
-  const usage = Object.create(null), recent = [];
+  const usage = Object.create(null), recent = [], recentMains = [];
   const existing = new Map(account.orders.map(order => [order.id, order]));
   const draft = !refreshMenus && account.profile.mealDraft?.revision === mealDesign.revision
     ? new Map((account.profile.mealDraft?.deliveries ?? []).map(order => [order.id, order])) : new Map();
@@ -48,7 +48,10 @@ export function assignModularOrders(schedule, account, catalog, refreshMenus, no
     const previous = existing.get(slot.id);
     if (previous && (['ready', 'locked', 'completed', 'skipped'].includes(previous.status)
         || previous.status === 'planned' && Date.parse(previous.cutoffAt) <= now)) {
-      if (previous.status !== 'skipped') previousMains = mains(previous.design);
+      if (previous.status !== 'skipped') {
+        previousMains = mains(previous.design);
+        recentMains.push(...previousMains);
+      }
       return { ...slot, mealId: previous.mealId, design: previous.design };
     }
     if (Date.parse(slot.cutoffAt) <= now) return { ...slot, status: 'unavailable', reason: '이 수령 시간의 변경 마감이 지났어요.' };
@@ -68,6 +71,7 @@ export function assignModularOrders(schedule, account, catalog, refreshMenus, no
       design = composeMeal({
         foods: foods.filter(food => !removed.has(food.id)), areaId, preferences,
         goal: mealDesign.goal, conditions: mealDesign.conditions, usage, recent: recent.slice(-32), phase: slot.phase,
+        recentMains:recentMains.slice(-7),
         adjacentMains:[...previousMains, ...(adjacent && !refreshMenus ? mains(storedOrder(adjacent.id)?.design) : [])],
         sideLimit, omitSoup: oldParts.some(part => part.category === 'soup')
       });
@@ -80,6 +84,7 @@ export function assignModularOrders(schedule, account, catalog, refreshMenus, no
     modularCountParts(usage, design);
     recent.push(...design.packing.map(part => part.foodId));
     previousMains = mains(design);
+    recentMains.push(...previousMains);
     return { ...slot, mealId: null, design };
   };
   for (const [index, slot] of planned.entries()) chosen.set(slot.id, assign(slot,index));
