@@ -9,13 +9,17 @@ const publicOrigin = 'https://bamt-innohack-2026.kh103229.chatgpt.site';
 const hosted = process.env.BAMT_SMOKE_SITE ? new URL(process.env.BAMT_SMOKE_SITE) : null;
 if (hosted && hosted.href !== publicOrigin + '/') throw Error('Unexpected BAMT smoke target');
 const mode = process.env.BAMT_CORE_MODE || 'fresh';
-assert.ok(['fresh', 'seed-legacy', 'returning'].includes(mode), 'Unknown BAMT core smoke mode');
-if (mode !== 'fresh') assert.ok(hosted, 'Legacy evidence uses the BAMT public site');
+const nlpRun = process.env.BAMT_NLP_VERIFY === '1';
+const forceFallback = process.env.BAMT_NLP_FORCE_FALLBACK === '1';
+assert.ok(['fresh', 'seed-legacy', 'returning', 'nlp-benchmark'].includes(mode), 'Unknown BAMT core smoke mode');
+assert.ok(!forceFallback || (mode === 'fresh' && !hosted && nlpRun), 'Limit forced failure to isolated local smoke');
+if (['seed-legacy','returning'].includes(mode)) assert.ok(hosted, 'Legacy evidence uses the BAMT public site');
 
-const artifacts = resolve('.local', 'core-qa');
+const artifacts = resolve('.local', nlpRun ? 'nlp-qa' : 'core-qa');
 const legacyFile = join(artifacts, 'legacy-guest.json');
 await mkdir(artifacts, { recursive: true });
-const output = join(artifacts, hosted ? 'hosted-' + mode : 'local-browser');
+const localOutput = mode === 'nlp-benchmark' ? 'local-benchmark' : forceFallback ? 'local-fallback' : 'local-browser';
+const output = join(artifacts, hosted ? 'hosted-' + mode : localOutput);
 await mkdir(output, { recursive: true });
 
 async function api(origin, route, { token, method = 'GET', data } = {}) {
@@ -28,7 +32,8 @@ async function api(origin, route, { token, method = 'GET', data } = {}) {
 
 async function seedLegacyGuest() {
   const catalog = await api(publicOrigin, 'catalog');
-  assert.equal(catalog.foods.length, 15, 'Only seed against the original fifteen-dish version');
+  assert.equal(catalog.foods.length, nlpRun ? 73 : 15, 'Seed only against the verified previous catalog');
+  if (nlpRun) assert.ok(!catalog.nlpAvailable, 'Seed only on Version 6');
   const { token } = await api(publicOrigin, 'sessions', { method: 'POST' });
   assert.match(token, /^[a-f0-9]{64}$/u);
   const commuteMinutes = 42;
@@ -113,12 +118,20 @@ async function checkBrowser() {
     await once(socket, 'open');
     let sequence = 0;
     const commands = new Map(), requests = new Map(), recentResponses = new Map(), statuses = [], errors = [];
+    const otherOrigins = new Set(), nlpTimings = [];
+    let workerSession;
     const paths = ['/api/account', '/api/meal-design', '/api/parse', '/api/sessions', '/api/subscription'];
     socket.addEventListener('message', ({ data }) => {
       const event = JSON.parse(data);
+      if (event.method === 'Target.attachedToTarget' && event.params.targetInfo.type === 'worker') {
+        workerSession = event.params.sessionId;
+        void send('Network.enable', {}, workerSession).catch(() => {});
+      }
+      if (event.method === 'Target.detachedFromTarget' && event.params.sessionId === workerSession) workerSession = undefined;
       if (event.method === 'Runtime.exceptionThrown') errors.push('Browser runtime exception');
       if (event.method === 'Network.requestWillBeSent') {
         const target = new URL(event.params.request.url);
+        if (target.protocol.startsWith('http') && target.origin !== origin) otherOrigins.add(target.origin);
         if (target.origin === origin && (paths.includes(target.pathname) || target.pathname.startsWith('/api/orders/'))) {
           requests.set(event.params.requestId, { method: event.params.request.method, path: target.pathname.replace(/^\/api\/orders\/.+/u, '/api/orders/:id') });
         }
@@ -135,10 +148,10 @@ async function checkBrowser() {
       if (event.error) command.reject(Error('Browser command failed'));
       else command.resolve(event.result);
     });
-    const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
       const id = ++sequence;
       commands.set(id, { resolve, reject });
-      socket.send(JSON.stringify({ id, method, params }));
+      socket.send(JSON.stringify({ id, method, params, ...(sessionId && {sessionId}) }));
     });
     const run = async expression => {
       const result = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
@@ -151,6 +164,12 @@ async function checkBrowser() {
     const change = (selector, text) => run('(function(){const field=document.querySelector(' + JSON.stringify(selector) +
       ');field.value=' + JSON.stringify(text) + ';field.dispatchEvent(new Event("input",{bubbles:true}));})()');
     const submit = selector => run('document.querySelector(' + JSON.stringify(selector) + ').requestSubmit()');
+    async function recordNlp(context, domain) {
+      if (!nlpRun) return;
+      const info = await run(`(()=>{ const entry=performance.getEntriesByName('bamt-nlp:${domain}').at(-1);
+        return entry && { duration:entry.duration, status:entry.detail?.status }; })()`);
+      if (info) nlpTimings.push({ context, durationMs:Math.round(info.duration*10)/10, status:info.status });
+    }
     const own = () => run('(async function(){const r=await fetch("/api/account?days=30",{headers:{authorization:"Bearer "+localStorage.getItem("bamt.session")}});if(!r.ok) throw Error("account HTTP "+r.status);return r.json()})()');
     const navigate = async (route, selector) => {
       await run('location.hash=' + JSON.stringify(route));
@@ -169,6 +188,10 @@ async function checkBrowser() {
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Network.enable');
+    if (nlpRun) await send('Target.setAutoAttach', { autoAttach:true, flatten:true, waitForDebuggerOnStart:false });
+    if (forceFallback) await send('Page.addScriptToEvaluateOnNewDocument', {
+      source: 'globalThis.Worker=class {constructor(){throw new Error("Synthetic worker failure")}};',
+    });
     let legacyScript;
     let legacy;
     if (mode === 'returning') {
@@ -183,8 +206,60 @@ async function checkBrowser() {
     await dimensions(390);
     await send('Page.navigate', { url: origin + '/' });
     await until(() => present('#menu [data-menu-id]'), 'home menu');
+    if (mode === 'nlp-benchmark') {
+      const samples = [];
+      for (const [label,width,rate] of [['desktop-cold',1440,1],['desktop-reload',1440,1],['mobile-reload',390,4]]) {
+        if (samples.length) {
+          await send('Page.reload');
+          await until(async () => await present('#menu [data-menu-id]')
+            && await run("document.readyState==='complete' && !performance.getEntriesByName('bamt-nlp:meal').length"), label);
+        }
+        await dimensions(width);
+        await send('Emulation.setCPUThrottlingRate',{ rate });
+        const timing = await run(`(async()=>{
+          const {analyzeNlp}=await import('/nlp-client.mjs');
+          const start=performance.now();
+          const cold=await analyzeNlp('쇠질을 하고 돌아와서 든든하게 먹고 싶어','meal');
+          const firstMs=performance.now()-start;
+          const status=performance.getEntriesByName('bamt-nlp:meal').at(-1)?.detail?.status;
+          const group=async text=>{
+            let total=0, frames=0, longestFrameGap=0, last=performance.now();
+            let frame=requestAnimationFrame(function watch(now){frames++;longestFrameGap=Math.max(longestFrameGap,now-last);last=now;frame=requestAnimationFrame(watch)});
+            for(let count=0;count<24;count++){
+              const start=performance.now();
+              await analyzeNlp(text,'meal');
+              total+=performance.now()-start;
+              if(count%4===0) await new Promise(resolve=>requestAnimationFrame(resolve));
+            }
+            cancelAnimationFrame(frame);
+            return {avgMs:total/24,frames,longestFrameGap};
+          };
+          const one=await group('늦은 끼니라 한입 두입 정도면 돼요');
+          const mixed=await group('운동은 하고 있지만 퇴근 직후에는 많이 먹고 싶지 않아, 튀긴 음식도 빼 주세요');
+          return {firstMs,status,labels:cold?.labels,one,mixed};
+        })()`);
+        assert.ok(['semantic','uncertain'].includes(timing.status), label + ' model actually runs');
+        let workerHeap = null;
+        try { if (workerSession) workerHeap = await send('Runtime.getHeapUsage',{},workerSession); }
+        catch { /* This Chrome target may not expose the worker heap. */ }
+        samples.push({ label,width,rate,...timing,workerHeap });
+      }
+      const asset = '/assets/nlp/potion-ko-i8-73908c3.bin';
+      const source = await fetch(origin + asset);
+      assert.ok(source.ok);
+      const report = {origin,browser:metadata.Browser,asset,modelBytes:(await source.arrayBuffer()).byteLength,
+        cacheControl:source.headers.get('cache-control'),samples,otherOrigins:[...otherOrigins]};
+      assert.deepEqual(report.otherOrigins,[]);
+      await writeFile(join(output,'result.json'),JSON.stringify(report,null,2)+'\n','utf8');
+      console.log(JSON.stringify(report));
+      return;
+    }
     assert.equal(await run("document.querySelectorAll('#menu [data-menu-id]').length"), 6);
     const initial = await until(() => own(), 'guest data');
+    if (nlpRun) {
+      assert.equal(catalog.aiAvailable, false, 'External inference is disabled');
+      assert.ok(!(await run("performance.getEntriesByType('resource').some(r=>r.name.includes('/assets/nlp/') || /nlp-(runtime|intents|worker)/.test(r.name))")), 'Home loads without model assets');
+    }
     if (legacy) {
       assert.equal(initial.profile.mealDesign.goal, legacy.goal);
       assert.equal(initial.profile.commuteMinutes, legacy.commuteMinutes);
@@ -202,6 +277,7 @@ async function checkBrowser() {
     if (catalog.aiAvailable && await present('#parse-form [name=modelConsent]')) await click('#parse-form [name=modelConsent]');
     await submit('#parse-form');
     await until(() => present('dialog[open] #parse-modal'), 'conversational shift preview');
+    await recordNlp('first shift','shift');
     const shiftBody = JSON.parse((await send('Network.getResponseBody', {
       requestId: recentResponses.get('/api/parse'),
     })).body);
@@ -217,6 +293,21 @@ async function checkBrowser() {
     }, 'saved shift edit');
     assert.deepEqual(shifted.pattern.cycle.map(item => item.kind), ['night','night','night','night','off','off']);
     await until(async () => !(await present('dialog[open]')), 'finished shift save');
+    let semanticShift;
+    if (nlpRun && !forceFallback) {
+      await change('#natural-input', '사흘 일하고 이틀 쉬어요. 아침 일찍 현장에 갔다가 오후 일찍 와요.');
+      await submit('#parse-form');
+      await until(() => present('dialog[open] #parse-modal'), 'semantic shift preview');
+      await recordNlp('semantic shift','shift');
+      semanticShift = JSON.parse((await send('Network.getResponseBody', {
+        requestId: recentResponses.get('/api/parse'),
+      })).body);
+      assert.equal(semanticShift.modelStatus, 'hybrid');
+      assert.deepEqual(semanticShift.pattern.cycle.map(item => item.kind), ['day','day','day','off','off']);
+      assert.deepEqual((await own()).pattern, shifted.pattern);
+      await capture('semantic-shift-390');
+      await click('dialog [data-action=dialog-close]');
+    }
 
     await navigate('meals', '#meal-design-form');
     if (!legacy) {
@@ -231,6 +322,7 @@ async function checkBrowser() {
         const account = await own();
         return account.profile.mealDesign && accepts(account.profile.mealDesign) && account;
       }, goal + ' saved');
+      if (message) await recordNlp(goal,'meal');
       const first = currentMeals(updated)[0];
       assert.ok(first, 'First planned delivery');
       const includedNames = selectedParts(first).map(part => part.name);
@@ -318,6 +410,13 @@ async function checkBrowser() {
     assert.equal(balanced.profile.mealDesign.conditions.protein, 'regular');
     assert.deepEqual(balanced.profile.preferences.allergens, ['땅콩']);
     assert.deepEqual(balanced.pattern, shifted.pattern);
+    let semanticWeek;
+    if (nlpRun && !forceFallback) {
+      const semantic = await state('오늘 사이클 훈련했으니 근육 반찬을 챙겨 줘', 'semantic-protein',
+        design => design.modelStatus === 'hybrid' && design.conditions.protein === 'high');
+      semanticWeek = accountWeek(semantic, catalog.foods);
+      assert.ok(semanticWeek.averageProtein > lightWeek.averageProtein);
+    }
 
     const isolation = await run('(async function(){const invited=await fetch("/api/sessions",{method:"POST"});const {token}=await invited.json();const headers={authorization:"Bearer "+token};const r=await fetch("/api/account",{headers});const reply=await r.json();const attempt=await fetch(' + JSON.stringify('/api/orders/' + order.id) +
       ',{method:"PATCH",headers:{...headers,"content-type":"application/json"},body:' + JSON.stringify(JSON.stringify({ action: 'exclude-food', foodId: side.foodId })) + '});return {orders:reply.orders.length, crossAccountStatus:attempt.status}})()');
@@ -326,6 +425,14 @@ async function checkBrowser() {
     const unexpectedErrors = statuses.filter(item => item.status >= 400 && !(item.path === '/api/orders/:id' && item.status === 404));
     assert.deepEqual(unexpectedErrors, []);
 
+    if (nlpRun) {
+      assert.deepEqual([...otherOrigins], [], 'No request traffic to external origins');
+      if (forceFallback) {
+        assert.ok(nlpTimings.length >= 4 && nlpTimings.every(item => item.status === 'fallback'));
+        assert.equal(shiftBody.modelStatus, 'rules');
+        assert.equal(protein.profile.mealDesign.modelStatus, 'rules');
+      } else assert.ok(nlpTimings.some(item => item.status === 'semantic'), 'Real browser semantic inference must run');
+    }
     const report = { origin, browser: metadata.Browser, mode, widths: [320, 390, 1440], catalog: catalog.foods.length,
       aiAvailable: catalog.aiAvailable, models: { shift: shiftBody.modelStatus,
         light: light.profile.mealDesign.modelStatus, protein: protein.profile.mealDesign.modelStatus,
@@ -334,7 +441,8 @@ async function checkBrowser() {
       mild: mildWeek, balanced: accountWeek(balanced, catalog.foods),
       exclusion: { id: side.foodId, kcalBefore: order.design.totals.kcal, kcalAfter: excluded.design.totals.kcal, persisted: true, restored: true },
       newDishUsed: true,
-      reload: true, oldAccount: Boolean(legacy), isolation, statuses };
+      reload: true, oldAccount: Boolean(legacy), isolation, statuses,
+      ...(nlpRun && { forceFallback, nlpTimings, semanticShift, semanticWeek, otherOrigins:[...otherOrigins] }) };
     await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     console.log(JSON.stringify(report));
   } finally {

@@ -1,6 +1,6 @@
 import { addDays, koreaDate } from './schedule.mjs';
-import { composeMeal, mealConditionAvoids, mealConditionDefaults, mealIntentPermits, mealPartPermitted, parseMealIntent, updateMealExclusions } from './meal-design.mjs';
-import { bamtModelJson } from './model.mjs';
+import { composeMeal, mealConditionDefaults, mealIntentPermits, mealPartPermitted, updateMealExclusions } from './meal-design.mjs';
+
 
 function modularFoodAvailable(food, areaId, preferences, usage) {
   return food?.available === true && food.areaIds?.includes(areaId)
@@ -148,27 +148,4 @@ export function modularChoiceError(order, account, catalog, foodId) {
   const budget = Number(account.profile.preferences.budget);
   if (budget > 0 && active.reduce((total, part) => total + part.price, food.price) > budget) return '저장된 식단 예산을 초과해 다시 담을 수 없어요.';
   return null;
-}
-
-export async function analyzeModularMeal(text, consent, env) {
-  const fallback = parseMealIntent(text);
-  const fields = {
-    goal: { type: 'string', enum: Object.keys(mealGoalNotes) },
-    portion: { type: 'string', enum: ['small','regular','large'] },
-    energy: { type: 'string', enum: ['low','regular'] },
-    protein: { type: 'string', enum: ['high','regular'] },
-    spice: { type: 'string', enum: ['mild','any'] },
-    avoidFried: { type: 'boolean' },
-    avoidIngredients: { type: 'array', maxItems: 12, items: { type: 'string', enum: mealConditionAvoids } },
-  };
-  const { value, ...status } = await bamtModelJson({
-    text, consent, env, name: 'bamt_meal_conditions',
-    instructions: 'Identify meal preferences in the Korean text supplied as data. Interpret semantic equivalents such as going to sleep soon, a sensitive appetite, or training. Return independent portion, energy, protein, mild spice, and avoid-fried choices as explicitly stated or clearly implied. Use balanced and regular defaults when there is no preference. Select only listed ingredients for explicit exclusions. No diagnosis, medical advice, dishes, nutrition values or user text in the output.',
-    schema: { type: 'object', additionalProperties: false, properties: fields, required: Object.keys(fields) },
-  });
-  if (!value) return { ...fallback, ...status };
-  const { goal, ...conditions } = value;
-  conditions.avoidIngredients = [...new Set([...conditions.avoidIngredients, ...fallback.conditions.avoidIngredients])];
-  if (fallback.conditions.spice === 'mild') conditions.spice = 'mild';
-  return { goal, conditions, ...status, note: mealGoalNotes[goal] };
 }

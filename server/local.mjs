@@ -8,8 +8,7 @@ import { openDatabase } from './local-db.mjs';
 const database = resolve(process.env.BAMT_DB || '.local/bamt.sqlite');
 mkdirSync(dirname(database), { recursive: true });
 const DB = openDatabase(database);
-const env = { DB, BAMT_AI_API_KEY: process.env.BAMT_AI_API_KEY, OPENAI_API_KEY: process.env.OPENAI_API_KEY,
-  BAMT_AI_MODEL: process.env.BAMT_AI_MODEL };
+const env = { DB };
 const server = createServer(async (incoming, outgoing) => {
   try {
     const host = `http://127.0.0.1:${server.address().port}`;

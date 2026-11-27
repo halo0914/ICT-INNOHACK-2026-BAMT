@@ -1,11 +1,12 @@
 import { koreaDate, addDays, templates, simulateDispatch } from './schedule.mjs';
 import { parseBamtInput } from './language.mjs';
 import { patchBamtAccount } from './account.mjs';
-import { analyzeModularMeal } from './meal-orders.mjs';
+import { parseHybridMealIntent } from './meal-design.mjs';
+import { bamtNlpHints } from './nlp-contract.mjs';
 
 const BAMT_MAX_INPUT = 24000;
 const bamtSecurity = {
-  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'self'",
+  'content-security-policy': "default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'self'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
   'permissions-policy': 'camera=(), microphone=(self), geolocation=(), payment=()'
@@ -150,8 +151,21 @@ function bamtRouteExample(catalog, now) {
 function bamtStatic(path, method) {
   const item = BAMT_ASSETS[path === '/' ? '/index.html' : path];
   if (!item || !['GET', 'HEAD'].includes(method)) return bamtJson({ error: { code: 'not_found', message: '페이지를 찾을 수 없어요.' } }, 404);
-  return new Response(method === 'HEAD' ? null : Uint8Array.from(atob(item[1]), char => char.charCodeAt(0)), {
-    headers: { ...bamtSecurity, 'content-type': item[0], 'cache-control': path.startsWith('/assets/') ? 'public, max-age=3600' : 'no-cache' }
+  const cache = /^\/assets\/nlp\/[a-z-]+-i8-[0-9a-f]{7}\.bin$/u.test(path) ? 'public, max-age=31536000, immutable'
+    : path.startsWith('/assets/') && !path.startsWith('/assets/nlp/') ? 'public, max-age=3600' : 'no-cache';
+  let body = null;
+  if (method === 'GET') {
+    if (typeof Uint8Array.fromBase64 === 'function') body = Uint8Array.fromBase64(item[1]);
+    else {
+      const decoded = atob(item[1]);
+      body = new Uint8Array(decoded.length);
+      for (let i = 0; i < decoded.length; i++) body[i] = decoded.charCodeAt(i);
+    }
+  }
+  const padding = item[1].endsWith('==') ? 2 : item[1].endsWith('=') ? 1 : 0;
+  return new Response(body, {
+    headers: { ...bamtSecurity, 'content-type': item[0], 'cache-control': cache,
+      'content-length': String(item[1].length / 4 * 3 - padding) }
   });
 }
 
@@ -165,7 +179,7 @@ export default {
       if (!pathname.startsWith('/api/')) return bamtStatic(pathname, method);
       if (request.headers.get('sec-fetch-site') === 'cross-site') bamtProblem(403, 'cross_site', '서비스에서 직접 열어 주세요.');
       if (pathname === '/api/catalog' && method === 'GET') return bamtJson({ ...catalog, plans: BAMT_PLANS, templates,
-        aiAvailable: Boolean(env.BAMT_AI_API_KEY || env.OPENAI_API_KEY), simulation: true });
+        aiAvailable: false, nlpAvailable: true, simulation: true });
       if (pathname.startsWith('/api/regions/') && method === 'GET') return bamtJson(bamtPublicRegion(catalog, pathname.split('/').at(-1)));
       if (!db) bamtProblem(503, 'storage_unavailable', '저장 연결이 일시적으로 어려워요. 메뉴는 탐색할 수 있어요.');
       if (pathname === '/api/health' && method === 'GET') {
@@ -206,8 +220,8 @@ export default {
         bamtAllow(bamtParseRate, tokenHash, 10);
         const input = await bamtReadBody(request);
         if (typeof input.stateText !== 'string' || input.stateText.length > 400) bamtInvalid('현재 상태는 400자 이내로 입력해 주세요.');
-        bamtSetMealDesign(account, input, null); // Validate preferences before any optional external request.
-        const analysis = await analyzeModularMeal(input.stateText.trim().normalize('NFC'), input.modelConsent === true, env);
+        bamtSetMealDesign(account, input, null);
+        const analysis = parseHybridMealIntent(input.stateText, bamtNlpHints(input.nlp, 'meal'));
         let previousWeek;
         const updated = await bamtMutate(db, tokenHash, now, catalog, previous => {
           previousWeek = bamtWeekly(previous, catalog, now);
@@ -226,10 +240,10 @@ export default {
       }
       if (pathname === '/api/parse' && method === 'POST') {
         bamtAllow(bamtParseRate, tokenHash, 10);
-        const { text, consent } = await bamtReadBody(request);
+        const { text, nlp } = await bamtReadBody(request);
         if (typeof text !== 'string' || !text.trim() || text.length > 400) bamtInvalid('근무나 선호를 400자 이내로 입력해 주세요.');
         const normalized = text.trim().normalize('NFC');
-        return bamtJson(await parseBamtInput(normalized, account, env, consent === true, now, env.BAMT_FETCH_MODEL ?? fetch));
+        return bamtJson(parseBamtInput(normalized, account, now, bamtNlpHints(nlp, 'shift')));
       }
       if (pathname === '/api/dispatch' && method === 'GET') return bamtJson(bamtRouteExample(catalog, now));
       if (pathname === '/api/dispatch' && method === 'POST') {

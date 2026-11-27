@@ -95,37 +95,31 @@ test('expanded recipe catalog participates in portion, protein, spice and weekly
   assert.ok(Object.values(rows).flat().some(slot => parts(slot).some(id => choices.get(id).image === null)));
 });
 
-test('model transport requires consent, blocks PII, validates structured output and reports failures', async t => {
+test('meal design ignores legacy API keys and applies only validated local model hints', async t => {
   let calls = 0;
-  const response = { goal:'protein', portion:'large', energy:'regular', protein:'high', spice:'mild',
-    avoidFried:true, avoidIngredients:['버섯'] };
   const { design } = await mealQa(t, {
     BAMT_AI_API_KEY:'test-secret-only',
-    BAMT_FETCH_MODEL: async (url, init) => {
+    BAMT_FETCH_MODEL: async () => {
       calls++;
-      assert.equal(url,'https://api.openai.com/v1/responses');
-      const body = JSON.parse(init.body);
-      assert.equal(body.store,false);
-      assert.equal(body.text.format.strict,true);
-      assert.equal(body.text.format.name,'bamt_meal_conditions');
-      const output = calls === 2 ? { ...response, inventedCalories:800 } : response;
-      return Response.json({ status:'completed', output:[{ type:'message',
-        content:[{ type:'output_text', text:JSON.stringify(output) }] }] });
+      throw new Error('Unexpected outbound inference');
     }
   });
-  const neutral = await design('운동하는 중이에요');
-  assert.equal(neutral.profile.mealDesign.modelStatus,'consent_required');
-  const privateInput = await design('이름은 홍길동입니다. 운동했어요', { modelConsent:true });
-  assert.equal(privateInput.profile.mealDesign.modelStatus,'privacy_blocked');
-  assert.equal(calls,0);
-  const model = await design('훈련량이 늘어서 든든한 구성이 좋네요.', { modelConsent:true });
-  assert.equal(model.profile.mealDesign.provider,'openai');
-  assert.equal(model.profile.mealDesign.modelStatus,'success');
-  assert.deepEqual(model.profile.mealDesign.conditions.avoidIngredients,['버섯']);
-  const fallback = await design('가볍게 먹고 싶어요', { modelConsent:true });
+  const neutral = await design('운동하는 중이에요', { modelConsent:true });
+  assert.equal(neutral.profile.mealDesign.modelStatus,'rules');
+  const model = await design('훈련량이 늘어서 든든한 구성이 좋네요.', {
+    modelConsent:true, nlp:{ version:1, domain:'meal', labels:['protein','mild'] }
+  });
+  assert.equal(model.profile.mealDesign.provider,'hybrid');
+  assert.equal(model.profile.mealDesign.modelStatus,'hybrid');
+  assert.equal(model.profile.mealDesign.conditions.protein,'high');
+  assert.equal(model.profile.mealDesign.conditions.spice,'mild');
+  const fallback = await design('가볍게 먹고 싶어요', {
+    modelConsent:true, nlp:{ version:1, domain:'meal', labels:['mild'], allergens:[], kcal:1 }
+  });
   assert.equal(fallback.profile.mealDesign.provider,'local');
-  assert.equal(fallback.profile.mealDesign.modelStatus,'failed');
+  assert.equal(fallback.profile.mealDesign.modelStatus,'rules');
   assert.equal(fallback.profile.mealDesign.goal,'light');
+  assert.equal(calls,0);
 });
 
 test('an all-locked delivery week keeps the exact saved design and reports the cutoff', async t => {

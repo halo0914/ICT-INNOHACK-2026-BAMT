@@ -1,4 +1,5 @@
 import { foodPhotos, heroPhoto, mealPhotoFor } from './food-images.js';
+import { analyzeNlp } from './nlp-client.mjs';
 
 const el = (id) => document.getElementById(id);
 const main = el('main');
@@ -321,7 +322,6 @@ function shiftsView() {
           <h2>말하거나 글로 입력</h2>
           <form id="parse-form" class="form-grid">
             ${field('근무 일정', `<textarea name="text" id="natural-input" rows="2" maxlength="350" placeholder="야간 4일 근무하고 2일 쉬어요.">${escape(appState.transcript)}</textarea>`)}
-            ${appState.catalog?.aiAvailable ? '<label class="checkbox-row"><input type="checkbox" name="modelConsent"><span>입력 문장과 기존 근무표를 OpenAI로 분석하는 데 동의합니다.</span></label>' : ''}
             <p id="voice-status" class="${appState.voiceError ? 'inline-error' : 'hint'}" role="status">${escape(appState.voiceMessage || voiceUnavailable())}</p>
             ${errorField()}
             <div class="shift-tools">${voiceControl()} <button type="submit" class="button button--primary button--small">근무표 미리보기</button></div>
@@ -376,7 +376,6 @@ function mealsView() {
           <div class="shift-tools">${voiceControl()}</div>
           <p id="voice-status" class="hint" role="status">${escape(voiceUnavailable())}</p>
           <p class="hint" id="meal-state-hint">입력 문장은 저장하지 않아요. 이름, 주소, 연락처는 빼 주세요.</p>
-          ${appState.catalog?.aiAvailable ? '<label class="checkbox-row"><input type="checkbox" name="modelConsent"><span>상태 문장 분석에 OpenAI 사용에 동의합니다.</span></label>' : ''}
         </div>
         ${allergyFields()}
         ${errorField()}
@@ -694,7 +693,6 @@ function previewParsed(value) {
   if (!Object.keys(found).length) throw Error(list(value.questions).join(' ') || '근무 일정을 찾지 못했어요. 근무일과 휴무일, 또는 시간을 넣어 주세요.');
   openModal('근무표 미리보기', `<form id="parse-modal" class="form-grid">
     ${value.note ? `<p class="hint">${escape(value.note)}</p>` : ''}
-    ${modelFallbackNote(value.modelStatus) ? `<p class="hint">${escape(modelFallbackNote(value.modelStatus))}</p>` : ''}
     ${(found.startDate || found.cycle) ? field('시작일',textField('startDate',found.startDate ?? stored.startDate,'type="date" required')) : ''}
     ${list(found.cycle).length ? `<ol class="cycle-list">${found.cycle.map((row,index) => cycleRow(row,index,found.cycle.length,true)).join('')}</ol>` : ''}
     ${Object.entries(found.overrides ?? {}).map(([date, override]) => `<label class="checkbox-row"><input name="keepOverride" type="checkbox" value="${escape(date)}" checked><span>${escape(dateLabel(date))} · ${escape(shiftNames[override?.kind] ?? '근무표 복원')}${override?.start ? ` ${escape(override.start)}–${escape(override.end)}` : ''}</span></label>`).join('')}
@@ -875,7 +873,7 @@ function startVoice() {
 function showVoicePermission() {
   if (appState.recording || voiceUnavailable()) { startVoice(); return; }
   openModal('음성 입력', `<form id="voice-form" class="form-grid">
-    <p>브라우저가 음성을 받아 적어요. 이름이나 연락처는 말하지 마세요.</p>
+    <p>음성 인식은 브라우저 제공사의 서비스를 사용할 수 있어요. 이름이나 연락처는 말하지 마세요.</p>
     <div class="form-actions"><button class="button button--outline" type="button" data-action="dialog-close">글로 입력</button><button class="button button--primary" type="submit">마이크 켜기</button></div>
   </form>`,{type:'voice'});
 }
@@ -1013,14 +1011,6 @@ async function mutate(path, method, body, success, close = false) {
   if (success) notify(success);
 }
 
-function modelFallbackNote(status) {
-  return ({
-    failed:'외부 분석을 연결하지 못해 기본 분석을 사용했어요.',
-    privacy_blocked:'개인정보로 보이는 내용이 있어 기본 분석을 사용했어요.',
-    unconfigured:'기본 분석을 사용했어요.',
-  })[status] ?? '';
-}
-
 async function submit(event) {
   const form = event.target;
   const accepted = ['pattern-form','parse-form','meal-design-form','receiving-form','subscription-form','voice-form','parse-modal','shift-exception-form','order-form','sub-status-form','dispatch-form'];
@@ -1048,16 +1038,18 @@ async function submit(event) {
       const text = String(data.text ?? '').trim();
       if (!text) throw Error('근무 일정을 먼저 입력해 주세요.');
       appState.transcript = text;
-      const result = await api('/parse',{method:'POST',body:{text,consent:data.modelConsent === 'on'}});
+      const nlp = await analyzeNlp(text,'shift');
+      const result = await api('/parse',{method:'POST',body:{text,nlp}});
       if (appState.route === 'shifts') previewParsed(result);
     } else if (form.id === 'meal-design-form') {
-      const payload = {...pullAllergyPreferences(form), stateText:String(data.stateText ?? '').trim(), modelConsent:data.modelConsent === 'on'};
+      const stateText = String(data.stateText ?? '').trim();
+      const payload = {...pullAllergyPreferences(form), stateText, nlp:await analyzeNlp(stateText,'meal')};
       const view = await api(`/meal-design?days=${appState.days}`,{method:'POST',body:payload});
       useAccount(view);
       render();
       const summary = view.mealPlanSummary;
       const message = summary?.changed ? `일주일 식단 ${summary.changed}건을 바꿨어요.` : mealPlanNotice(view) || '식단을 확인했어요.';
-      notify([message, modelFallbackNote(view.profile?.mealDesign?.modelStatus)].filter(Boolean).join(' '));
+      notify(message);
       const heading = appState.route === 'meals' ? el('weekly-title') : null;
       heading?.focus({preventScroll:true});
       heading?.scrollIntoView({block:'start'});

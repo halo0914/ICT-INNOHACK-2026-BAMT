@@ -119,7 +119,7 @@ test('naturally worded work cycles, clock times and KST start date persist when 
   assert.equal((await req('account', { token })).body.pattern.startDate, '2026-11-27');
 });
 
-test('H: a failed external analyzer returns the safe local draft', async t => {
+test('H: a legacy key cannot activate an external analyzer', async t => {
   const DB = openDatabase();
   t.after(() => DB.close());
   let attempted = false;
@@ -133,7 +133,8 @@ test('H: a failed external analyzer returns the safe local draft', async t => {
   }), env);
   const result = await reply.json();
   assert.equal(reply.status, 200);
-  assert.equal(attempted, true);
+  assert.equal(attempted, false);
+  assert.equal(result.modelStatus, 'rules');
   assert.equal(result.provider, 'local');
   assert.equal(result.pattern.cycle[0].end, '07:00');
 });

@@ -122,6 +122,66 @@ export function parseMealIntent(text, legacyPreferences = {}) {
   return { goal, conditions, note: mealGoalNotes[goal], provider: 'local' };
 }
 
+const mealAliasMap = new Map(mealConditionAvoids.map(name => [name, name]));
+for (const [alias, name] of Object.entries({ 계란:'달걀', 난류:'달걀', 콩:'대두', 돈육:'돼지고기',
+  쇠고기:'소고기', 치킨:'닭고기', 아몬드:'견과류', 어류:'생선', 유제품:'우유' })) {
+  mealAliasMap.set(alias, name);
+}
+const mealAvoidName = [...mealAliasMap.keys()].sort((a, b) => b.length - a.length).join('|');
+const mealAvoidPhrase = new RegExp('(?<![\\p{L}\\p{N}])((?:' + mealAvoidName + ')'
+  + '(?:(?:\\s*[,·/]\\s*|\\s*(?:와|과|이랑|랑|하고)\\s*|\\s+(?:그리고|및)\\s+)(?:' + mealAvoidName + '))*)'
+  + '(?:은|는|이|가|을|를|도)?\\s*(?:(?:절대|꼭|좀|아예)\\s*)?'
+  + '(안\\s*(?:먹|넣)|못\\s*먹|배제|제외|빼|피하|싫|별로|없이|알레르기|알러지)', 'gu');
+
+function explicitMealAvoids(text) {
+  const result = new Set();
+  for (const match of text.matchAll(mealAvoidPhrase)) {
+    const following = text.slice(match.index + match[0].length).split(/[,.;!?]|지만|는데/u, 1)[0];
+    if (/^(?:(?!\s+\S+(?:은|는|도)\s).){0,13}(?:아니|않아도|필요\s*없)/u.test(following)) continue;
+    for (const [name] of match[1].matchAll(new RegExp(mealAvoidName, 'gu'))) result.add(mealAliasMap.get(name));
+  }
+  return [...result];
+}
+
+export function parseHybridMealIntent(text, hints) {
+  const input = String(text ?? '').normalize('NFKC').toLowerCase().trim();
+  const base = parseMealIntent(input);
+  if (!input) return { ...base, modelStatus: 'not_needed' };
+  const clauses = input.split(/[,.!?;\n]+|지만|(?:고|는데)(?=\s+\S+(?:은|는|도|이|가|을|를)\s)/u);
+  const any = pattern => clauses.some(clause => pattern.test(clause));
+  const trainingStopped = any(/(?:운동|헬스|웨이트|트레이닝)(?:은|는|을|를|도)?\s*(?:안\s*(?:하|해|한|함|가|간)|하지\s*않|못\s*(?:하|해|한)|쉬|끊|그만|접)/u);
+  const proteinRejected = any(/(?:고단백|단백질)(?:은|는|을|를|도)?\s*(?:줄이|빼|싫|필요\s*없|원하지|안\s*(?:먹|챙))/u);
+  const proteinRequested = any(/단백질.{0,13}(?:위주|충분|중심|보충|챙겨|챙기|많이)/u) && !proteinRejected;
+  const spiceAllowed = any(/(?:매운|매콤|맵|자극).{0,24}(?:좋아|괜찮|상관없|(?:싫|피하|제외).{0,12}(?:아니|않))/u);
+  const fryingAllowed = any(/(?:튀김|튀긴|기름진).{0,18}(?:좋아|괜찮|상관없|싫.{0,9}(?:아니|않))/u);
+  const fullySized = any(/(?:많이\s*먹|푸짐|양이\s*많).{0,10}(?:좋|원|먹고\s*싶)|배부르게|소량.{0,8}(?:아니|싫)/u);
+  const explicitNeutral = /특별.{0,15}(?:없|아니)|아무거나|기본으로|골고루|보통으로|평소대로/u.test(input);
+  const mildRequested = any(/(?:매운|매콤|맵|자극).{0,18}(?:안\s*먹|원하지|빼|제외|못\s*먹|피하|싫)|자극적이지\s*않|맵지\s*않/u);
+  const noFriedRequested = any(/(?:튀김|튀긴|기름진).{0,22}(?:싫|별로|피하|빼|말고|안\s*(?:먹|당기))|기름기를?\s*(?:줄|빼)/u);
+  const smallRequested = any(/(?:많이|과하게).{0,12}(?:먹고\s*싶지|싫)|조금만\s*(?:담|먹)|양을?\s*(?:작게|줄여)|소량|과식/u);
+  const output = { ...base.conditions, avoidIngredients: explicitMealAvoids(input) };
+  if (trainingStopped && !proteinRequested || proteinRejected) output.protein = 'regular';
+  if (spiceAllowed) output.spice = 'any';
+  if (fryingAllowed) output.avoidFried = false;
+  if (mildRequested && !spiceAllowed) output.spice = 'mild';
+  if (noFriedRequested && !fryingAllowed) output.avoidFried = true;
+  if (smallRequested && !fullySized) Object.assign(output, { portion:'small', energy:'low' });
+
+  const beforeHints = JSON.stringify(output);
+  if (!explicitNeutral && Array.isArray(hints)) {
+    // Scores sent by the browser cannot grant exemptions. Only allowlisted, positive preferences can enter here.
+    if (hints.includes('protein') && !trainingStopped && !proteinRejected) output.protein = 'high';
+    if (hints.includes('mild') && !spiceAllowed) output.spice = 'mild';
+    if (hints.includes('no-fried') && !fryingAllowed) output.avoidFried = true;
+    if ((hints.includes('light') || hints.includes('small')) && !fullySized) Object.assign(output, { portion:'small', energy:'low' });
+  }
+  const hybrid = JSON.stringify(output) !== beforeHints;
+  const goal = output.spice === 'mild' ? 'mild' : base.goal === 'moderate' ? 'moderate'
+    : output.energy === 'low' ? 'light' : output.protein === 'high' ? 'protein' : 'balanced';
+  return { goal, conditions: output, note: mealGoalNotes[goal], provider: hybrid ? 'hybrid' : 'local',
+    modelStatus: hybrid ? 'hybrid' : 'rules' };
+}
+
 function mealTotals(parts) {
   const sums = Object.fromEntries(mealNutrientKeys.map(key => {
     const values = parts.map(part => part.nutrition?.[key]);

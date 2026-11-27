@@ -80,7 +80,7 @@ test('자유 입력과 모호한 요청을 구분하는 한국어 근무표 평�
       const { status, payload } = await call('parse', 'POST', token, { text: utterance, consent: true });
       assert.equal(status, 200);
       assert.equal(payload.provider, 'local');
-      assert.equal(payload.modelStatus, 'unconfigured');
+      assert.equal(payload.modelStatus, 'rules');
       if (expected.clarify) {
         assert.equal(payload.requestType, 'clarify');
         assert.deepEqual(payload.pattern, {});
@@ -96,73 +96,43 @@ test('자유 입력과 모호한 요청을 구분하는 한국어 근무표 평�
   }
 });
 
-function modelReply(draft) {
-  return Response.json({ status: 'completed', output: [{ type: 'message',
-    content: [{ type: 'output_text', text: JSON.stringify(draft) }] }] });
-}
-
-const modelShift = { kind: 'night', start: '22:00', end: '06:30', nextDay: true };
-const modelDraft = {
-  requestType: 'modify', startDate: null, cycle: [],
-  overrides: [{ date: '2026-12-01', ...modelShift }], questions: [], usedExistingTimes: false
-};
-
-test('근무표 모델 요청은 명시적 동의와 엄격한 스키마를 사용한다', async t => {
+test('근무표는 이전 외부 API 키와 동의값으로도 외부 요청을 시작하지 않는다', async t => {
   let upstreamCalls = 0;
   const { call } = fixture(t, {
-    BAMT_AI_API_KEY: 'test-key', BAMT_FETCH_MODEL: async (url, init) => {
+    BAMT_AI_API_KEY: 'test-key', BAMT_FETCH_MODEL: async () => {
       upstreamCalls++;
-      assert.equal(url, 'https://api.openai.com/v1/responses');
-      const payload = JSON.parse(init.body);
-      const input = JSON.parse(payload.input);
-      assert.equal(payload.text.format.type, 'json_schema');
-      assert.equal(payload.text.format.strict, true);
-      assert.equal(payload.text.format.schema.additionalProperties, false);
-      assert.equal(payload.store, false);
-      assert.deepEqual(Object.keys(input.context).sort(), ['pattern','timeZone','today']);
-      assert.deepEqual(Object.keys(input.context.pattern).sort(), ['cycle','overrides','startDate']);
-      assert.equal(input.context.today, '2026-11-27');
-      return modelReply(modelDraft);
+      throw new Error('Unexpected outbound inference');
     }
   });
   const { payload: { token } } = await call('sessions', 'POST');
   const original = await call('account', 'GET', token);
-  const wording = '내 근무 시간을 그날만 저녁에 더 늦게 시작해 볼까 싶어.';
-  const withoutConsent = await call('parse', 'POST', token, { text: wording });
-  assert.equal(withoutConsent.payload.modelStatus, 'consent_required');
+  const result = await call('parse', 'POST', token, { text: '다음 주 화요일만 쉬는 날로 바꿔 줘.', consent: true });
+  assert.equal(result.payload.provider, 'local');
+  assert.equal(result.payload.modelStatus, 'rules');
   assert.equal(upstreamCalls, 0);
-  const remote = await call('parse', 'POST', token, { text: wording, consent: true });
-  assert.equal(upstreamCalls, 1);
-  assert.equal(remote.payload.provider, 'openai');
-  assert.equal(remote.payload.modelStatus, 'success');
-  assert.deepEqual(remote.payload.pattern, { overrides: {
-    '2026-12-01': { kind: 'night', start: '22:00', end: '06:30' }
-  } });
+  assert.deepEqual(result.payload.pattern.overrides, { '2026-12-01': { kind: 'off' } });
   assert.deepEqual((await call('account', 'GET', token)).payload.pattern, original.payload.pattern);
 });
 
-test('스키마를 만족해도 날짜나 자정 표시가 잘못된 모델 결과는 버린다', async t => {
-  const { call } = fixture(t, { BAMT_AI_API_KEY: 'test-key',
-    BAMT_FETCH_MODEL: async () => modelReply({ ...modelDraft, overrides: [
-      { date: '2026-02-30', ...modelShift, nextDay: false }
-    ] })
-  });
+test('시간과 날짜가 들어 있는 클라이언트 모델 힌트는 무시한다', async t => {
+  const { call } = fixture(t);
   const { payload: { token } } = await call('sessions', 'POST');
-  const result = await call('parse', 'POST', token, { text: '다음 주 화요일만 쉬는 날로 바꿔줘.', consent: true });
+  const result = await call('parse', 'POST', token, { text: '다음 주 화요일만 쉬는 날로 바꿔줘.',
+    nlp: { version:1, domain:'shift', labels:['night'], start:'22:00', date:'2026-02-30' } });
   assert.equal(result.payload.provider, 'local');
-  assert.equal(result.payload.modelStatus, 'failed');
+  assert.equal(result.payload.modelStatus, 'rules');
   assert.deepEqual(result.payload.pattern.overrides, { '2026-12-01': { kind: 'off' } });
 });
 
-test('모델이 정보가 부족하다고 판단하면 기존 일정에서 임의로 채우지 않는다', async t => {
-  const { call } = fixture(t, { BAMT_AI_API_KEY: 'test-key',
-    BAMT_FETCH_MODEL: async () => modelReply({ ...modelDraft, requestType: 'clarify', overrides: [], questions: ['times'] })
-  });
+test('모델 의도는 추출한 주기를 보조하지만 불완전한 입력을 자동 확정하지 않는다', async t => {
+  const { call } = fixture(t);
   const { payload: { token } } = await call('sessions', 'POST');
-  const result = await call('parse', 'POST', token, { text: '야간 4일 근무하고 2일 쉬어요.', consent: true });
-  assert.equal(result.payload.provider, 'openai');
-  assert.equal(result.payload.modelStatus, 'success');
-  assert.equal(result.payload.requestType, 'clarify');
-  assert.deepEqual(result.payload.pattern, {});
-  assert.deepEqual(result.payload.questions, ['출근 시간과 퇴근 시간을 오전·오후 또는 24시간 기준으로 알려 주세요.']);
+  const nlp = { version:1, domain:'shift', labels:['day','repeat'] };
+  const result = await call('parse', 'POST', token, { text: '사흘 일하고 하루 쉬는 패턴이야.', nlp });
+  assert.equal(result.payload.modelStatus, 'hybrid');
+  assert.equal(cycleKinds(result.payload.pattern), 'dddo');
+  const partial = await call('parse', 'POST', token, { text: '나는 2교대 근무해.', nlp });
+  assert.equal(partial.payload.requestType, 'clarify');
+  assert.deepEqual(partial.payload.pattern, {});
+  assert.ok(partial.payload.questions.length);
 });
