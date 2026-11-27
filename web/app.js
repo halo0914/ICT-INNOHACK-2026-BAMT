@@ -1,3 +1,5 @@
+import { foodPhotos, heroPhoto, mealPhotoFor } from './food-images.js';
+
 const el = (id) => document.getElementById(id);
 const main = el('main');
 const modal = el('modal');
@@ -48,7 +50,6 @@ const kstDate = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul',month:'l
 const kstClock = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false});
 const kstISO = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeImg = (value) => /^\/assets\/[A-Za-z0-9_.-]+\.(?:webp|jpe?g|png|avif)$/.test(value ?? '') ? value : '';
 const list = (value) => Array.isArray(value) ? value : [];
 const splitList = (value) => [...new Set(String(value ?? '').split(/[,;\n]/u).map((s) => s.trim()).filter(Boolean))];
 const dateObj = (value) => { if (!value) return null; const d = new Date(value); return Number.isFinite(+d) ? d : null; };
@@ -102,7 +103,7 @@ function renderChrome() {
   el('site-header').innerHTML = `<div class="shell header-inner">${wordmark()}<nav class="top-nav" aria-label="주 메뉴">${navLinks()}</nav>
     <a class="button button--primary button--small header-cta" href="#${isSubscribed() ? 'deliveries' : 'shifts'}">${isSubscribed() ? '다음 배송' : '배송 준비하기'} ${icon('arrow')}</a></div>`;
   el('mobile-nav').innerHTML = navLinks(true);
-  el('site-footer').innerHTML = `<div class="shell footer-inner">${wordmark()}<p>밤티는 ICT INNOHACK 시연 서비스입니다. 주문·결제·배송은 시뮬레이션입니다.</p></div>`;
+  el('site-footer').innerHTML = `<div class="shell footer-inner">${wordmark()}<p>밤티는 ICT INNOHACK 시연 서비스입니다. 주문·결제·배송은 시뮬레이션입니다.</p>${statusControl('사진 출처', 'photo-credits', '', 'plain')}</div>`;
 }
 
 function phaseMatch(meal, value) {
@@ -110,10 +111,38 @@ function phaseMatch(meal, value) {
   return phases.length ? phases.some((item) => phaseGroup(item) === value)
     : !meal.phase || meal.phase === 'both' || phaseGroup(meal.phase) === value;
 }
+function photoLabel(photo) {
+  if (photo?.verifiedProduct) return '실제 상품 사진';
+  if (photo?.kind === 'real') return '실제 음식 예시';
+  if (photo?.kind === 'generated') return 'AI 생성 예시';
+  return '사진 준비 중';
+}
+function foodFigure(photo, surface) {
+  const hero = surface === 'hero';
+  const large = surface === 'detail';
+  const classes = hero ? 'hero-photo' : 'meal-photo' + (large ? ' meal-photo--large' : '');
+  const caption = `<figcaption class="photo-note">${photoLabel(photo)}</figcaption>`;
+  if (!photo?.large) return `<figure class="food-asset ${classes}" data-photo-missing>${caption}</figure>`;
+  const { small, large: wide } = photo;
+  const source = hero ? `<source media="(max-width: 760px)" srcset="${escape(small.path)}" width="${small.width}" height="${small.height}">` : '';
+  const sizes = large ? '(max-width: 670px) 90vw, 590px' : '(max-width: 460px) 91vw, (max-width: 760px) 46vw, 375px';
+  const imageSet = hero ? '' : ` srcset="${escape(small.path)} ${small.width}w, ${escape(wide.path)} ${wide.width}w" sizes="${sizes}"`;
+  return `<figure class="food-asset ${classes}" data-food-id="${escape(photo.id)}">
+    <picture class="food-visual">${source}<img data-food-photo src="${escape(hero || large ? wide.path : small.path)}"${imageSet} width="${wide.width}" height="${wide.height}" alt="${escape(photo.alt)}" decoding="async" ${hero ? 'fetchpriority="high"' : large ? 'loading="eager"' : 'loading="lazy"'}></picture>
+    ${caption}
+  </figure>`;
+}
 function mealFigure(meal, large = false) {
-  const image = safeImg(meal.image);
-  const source = meal.kind ?? meal.source?.type;
-  return `<figure class="meal-photo ${large ? 'meal-photo--large' : ''}">${image ? `<img src="${escape(image)}" alt="" loading="lazy" decoding="async">` : ''}${source === 'retail' || source === 'verified-product' ? '' : '<figcaption class="photo-note">시연 이미지</figcaption>'}</figure>`;
+  return foodFigure(mealPhotoFor(meal.id), large ? 'detail' : 'card');
+}
+function showPhotoCredits() {
+  const credits = foodPhotos.map(photo => {
+    const source = userSafeLink(photo.original);
+    const license = userSafeLink(photo.licenseUrl);
+    const out = (url, label) => `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>`;
+    return `<li><strong>${escape(photo.name)}</strong><p>${escape(photo.sourceTitle)} · ${escape(photo.author)}</p><p>${source ? out(source, photo.platform + ' 원본') : escape(photo.platform)} · ${license ? out(license, photo.license) : escape(photo.license)}</p><p>${escape(photo.edits)}</p></li>`;
+  });
+  openModal('음식 사진 출처', `<ul class="photo-credits">${credits.join('')}</ul>`, {type:'credits'});
 }
 function mealCard(meal, recommendation) {
   const info = meal.nutrition ?? {};
@@ -142,7 +171,7 @@ function homeView() {
           <p>${escape(mealById(next.mealId)?.name ?? '추천 식단')} · ${escape(profileArea()?.name ?? '등록된 생활권')}</p>${link('다음 배송 확인', 'deliveries', 'light')}` :
           `<h1><span>당신의 퇴근 시간에</span><span>맞춘 한 끼.</span></h1><p>교대근무표를 등록하면, 집에 돌아오는 시간에 맞춰 데우기만 하면 되는 도시락을 제안해요.</p>${link(active ? '내 배송 확인' : '근무표 등록하기', active ? 'deliveries' : 'shifts', 'light')}`}
       </div>
-      <figure class="hero-photo"><img src="/assets/hero.jpg" alt="밥과 닭고기, 채소를 담은 밤티 완조리 도시락 연출 사진" fetchpriority="high"><figcaption>연출 이미지</figcaption></figure>
+      ${foodFigure(heroPhoto, 'hero')}
     </section>
     <section class="home-guide" aria-label="이용 순서">
       <div class="guide-step">${icon('calendar')}<div><strong>근무표 등록</strong><small>교대 주기와 퇴근시간 설정</small></div></div>
@@ -496,6 +525,7 @@ function analyticsView() {
 }
 
 function mealDetail(meal) {
+  const photo = mealPhotoFor(meal.id);
   const components = list(meal.ingredients).map(htmlLabel).filter(Boolean);
   const triggers = list(meal.allergens).map(htmlLabel).filter(Boolean);
   const stock = typeof meal.stock === 'number' ? `${meal.stock}개 · 시연 재고` : meal.stock === false ? '품절' : '확인 필요';
@@ -505,6 +535,7 @@ function mealDetail(meal) {
   const url = userSafeLink(meal.nutritionReference?.url ?? meal.source?.url);
   openModal(meal.name, `<div class="detail-stack">
     ${mealFigure(meal,true)}
+    ${photo?.verifiedProduct ? '' : '<p class="hint photo-context">메뉴 참고 이미지입니다. 실제 상품이 출시되면 구성과 양이 달라질 수 있습니다.</p>'}
     <p>${escape(meal.description ?? '')}</p>
     <dl class="meta-list">
       <div><dt>가격</dt><dd>${escape(priceLabel(meal.price))} · 시연가</dd></div>
@@ -997,6 +1028,7 @@ function onClick(event) {
       if (item) mealDetail(item);
       break;
     }
+    case 'photo-credits': showPhotoCredits(); break;
     case 'cycle-add':
     case 'cycle-remove': {
       const draft = currentPatternDraft();
@@ -1028,6 +1060,15 @@ function onClick(event) {
 }
 document.addEventListener('submit',submit);
 document.addEventListener('change',changeField);
+document.addEventListener('error', event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.hasAttribute('data-food-photo')) return;
+  const figure = image.closest('.food-asset');
+  if (!figure || figure.hasAttribute('data-photo-missing')) return;
+  figure.setAttribute('data-photo-missing', '');
+  figure.querySelector('picture')?.remove();
+  figure.querySelector('figcaption').textContent = '음식 사진을 불러오지 못했습니다';
+}, true);
 document.addEventListener('click',onClick);
 document.addEventListener('input',(event) => {
   if (event.target.id === 'natural-input') appState.transcript = event.target.value;
