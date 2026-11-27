@@ -55,7 +55,7 @@ export function bamtClaudePrivateInput(input) {
 }
 
 function claudeHeaders(env) {
-  return { authorization:'Bearer ' + env.ANTHROPIC_API_KEY.trim(), 'anthropic-version':claudeApiVersion, 'content-type':'application/json' };
+  return { 'x-api-key':env.ANTHROPIC_API_KEY.trim(), 'anthropic-version':claudeApiVersion, 'content-type':'application/json' };
 }
 
 const claudeExpectedModel = id => typeof id === 'string' && (id === BAMT_CLAUDE_MODEL || id.startsWith(BAMT_CLAUDE_MODEL + '-'));

@@ -33,7 +33,8 @@ const setup = t => {
 test('model access checks the precise authenticated Anthropic endpoint and reports only safe metadata', async () => {
   const result = await bamtClaudeModelAccess({ANTHROPIC_API_KEY:fixtureCredential},async(url, options)=>{
     assert.equal(url,'https://api.anthropic.com/v1/models/claude-sonnet-5-5');
-    assert.equal(new Headers(options.headers).get('authorization'), 'Bearer ' + fixtureCredential);
+    assert.equal(new Headers(options.headers).get('x-api-key'), fixtureCredential);
+    assert.equal(new Headers(options.headers).get('authorization'), null);
     assert.equal(options.headers['anthropic-version'],'2026-10-21');
     assert.equal(options.redirect,'manual');
     return Response.json({id:BAMT_CLAUDE_MODEL});
@@ -48,7 +49,8 @@ test('consented Claude meal is structured, minimizes outbound data and preserves
   env.BAMT_CLAUDE_FETCH = async (url, options) => {
     calls++;
     assert.equal(url,'https://api.anthropic.com/v1/messages');
-    assert.equal(new Headers(options.headers).get('authorization'),'Bearer ' + fixtureCredential);
+    assert.equal(new Headers(options.headers).get('x-api-key'),fixtureCredential);
+    assert.equal(new Headers(options.headers).get('authorization'),null);
     const payload = JSON.parse(options.body);
     assert.equal(payload.model,BAMT_CLAUDE_MODEL);
     assert.equal(payload.thinking.type,'between_tools');
