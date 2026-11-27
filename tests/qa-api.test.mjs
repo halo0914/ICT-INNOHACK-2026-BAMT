@@ -1,3 +1,4 @@
+import { ensureTestAddress } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -13,6 +14,7 @@ function fixture(t, options = {}) {
   t.after(() => DB.close());
   const env = { DB, BAMT_TEST_NOW:fixedNow, ...options };
   async function call(path, { method = 'GET', body, raw, contentType = 'application/json', token, site } = {}) {
+    if (path === 'subscription' && method === 'POST') await ensureTestAddress(async () => (await call('account', { token })).data.profile, profile => call('account', { method: 'PATCH', token, body: { profile } }));
     const response = await worker.fetch(new Request('https://bamt.test/api/' + path, {
       method,
       headers: { 'content-type':contentType, ...(token ? { authorization:'Bearer ' + token } : {}),

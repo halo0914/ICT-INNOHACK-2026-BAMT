@@ -1,3 +1,4 @@
+import { ensureTestAddress } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -11,6 +12,7 @@ function demo(t) {
   t.after(() => DB.close());
   const env = { DB, BAMT_TEST_NOW: '2026-11-27T06:30:00.000Z' };
   async function request(path, method = 'GET', token, body) {
+    if (path === 'subscription' && method === 'POST') await ensureTestAddress(async () => (await request('account', 'GET', token)).data.profile, profile => request('account', 'PATCH', token, { profile }));
     const response = await worker.fetch(new Request('https://bamt.test/api/' + path, {
       method, headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body)
@@ -57,7 +59,11 @@ test('픽업 할인은 서버의 미리보기와 저장한 모의 결제 금액�
   const { pickupDiscount, areas } = (await request('catalog')).data;
   const home = await request('quote?planId=post', 'GET', guest);
   assert.equal(pickupDiscount, 1500);
-  assert.deepEqual(home.data.pricing, { baseAmount: 89000, pickupDiscount: 0, amount: 89000 });
+  assert.equal(home.data.pricing, null, 'home delivery without an address shows no payment amount');
+  assert.equal(home.data.blocked.code, 'no_address');
+  await request('account', 'PATCH', guest, { profile: { deliveryAddress: address } });
+  const addressed = await request('quote?planId=post', 'GET', guest);
+  assert.deepEqual(addressed.data.pricing, { baseAmount: 89000, pickupDiscount: 0, amount: 89000 });
   const pickup = areas.find(area => area.id === 'busan-gangseo').pickups.find(item => item.candidate);
   const settings = await request('account', 'PATCH', guest, { profile: { mode: 'pickup', pickupId: pickup.id, deliveryAddress: address } });
   assert.equal(settings.status, 200);
@@ -75,7 +81,7 @@ test('픽업 할인은 서버의 미리보기와 저장한 모의 결제 금액�
 
   const switchedHome = await request('account', 'PATCH', guest, { profile: { mode: 'home' } });
   assert.equal(switchedHome.data.subscription.amount, 87500);
-  assert.deepEqual(switchedHome.data.subscription.nextPricing, home.data.pricing);
+  assert.deepEqual(switchedHome.data.subscription.nextPricing, addressed.data.pricing);
   assert.deepEqual(switchedHome.data.orders.find(order => order.status === 'planned').receipt.deliveryAddress, address);
 
   const switchedPickup = await request('account', 'PATCH', guest, { profile: { mode: 'pickup', pickupId: pickup.id } });

@@ -64,9 +64,16 @@ async function runCase(row) {
         {kind:'night',start:'23:10',end:'08:00'},{kind:'off'}
       ]}
     });
-    if(row.subscription!=='new'){
+    // Since V10 (H4) home delivery needs a saved address before subscribing.
+    const receivable=row.mode==='pickup'||row.address==='saved';
+    const subscription=receivable?row.subscription:'new';
+    if(row.subscription!=='new'&&!receivable){
+      const refused=await request('subscription','POST',{planId:'post',useMealDesign:true},422);
+      assert.equal(refused.error.code,'no_address');
+    }
+    if(subscription!=='new'){
       await request('subscription','POST',{planId:'post',useMealDesign:true},201);
-      if(row.subscription==='paused')await request('subscription','PATCH',{status:'paused'});
+      if(subscription==='paused')await request('subscription','PATCH',{status:'paused'});
     }
     const before=await request('account');
     const appliedAllergies=allergies[row.allergy];
@@ -86,10 +93,18 @@ async function runCase(row) {
     assert.deepEqual(reread.weekly,design.weekly);
     assert.equal(new Set(reread.orders.map(x=>x.id)).size,reread.orders.length);
     assert.equal(providerCalls,row.provider==='mock401'?1:0);
-    if(row.subscription!=='new')assert.equal(reread.subscription.status,row.subscription);
+    if(subscription!=='new')assert.equal(reread.subscription.status,subscription);
     const quote=await request('quote?planId=post&useMealDesign=true');
-    assert.equal(quote.pricing.pickupDiscount,row.mode==='pickup'?1500:0);
-    assert.equal(quote.pricing.amount,quote.pricing.baseAmount-quote.pricing.pickupDiscount);
+    if(!receivable){
+      assert.equal(quote.pricing,null);
+      assert.equal(quote.blocked.code,'no_address');
+    }else if(quote.blocked){
+      assert.equal(quote.pricing,null);
+      assert.equal(quote.planned,0);
+    }else{
+      assert.equal(quote.pricing.pickupDiscount,row.mode==='pickup'?1500:0);
+      assert.equal(quote.pricing.amount,quote.pricing.baseAmount-quote.pricing.pickupDiscount);
+    }
     for(const order of [...reread.orders,...reread.weekly.flatMap(x=>x.deliveries)].filter(x=>x.status==='planned'&&x.design)){
       const active=order.design.parts.filter(x=>!order.design.excludedIds.includes(x.foodId));
       assert.ok(active.every(part=>mealPartPermitted(part,reread.profile.preferences)));

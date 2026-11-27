@@ -1,3 +1,4 @@
+import { ensureTestAddress } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -13,6 +14,7 @@ const setup = t => {
   t.after(() => DB.close());
   const env = { DB, BAMT_TEST_NOW: now };
   async function req(path, { method = 'GET', token, body } = {}) {
+    if (path === 'subscription' && method === 'POST') await ensureTestAddress(async () => (await req('account', { token })).body.profile, profile => req('account', { method: 'PATCH', token, body: { profile } }));
     const response = await worker.fetch(new Request('http://bamt.test/api/' + path, {
       method,
       headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), 'content-type': 'application/json' },

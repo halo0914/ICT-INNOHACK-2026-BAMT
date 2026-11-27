@@ -1,3 +1,4 @@
+import { ensureTestAddress } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -9,6 +10,7 @@ async function guestFixture(t) {
   const env={DB:db,BAMT_TEST_NOW:'2026-11-27T06:30:00.000Z'};
   let token;
   async function api(path,method='GET',body,expected=200){
+    if (path === 'subscription' && method === 'POST') await ensureTestAddress(async () => (await api('account')).profile, profile => api('account', 'PATCH', { profile }));
     const r=await worker.fetch(new Request('http://bamt.test/api/'+path,{method,
       headers:{...(token&&{authorization:'Bearer '+token}),...(body&&{'content-type':'application/json'})},
       ...(body&&{body:JSON.stringify(body)})}),env);

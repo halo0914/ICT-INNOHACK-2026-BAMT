@@ -144,18 +144,30 @@ async function bamtMutate(db, tokenHash, clock, catalog, edit) {
   bamtProblem(409, 'concurrent_change', '다른 변경사항이 먼저 저장됐어요. 새로고침한 뒤 다시 시도해 주세요.');
 }
 
+// Why a new subscription cannot be taken with the current receiving settings, or null. Shared by the quote and subscribe.
+function bamtReceivingBlock(account, catalog) {
+  const area = bamtArea(account, catalog);
+  const { mode, pickupId, deliveryAddress } = account.profile;
+  if (!area?.eligible) return { code: 'unsupported_area', message: '선택한 생활권은 현재 배송 시범 권역에 포함되지 않아요.' };
+  if (mode === 'pickup' && !area.pickups?.some(pickup => pickup.candidate === true && pickup.id === pickupId)) {
+    return { code: 'no_pickup', message: '픽업 후보지를 선택하거나 맞춤 배송으로 바꿔 주세요.' };
+  }
+  if (mode !== 'pickup' && !deliveryAddress?.base) return { code: 'no_address', message: '맞춤 배송을 받으려면 배송지를 먼저 등록해 주세요.' };
+  return null;
+}
+const bamtNoDeliveries = { code: 'no_deliveries', message: '예정 배송을 만들 수 없어요. 근무·수령 시간, 음식 조건과 메뉴 재고를 확인해 주세요.' };
+
 function bamtSubscribe(account, planId, catalog, now) {
   if (account.subscription && account.subscription.status !== 'cancelled') bamtProblem(409, 'already_subscribed', '현재 구독을 관리 화면에서 확인해 주세요.');
   const plan = BAMT_PLANS.find(item => item.id === planId);
   if (!plan) bamtInvalid('구독 상품을 선택해 주세요.');
-  if (!bamtArea(account, catalog)?.eligible) bamtProblem(422, 'unsupported_area', '선택한 생활권은 현재 배송 시연 권역에 포함되지 않아요.');
+  const blocked = bamtReceivingBlock(account, catalog);
+  if (blocked) bamtProblem(422, blocked.code, blocked.message);
   const updated = bamtReconcile({ ...account, subscription: {
     planId, ...bamtPricing(plan, account, catalog), status: 'active', payment: 'mock', startedAt: bamtTimeISO(now)
   } }, catalog, now);
   const phases = new Set(updated.orders.filter(order => order.status === 'planned').map(order => order.phase));
-  if (!phases.size) {
-    bamtProblem(422, 'no_deliveries', '예정 배송을 만들 수 없어요. 근무·수령 시간, 음식 조건과 메뉴 재고를 확인해 주세요.');
-  }
+  if (!phases.size) bamtProblem(422, bamtNoDeliveries.code, bamtNoDeliveries.message);
   if (plan.phases.some(phase => !phases.has(phase))) bamtProblem(422, 'incomplete_plan',
     '출근 전 수령창이 맞지 않아요. 자택 수령 설정을 확인하거나 퇴근 식단을 선택해 주세요.');
   return updated;
@@ -187,7 +199,10 @@ function bamtQuote(account, plan, catalog, now, days) {
     }).filter(delivery => !carryover || delivery.status === 'planned');
     return { ...row, deliveries, ...(carryover && { carryover }) };
   }).filter(row => !row.carryover || row.deliveries.length);
-  return { planId: plan.id, pricing: bamtPricing(plan, account, catalog), schedule };
+  // A quote that cannot become a subscription shows the reason instead of a payment amount.
+  const planned = schedule.flatMap(row => row.deliveries).filter(delivery => delivery.status === 'planned').length;
+  const blocked = bamtReceivingBlock(account, catalog) ?? (planned ? null : bamtNoDeliveries);
+  return { planId: plan.id, pricing: blocked ? null : bamtPricing(plan, account, catalog), planned, blocked, schedule };
 }
 
 function bamtPublicRegion(catalog, id) {

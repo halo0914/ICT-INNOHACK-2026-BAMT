@@ -559,8 +559,8 @@ function quotePreview() {
   const preCount = choices.filter((row) => phaseGroup(row.phase) === 'before' && deliveryTime(row) && row.status !== 'unavailable').length;
   const next = firstQuoteDelivery();
   const formatted = next ? dateAndClock(deliveryTime(next)) + receiveNotice(next) : '확인 필요';
-  const pricing = appState.quote.pricing;
-  return `<dl class="meta-list">
+  const pricing = appState.quote.blocked ? null : appState.quote.pricing;
+  return `${appState.quote.blocked ? notice(appState.quote.blocked.message) : ''}<dl class="meta-list">
     <div><dt>예정 근무</dt><dd>${escape(schedule.filter((r) => !r.carryover && r.kind !== 'off').length)}일 / ${escape(appState.days)}일</dd></div>
     <div><dt>퇴근 후 수령 가능</dt><dd>${escape(postCount)}회</dd></div>
     ${plan === 'both' ? `<div><dt>출근 전 수령 가능</dt><dd>${escape(preCount)}회</dd></div>` : ''}
@@ -568,6 +568,11 @@ function quotePreview() {
     ${pricing?.pickupDiscount > 0 ? `<div><dt>직접 픽업 할인</dt><dd>−${escape(priceLabel(pricing.pickupDiscount))}</dd></div>` : ''}
     ${Number.isFinite(pricing?.amount) ? `<div data-quote-total><dt>모의 결제 금액</dt><dd>${escape(priceLabel(pricing.amount))}</dd></div>` : ''}
   </dl>`;
+}
+// Subscribing waits for a quote of the selected plan with at least one receivable delivery.
+function subscribeBlocked() {
+  const quote = appState.quote;
+  return isSubscribed() || quote?.planId !== selectedPlan() || Boolean(quote.error || quote.blocked);
 }
 function subscriptionView() {
   const rows = plans();
@@ -597,7 +602,7 @@ function subscriptionView() {
               ${rows.map((plan) => `<label class="plan"><input type="radio" name="planId" value="${escape(plan.id)}" ${plan.id === selected ? 'checked' : ''} required><span><strong>${escape(plan.name)}</strong><small class="hint">${list(plan.phases).map(phaseLabel).map(escape).join(' · ')}</small></span><strong class="price">월 ${escape(priceLabel(plan.price))}</strong></label>`).join('')}
             </div></fieldset>
             <label class="checkbox-row"><input name="consent" type="checkbox" required ${appState.consent ? 'checked' : ''}><span>모의 결제이며 실제 요금이 청구되지 않습니다.</span></label>
-            ${errorField()}<div class="form-actions"><button class="button button--primary" type="submit" ${isSubscribed() ? 'disabled' : ''}>모의 결제로 구독하기</button></div>
+            ${errorField()}<div class="form-actions"><button class="button button--primary" type="submit" ${subscribeBlocked() ? 'disabled' : ''}>모의 결제로 구독하기</button></div>
           </form>` : empty('구독 상품을 불러오지 못했어요', '다시 연결한 후 신청해 주세요.', statusControl('다시 연결', 'retry'))}
           ${isSubscribed() ? '<a class="text-link" href="#profile">구독 상태 관리</a>' : ''}
         </section>
@@ -1112,12 +1117,16 @@ async function loadQuote() {
   const preview = el('quote-preview');
   const request = ++appState.quoteRequest;
   if (preview) { appState.quote = null; preview.innerHTML = quotePreview(); }
+  const waiting = el('subscription-form')?.querySelector('button[type=submit]');
+  if (waiting) waiting.disabled = true;
   let result;
   try { result = await api(`/quote?planId=${encodeURIComponent(planId)}&days=${days}&useMealDesign=true`); }
   catch (error) { result = { planId, error: error.message }; }
   if (request !== appState.quoteRequest || planId !== selectedPlan() || days !== appState.days) return;
   appState.quote = result;
   if (el('quote-preview')) el('quote-preview').innerHTML = quotePreview();
+  const subscribe = el('subscription-form')?.querySelector('button[type=submit]');
+  if (subscribe) subscribe.disabled = subscribeBlocked();
   const receive = main.querySelector('[data-pickup-receive][data-saved]');
   if (receive) {
     const next = firstQuoteDelivery();

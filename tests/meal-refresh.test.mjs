@@ -1,3 +1,4 @@
+import { ensureTestAddress } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -9,6 +10,7 @@ async function mealQa(t, options = {}) {
   const env = { DB, BAMT_TEST_NOW: '2026-11-27T06:30Z', ...options };
   let token;
   async function call(path, method = 'GET', input, expected = 200) {
+    if (path === 'subscription' && method === 'POST') await ensureTestAddress(async () => (await call('account')).profile, profile => call('account', 'PATCH', { profile }));
     const res = await worker.fetch(new Request('http://bamt.test/api/' + path, {
       method, headers: { ...(token && { authorization: 'Bearer ' + token }),
         ...(input && { 'content-type': 'application/json' }) },

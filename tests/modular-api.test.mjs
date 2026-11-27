@@ -1,3 +1,4 @@
+import { ensureTestAddress } from './support/address.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../dist/server/index.js';
@@ -8,6 +9,7 @@ function mealFixture(t) {
   t.after(() => DB.close());
   const env = { DB, BAMT_TEST_NOW: '2026-11-27T06:30:00.000Z' };
   async function request(url, method = 'GET', token, input) {
+    if (url === 'subscription' && method === 'POST') await ensureTestAddress(async () => (await request('account', 'GET', token)).data.profile, profile => request('account', 'PATCH', token, { profile }));
     const res = await worker.fetch(new Request('http://bamt.test/api/' + url, {
       method,
       headers: { ...(token && { Authorization: 'Bearer ' + token }),
