@@ -43,9 +43,9 @@ const completeStatuses = ['completed','delivered'];
 const foodCategories = {rice:'밥류',main:'메인 요리',side:'반찬류',soup:'국 및 기타'};
 const commonAllergens = ['달걀','우유','대두','밀','땅콩','견과류','새우','고등어'];
 const stateExamples = [
-  ['야간근무로 피곤해요','요즘 야간근무 때문에 많이 피곤해요.'],
-  ['가볍게 먹고 싶어요','퇴근하면 입맛이 별로 없어서 가볍게 먹고 싶어요.'],
-  ['운동하고 있어요','운동하고 있어서 단백질을 충분히 먹고 싶어요.'],
+  ['다이어트 중이에요','요즘 다이어트를 하고 있어요.'],
+  ['벌크업 중이에요','벌크업 중이라 든든하게 먹고 싶어요.'],
+  ['가볍게 먹고 싶어요','퇴근 후 가볍게 먹고 싶어요.'],
 ];
 const nutrientRows = [['열량','kcal','kcal'],['단백질','protein','g'],['탄수화물','carbs','g'],['지방','fat','g'],['당류','sugar','g'],['나트륨','sodium','mg'],['식이섬유','fiber','g']];
 const appState = {
@@ -75,10 +75,8 @@ const deliveryTime = (value) => value?.receiveAt ?? value?.targetAt;
 const account = () => appState.account ?? {};
 const profile = () => account().profile ?? {};
 const meals = () => list(appState.catalog?.meals);
-const foods = () => list(appState.catalog?.foods);
 const orders = () => list(account().orders);
 const mealById = (id) => meals().find((m) => m.id === id);
-const foodById = (id) => foods().find(food => food.id === id);
 const weekly = () => list(account().weekly);
 const includedParts = design => list(design?.parts).filter(part => !list(design?.excludedIds).includes(part.foodId));
 const areas = () => list(appState.catalog?.areas);
@@ -145,14 +143,6 @@ function showPhotoCredits() {
   openModal('음식 사진 출처', `<ul class="photo-credits">${credits.join('')}</ul>
     <a class="text-link" href="/assets/fonts/NanumSquare-OFL.txt">나눔스퀘어 글꼴 라이선스</a>`, {type:'credits'});
 }
-function componentPhoto(id) {
-  const photo = foodById(id)?.image;
-  return typeof photo === 'string' && /^\/assets\/components\/[a-z0-9-]+\.webp$/.test(photo) ? photo : '';
-}
-function componentThumb(id) {
-  const src = componentPhoto(id);
-  return src ? `<img data-component-thumb src="${escape(src)}" width="160" height="160" loading="lazy" alt="">` : '';
-}
 function menuCard(meal) {
   return `<article class="meal-card menu-card" data-menu-id="${escape(meal.id)}">
     ${mealFigure(meal)}
@@ -191,14 +181,19 @@ function weekDelivery(order) {
   const saved = orders().some(item => item.id === order.id);
   const title = order.design || (saved && order.mealId) ? orderMealTitle(order) : '';
   const partsText = parts.map(part => part.name).join(' · ');
-  const thumbs = parts.map(part => componentThumb(part.foodId)).filter(Boolean).slice(0,4).join('');
+  const totals = order.design?.totals ?? mealById(order.mealId)?.nutrition;
+  const nutrition = [
+    Number.isFinite(totals?.kcal) ? totals.kcal + ' kcal' : '',
+    Number.isFinite(totals?.protein) ? '단백질 ' + totals.protein + ' g' : '',
+  ].filter(Boolean).join(' · ');
   const reason = typeof order.reason === 'string' ? order.reason : order.reason?.message;
   return `<div class="weekly-receipt">
     <div class="weekly-time">${deliveryTime(order) ? `<time datetime="${escape(deliveryTime(order))}">${escape(clockLabel(deliveryTime(order)))}</time>` : ''}
       <span>${escape(order.preview ? '미확정' : statusName(order.status))}</span></div>
     ${title ? `<strong>${escape(title)}</strong>` : (!past && order.status === 'unavailable' && reason ? `<p class="hint">${escape(reason)}</p>` : '')}
     ${order.mealSafetyNote ? notice(order.mealSafetyNote,'alert') : ''}
-    ${parts.length && !past ? `${thumbs ? `<div class="meal-thumbnails" aria-hidden="true">${thumbs}</div>` : ''}<p class="weekly-components">${escape(partsText)}</p>` : ''}
+    ${parts.length && !past ? `<p class="weekly-components">${escape(partsText)}</p>` : ''}
+    ${nutrition && !past && title ? `<p class="weekly-nutrition">${escape(nutrition)}</p>` : ''}
     ${order.design ? designTrigger(order) : (saved && order.mealId ? statusControl('자세히 보기','meal-detail',`data-id="${escape(order.mealId)}"`,'plain') : '')}
   </div>`;
 }
@@ -221,7 +216,7 @@ function weeklyMeals({showAction = true} = {}) {
   return `<section id="weekly-meals" class="home-section" aria-labelledby="weekly-title">
     <header class="section-heading weekly-heading">
       <h2 id="weekly-title" tabindex="-1">앞으로 일주일 식단</h2>
-      ${showAction ? link(design ? '상태 다시 입력' : '내 식단 구성하기', 'meals', 'outline') : ''}
+      ${showAction ? link(design ? '식단 다시 구성하기' : '내 식단 구성하기', 'meals', 'outline') : ''}
     </header>
     ${feedback ? `<p class="hint weekly-feedback">${escape(feedback)}</p>` : ''}
     ${days.length ? `<ol class="weekly-grid">
@@ -371,8 +366,8 @@ function mealsView() {
     <section class="panel design-panel">
       <form id="meal-design-form" class="form-grid">
         <div class="design-field">
-          ${field('요즘 몸 상태는 어떠신가요?',`<textarea id="meal-state-input" name="stateText" rows="4" maxlength="350" aria-describedby="meal-state-hint" placeholder="요즘 운동을 해서 단백질을 충분히 먹고 싶어요."></textarea>`)}
-          <div class="food-chips" role="group" aria-label="상태 예시">${stateExamples.map(([label],index) => statusControl(label,'meal-state-example',`data-id="${index}"`)).join('')}</div>
+          ${field('어떤 식단을 원하시나요?',`<textarea id="meal-state-input" name="stateText" rows="4" maxlength="350" aria-describedby="meal-state-hint" placeholder="예: 단백질은 충분히 챙기고 매운 음식은 빼주세요."></textarea>`)}
+          <div class="food-chips" role="group" aria-label="식단 요청 예시">${stateExamples.map(([label],index) => statusControl(label,'meal-state-example',`data-id="${index}"`)).join('')}</div>
           <div class="shift-tools">${voiceControl()}</div>
           <p id="voice-status" class="hint" role="status">${escape(voiceUnavailable())}</p>
           <p class="hint" id="meal-state-hint">입력 문장은 저장하지 않아요. 이름, 주소, 연락처는 빼 주세요.</p>
@@ -615,9 +610,10 @@ function mealDetail(meal) {
     <p class="hint">알레르기 교차접촉 여부는 미확인입니다.</p>
   </div>`,{type:'details'});
 }
-function nutrientSummary(nutrition) {
+function nutrientSummary(nutrition, includeWeight = false) {
+  const rows = includeWeight ? [...nutrientRows, ['총중량', 'weight', 'g']] : nutrientRows;
   return `<dl class="nutrition-grid meal-nutrition">
-    ${nutrientRows.map(([label,key,unit]) => `<div><dt>${label}</dt><dd data-nutrient="${key}">${Number.isFinite(nutrition?.[key]) ? `${escape(nutrition[key])} ${unit}` : '미확인'}</dd></div>`).join('')}
+    ${rows.map(([label,key,unit]) => `<div><dt>${label}</dt><dd data-nutrient="${key}">${Number.isFinite(nutrition?.[key]) ? `${escape(nutrition[key])} ${unit}` : '미확인'}</dd></div>`).join('')}
   </dl>`;
 }
 function findDesignOrder(id) {
@@ -637,16 +633,14 @@ function designDetailBody(order) {
       const removable = part.category === 'side' || (wasExcluded && part.category === 'soup');
       const label = wasExcluded ? '다시 담기' : '빼기';
       const sub = [foodCategories[part.category],Number.isFinite(part.servingGrams) ? part.servingGrams + 'g' : '',wasExcluded ? '제외됨' : ''].filter(Boolean).join(' · ');
-      const thumb = componentThumb(part.foodId);
-      return `<li data-food-id="${escape(part.foodId)}" ${!thumb ? 'class="without-thumb"' : ''} ${wasExcluded ? 'data-excluded' : ''}>
-        ${thumb ? `<div class="design-part-thumb" aria-hidden="true">${thumb}</div>` : ''}
+      return `<li data-food-id="${escape(part.foodId)}" ${wasExcluded ? 'data-excluded' : ''}>
         <div><strong>${escape(part.name)}</strong><small>${escape(sub)}</small></div>
         ${editable && removable ? statusControl(label,wasExcluded ? 'restore-food' : 'exclude-food',`data-id="${escape(part.foodId)}" aria-label="${escape(part.name)} ${label}"`,'outline') : ''}
       </li>`;
     }).join('')}</ul>
     <p class="inline-error" data-design-error role="alert"></p>
     <h3>영양 참고값</h3>
-    ${nutrientSummary(design.totals)}
+    ${nutrientSummary(design.totals, true)}
     ${design.riskNote ? '<p class="hint">알레르기 교차접촉 여부는 미확인입니다.</p>' : ''}
   </div>`;
 }

@@ -3,7 +3,7 @@ let runtime;
 
 function loadRuntime() {
   runtime ??= Promise.all([import('./nlp-intents.mjs'), import('./nlp-runtime.mjs'),
-    fetch('/assets/nlp/anchors-v7.json')
+    fetch('/assets/nlp/anchors-v8.json')
       .then(response => response.ok ? response.json() : null).catch(() => null)])
     .catch(error => { runtime = undefined; throw error; });
   return runtime;

@@ -1,6 +1,6 @@
 /** Browser hints are optional user preferences, never a source of order or calendar data. */
 export const BAMT_NLP_LABELS = Object.freeze({
-  meal: Object.freeze(['light', 'protein', 'no-fried', 'mild', 'small', 'balanced']),
+  meal: Object.freeze(['light', 'protein', 'no-fried', 'mild', 'small', 'balanced', 'diet', 'bulk']),
   shift: Object.freeze(['day', 'night', 'off', 'repeat', 'hours', 'exception', 'unclear']),
 });
 

@@ -33,6 +33,22 @@ export const ANCHORS = {
       '아무 반찬이나 괜찮아요.', '오늘은 특별한 선호가 없어요.',
       '늘 먹던 보통 구성으로 준비해 주세요.', '음식에 대해 지정할 조건이 없어요.',
     ],
+    diet: [
+      '옷 허리 치수를 낮추려고 칼로리를 낮춘 식사를 찾고 있어요.',
+      '체중계 숫자를 내리는 중이라 열량 조절이 필요해요.',
+      '먹는 건 든든하되 감량용으로 조리한 도시락이면 좋겠습니다.',
+      '요즘 컷팅 기간이라 체지방을 덜어내는 식사를 원합니다.',
+      '살이 쪄서 에너지 섭취를 낮추고 채소와 단백질을 먹으려고 해.',
+      '몸무게 감량하는 동안 먹는 도시락 한 끼를 짜줘.',
+    ],
+    bulk: [
+      '체격을 키우는 기간이라 평소보다 밥과 단백질 음식이 더 많이 필요합니다.',
+      '몸무게를 불리고 싶어서 탄수화물과 단백질을 둘 다 많이 먹고 있어요.',
+      '중량을 늘리는 운동 계획에 맞게 칼로리 있는 끼니를 든든하게 부탁해.',
+      '몸집을 더 키우려고 고열량 식사로 양을 충분히 채우고 싶어.',
+      '근육을 키우는 증량용 도시락이라 밥과 메인을 모두 넉넉히 주세요.',
+      '체중을 올리려고 꾸준히 푸짐한 한 끼를 챙기는 중입니다.',
+    ],
   },
   shift: {
     day: [
@@ -101,8 +117,11 @@ export async function buildAnchorVectors(domain, embedTexts) {
   return cached.get(domain);
 }
 
-function fragments(text) {
-  const parts = text.split(/[.!?。;\n]+|지만|(?:고|는데)\s+(?=(?:퇴근|오늘|매운|기름|너무|단백질|밥|생선|반찬))/u)
+function fragments(text, domain) {
+  const divider = domain === 'meal'
+    ? /[.!?。;,\n]+|지만|인데|하되|으면서|(?:고|는데)\s+(?=(?:퇴근|오늘|매운|기름|너무|단백질|밥|생선|반찬|튀김|칼로리))/u
+    : /[.!?。;\n]+|지만|(?:고|는데)\s+(?=(?:퇴근|오늘|매운|기름|너무|단백질|밥|생선|반찬))/u;
+  const parts = text.split(divider)
     .map(part => part.trim()).filter(part => part.length > 3);
   return [...new Set([text, ...parts.slice(0, 4)])];
 }
@@ -120,17 +139,20 @@ export async function classifyText(text, domain, embedTexts, anchorVectors) {
   if (!Object.hasOwn(BAMT_NLP_LABELS, domain)) throw new TypeError('Invalid semantic domain');
   const normalized = String(text ?? '').normalize('NFKC').replace(/\s+/gu, ' ').trim().slice(0, 400);
   if (!normalized) return { version: 1, domain, labels: [] };
-  const parts = fragments(normalized);
-  const refs = anchorVectors ?? await buildAnchorVectors(domain, embedTexts);
+  const parts = fragments(normalized,domain);
+  const refs = anchorVectors?.length === anchorOrder[domain].length ? anchorVectors : await buildAnchorVectors(domain, embedTexts);
   const vectors = await embedTexts(parts);
   const labels = new Set();
   for (const [index, vector] of vectors.entries()) {
     const [best, next] = rankedLabels(vector, domain, refs);
-    if (best.score < thresholds[domain] || best.score - next.score < QUIET_MARGIN) continue;
+    const purpose = ['diet','bulk'].includes(best.label);
+    if (best.score < thresholds[domain] + (purpose ? .07 : 0)
+      || best.score - next.score < QUIET_MARGIN + (purpose ? .022 : 0)) continue;
     labels.add(best.label);
     // Related meal intents can coexist. Opposite shift kinds need separate explicit periods.
     if (domain === 'meal' && next.score >= thresholds.meal + .13 && best.score - next.score <= .07
-        && ![best.label, next.label].includes('balanced') && (index === 0 || parts.length < 3)) labels.add(next.label);
+        && !['balanced','diet','bulk'].includes(next.label) && best.label !== 'balanced'
+        && (index === 0 || parts.length < 3)) labels.add(next.label);
   }
   if (labels.size > 1) labels.delete(domain === 'meal' ? 'balanced' : 'unclear');
   if (domain === 'shift' && labels.has('day') && labels.has('night')) {

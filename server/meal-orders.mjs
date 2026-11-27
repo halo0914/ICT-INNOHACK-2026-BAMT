@@ -1,19 +1,22 @@
 import { addDays, koreaDate } from './schedule.mjs';
-import { composeMeal, mealConditionDefaults, mealIntentPermits, mealPartPermitted, updateMealExclusions } from './meal-design.mjs';
+import { composeMeal, mealConditionDefaults, mealIntentPermits, mealPackCapacity, mealPartPermitted, updateMealExclusions } from './meal-design.mjs';
 
-
-function modularFoodAvailable(food, areaId, preferences, usage) {
+function modularFoodAvailable(food, areaId, preferences, usage, stockUnits) {
   return food?.available === true && food.areaIds?.includes(areaId)
-    && Number.isFinite(food.stock) && food.stock > (usage[food.id] ?? 0) && mealPartPermitted(food, preferences);
+    && Number.isFinite(food.stock) && Number.isFinite(stockUnits) && stockUnits > 0
+    && food.stock + Number.EPSILON * food.stock >= (usage[food.id] ?? 0) + stockUnits
+    && mealPartPermitted(food, preferences);
 }
 
 function modularCountParts(usage, design) {
-  for (const food of design?.packing ?? []) usage[food.foodId] = (usage[food.foodId] ?? 0) + food.quantity;
+  for (const food of design?.packing ?? []) {
+    usage[food.foodId] = (usage[food.foodId] ?? 0) + (food.stockUnits ?? food.quantity ?? 1);
+  }
 }
 
 function modularPreserve(design, foods, areaId, preferences, usage) {
   return design?.packing?.length && design.packing.every(item =>
-    modularFoodAvailable(foods.find(food => food.id === item.foodId), areaId, preferences, usage));
+    modularFoodAvailable(foods.find(food => food.id === item.foodId), areaId, preferences, usage, item.stockUnits ?? item.quantity ?? 1));
 }
 
 export function assignModularOrders(schedule, account, catalog, refreshMenus, now) {
@@ -129,23 +132,31 @@ export function modularPlanSummary(week, account, previousWeek) {
 
 export function modularChoiceError(order, account, catalog, foodId) {
   const food = (catalog.foods ?? []).find(item => item.id === foodId);
+  const snapshot = order.design.parts.find(item => item.foodId === foodId);
   const usage = Object.create(null);
   for (const item of account.orders) {
     if (item.id !== order.id && ['planned', 'locked'].includes(item.status) && item.receipt?.areaId === order.receipt?.areaId) {
       modularCountParts(usage, item.design);
     }
   }
-  if (!modularFoodAvailable(food, order.receipt?.areaId ?? account.profile.areaId, account.profile.preferences, usage)) {
+  if (!snapshot || !modularFoodAvailable(food, order.receipt?.areaId ?? account.profile.areaId,
+    account.profile.preferences, usage, snapshot.stockUnits ?? 1) || !mealPartPermitted(snapshot,account.profile.preferences)) {
     return '현재 재료 또는 알레르기·공급 조건에 맞지 않아 다시 담을 수 없어요.';
   }
   const plan = account.profile.mealDesign;
-  if (!mealIntentPermits(food, { ...mealConditionDefaults(plan?.goal), ...plan?.conditions }, account.profile.preferences)) {
+  const conditions = { ...mealConditionDefaults(plan?.goal), ...plan?.conditions };
+  if (!mealIntentPermits(food, conditions, account.profile.preferences)
+    || !mealIntentPermits(snapshot, conditions, account.profile.preferences)) {
     return '현재 식단 조건에 맞지 않아 다시 담을 수 없어요.';
   }
   const active = order.design.parts.filter(part => !order.design.excludedIds.includes(part.foodId));
   if (food.category === 'side' && active.filter(part => part.category === 'side').length >= 4) return '반찬을 하나 뺀 다음 다시 담아 주세요.';
   if (food.category === 'soup' && active.some(part => part.category === 'soup')) return '다른 국을 뺀 다음 다시 담아 주세요.';
+  if (order.design.version >= 3
+    && active.reduce((total, part) => total + part.servingGrams, snapshot.servingGrams) > mealPackCapacity) {
+    return '도시락 포장 중량을 넘겨 다시 담을 수 없어요.';
+  }
   const budget = Number(account.profile.preferences.budget);
-  if (budget > 0 && active.reduce((total, part) => total + part.price, food.price) > budget) return '저장된 식단 예산을 초과해 다시 담을 수 없어요.';
+  if (budget > 0 && active.reduce((total, part) => total + part.price, snapshot.price) > budget) return '저장된 식단 예산을 초과해 다시 담을 수 없어요.';
   return null;
 }

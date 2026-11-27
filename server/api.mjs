@@ -221,7 +221,7 @@ export default {
         const input = await bamtReadBody(request);
         if (typeof input.stateText !== 'string' || input.stateText.length > 400) bamtInvalid('현재 상태는 400자 이내로 입력해 주세요.');
         bamtSetMealDesign(account, input, null);
-        const analysis = parseHybridMealIntent(input.stateText, bamtNlpHints(input.nlp, 'meal'));
+        const analysis = parseHybridMealIntent(input.stateText, bamtNlpHints(input.nlp, 'meal'),catalog.foods);
         let previousWeek;
         const updated = await bamtMutate(db, tokenHash, now, catalog, previous => {
           previousWeek = bamtWeekly(previous, catalog, now);

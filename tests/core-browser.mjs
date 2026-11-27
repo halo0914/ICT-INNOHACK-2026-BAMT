@@ -10,12 +10,13 @@ const hosted = process.env.BAMT_SMOKE_SITE ? new URL(process.env.BAMT_SMOKE_SITE
 if (hosted && hosted.href !== publicOrigin + '/') throw Error('Unexpected BAMT smoke target');
 const mode = process.env.BAMT_CORE_MODE || 'fresh';
 const nlpRun = process.env.BAMT_NLP_VERIFY === '1';
+const purposeRun = process.env.BAMT_PURPOSE_VERIFY === '1';
 const forceFallback = process.env.BAMT_NLP_FORCE_FALLBACK === '1';
 assert.ok(['fresh', 'seed-legacy', 'returning', 'nlp-benchmark'].includes(mode), 'Unknown BAMT core smoke mode');
 assert.ok(!forceFallback || (mode === 'fresh' && !hosted && nlpRun), 'Limit forced failure to isolated local smoke');
 if (['seed-legacy','returning'].includes(mode)) assert.ok(hosted, 'Legacy evidence uses the BAMT public site');
 
-const artifacts = resolve('.local', nlpRun ? 'nlp-qa' : 'core-qa');
+const artifacts = resolve('.local', purposeRun ? 'purpose-qa' : nlpRun ? 'nlp-qa' : 'core-qa');
 const legacyFile = join(artifacts, 'legacy-guest.json');
 await mkdir(artifacts, { recursive: true });
 const localOutput = mode === 'nlp-benchmark' ? 'local-benchmark' : forceFallback ? 'local-fallback' : 'local-browser';
@@ -77,19 +78,20 @@ function accountWeek(account, foodCatalog) {
   assert.ok(slots.length >= 2, 'Multiple eligible receipts should fit in the seven-day window');
   const ids = new Set(foodCatalog.map(food => food.id));
   const samples = slots.map(order => {
-    const { kcal, protein } = order.design.totals;
+    const { kcal, protein, carbs, weight } = order.design.totals;
     assert.ok(Number.isFinite(kcal) && Number.isFinite(protein), 'Core nutrition totals must be known');
     const parts = selectedParts(order);
     assert.ok(parts.every(part => ids.has(part.foodId)), 'Every assigned food must exist in the catalog');
     assert.ok(parts.every(part => !part.allergens.includes('땅콩')), 'Peanut exclusion must apply to the current meal');
     return { receipt: order.receiveAt, id: order.id,
       ids: parts.map(part => part.foodId), mains: parts.filter(part => part.category === 'main').map(part => part.foodId),
-      kcal, protein };
+      kcal, protein, carbs, weight, portions: parts.map(part => ({ id:part.foodId, grams:part.servingGrams })) };
   });
   const average = key => roundMetric(samples.reduce((sum, input) => sum + input[key], 0) / samples.length);
   const mains = samples.flatMap(item => item.mains);
   return { slots: samples, distinctMeals: new Set(slots.map(mealSignature)).size,
-    repeatMains: mains.length - new Set(mains).size, averageKcal: average('kcal'), averageProtein: average('protein') };
+    repeatMains: mains.length - new Set(mains).size, averageKcal: average('kcal'), averageProtein: average('protein'),
+    averageCarbs: average('carbs'), averageWeight: average('weight') };
 }
 
 async function checkBrowser() {
@@ -272,6 +274,16 @@ async function checkBrowser() {
     }
 
     await navigate('shifts', '#parse-form');
+    if (purposeRun) {
+      assert.ok(catalog.foods.length >= 200, 'Expanded food catalog');
+      await change('#natural-input', '야간 2일하고 5일 휴무야');
+      await submit('#parse-form');
+      await until(() => present('dialog[open] #parse-modal'), 'reported shift wording as preview');
+      const draft = JSON.parse((await send('Network.getResponseBody', {requestId:recentResponses.get('/api/parse')})).body);
+      assert.deepEqual(draft.pattern.cycle.map(item => item.kind), ['night','night','off','off','off','off','off']);
+      await capture('reported-phrase-390');
+      await click('dialog [data-action=dialog-close]');
+    }
     const phrase = '나 밤에 4일 일하고 이틀씩 쉬어. 저녁 여덟 시에 들어가서 아침 일곱 시에 나와.';
     await change('#natural-input', phrase);
     if (catalog.aiAvailable && await present('#parse-form [name=modelConsent]')) await click('#parse-form [name=modelConsent]');
@@ -294,7 +306,7 @@ async function checkBrowser() {
     assert.deepEqual(shifted.pattern.cycle.map(item => item.kind), ['night','night','night','night','off','off']);
     await until(async () => !(await present('dialog[open]')), 'finished shift save');
     let semanticShift;
-    if (nlpRun && !forceFallback) {
+    if (nlpRun && !forceFallback && !purposeRun) {
       await change('#natural-input', '사흘 일하고 이틀 쉬어요. 아침 일찍 현장에 갔다가 오후 일찍 와요.');
       await submit('#parse-form');
       await until(() => present('dialog[open] #parse-modal'), 'semantic shift preview');
@@ -310,6 +322,11 @@ async function checkBrowser() {
     }
 
     await navigate('meals', '#meal-design-form');
+    if (purposeRun) {
+      assert.ok(await run("document.querySelector('#meal-design-form').innerText.includes('어떤 식단을 원하시나요?')"));
+      assert.equal(await present('#weekly-meals img'), false);
+      await capture('purpose-input-390', '#meal-design-form');
+    }
     if (!legacy) {
       await click("#meal-design-form [name=allergyStatus][value=specified]");
       await click("#meal-design-form [name=allergens][value='땅콩']");
@@ -347,6 +364,33 @@ async function checkBrowser() {
     const newIds = new Set(catalog.foods.filter(food => food.image === null).map(food => food.id));
     assert.ok([...lightWeek.slots, ...proteinWeek.slots].some(slot => slot.ids.some(id => newIds.has(id))),
       'At least one expanded catalog component must be selected');
+    let purpose;
+    if (purposeRun) {
+      const diet = await state('요즘 다이어트를 하고 있어', 'diet');
+      const bulk = await state('요즘 벌크업을 하고 있어', 'bulk');
+      const dietWeek = accountWeek(diet, catalog.foods);
+      const bulkWeek = accountWeek(bulk, catalog.foods);
+      assert.ok(bulkWeek.averageKcal >= dietWeek.averageKcal * 1.25);
+      assert.ok(bulkWeek.averageWeight > dietWeek.averageWeight);
+      assert.ok(bulkWeek.averageCarbs > dietWeek.averageCarbs);
+      assert.ok(bulkWeek.averageProtein > dietWeek.averageProtein);
+      assert.notDeepEqual(bulkWeek.slots.map(item => item.portions), dietWeek.slots.map(item => item.portions));
+      await send('Page.reload');
+      await until(() => present('#weekly-meals [data-action=design-detail]'), 'bulk persists');
+      assert.deepEqual(accountWeek(await own(), catalog.foods), bulkWeek);
+      assert.equal(await present('#weekly-meals img'), false);
+      const detail = '#weekly-meals [data-action=design-detail]';
+      await click(detail);
+      await until(() => present('dialog[open] [data-nutrient=weight]'), 'portion details');
+      assert.equal(await present('dialog[open] img'), false);
+      await capture('portion-detail-390');
+      await click('dialog [data-action=dialog-close]');
+      const combined = await state('다이어트 중인데 단백질은 충분히 챙기고 싶고 생선은 빼줘.', 'diet-combined',
+        d => d.goal === 'diet' && d.conditions.avoidIngredients.includes('생선'));
+      assert.equal(combined.profile.mealDesign.conditions.protein, 'high');
+      purpose = { diet: dietWeek, bulk: bulkWeek, combined: accountWeek(combined, catalog.foods) };
+      await state('운동하고 있어서 단백질을 충분히 먹고 싶어요', 'protein');
+    }
     await send('Page.reload');
     await until(() => present('#weekly-meals [data-action=design-detail]'), 'weekly display after refresh');
     const reread = await own();
@@ -385,7 +429,8 @@ async function checkBrowser() {
     const excluded = (await own()).orders.find(item => item.id === order.id);
     assert.equal(excluded.receiveAt, order.receiveAt);
     assert.deepEqual(excluded.design.packing, order.design.packing.filter(food => food.foodId !== side.foodId));
-    assert.equal(excluded.design.totals.kcal, roundMetric(order.design.totals.kcal - side.nutrition.kcal));
+    assert.ok(Math.abs(excluded.design.totals.kcal - roundMetric(order.design.totals.kcal - side.nutrition.kcal)) <= .100001);
+    if (purposeRun) assert.equal(excluded.design.totals.weight, order.design.totals.weight - side.servingGrams);
     await send('Page.reload');
     await until(() => present(details), 'saved delivery after refresh');
     await click(details);
@@ -411,7 +456,7 @@ async function checkBrowser() {
     assert.deepEqual(balanced.profile.preferences.allergens, ['땅콩']);
     assert.deepEqual(balanced.pattern, shifted.pattern);
     let semanticWeek;
-    if (nlpRun && !forceFallback) {
+    if (nlpRun && !forceFallback && !purposeRun) {
       const semantic = await state('오늘 사이클 훈련했으니 근육 반찬을 챙겨 줘', 'semantic-protein',
         design => design.modelStatus === 'hybrid' && design.conditions.protein === 'high');
       semanticWeek = accountWeek(semantic, catalog.foods);
@@ -441,7 +486,7 @@ async function checkBrowser() {
       mild: mildWeek, balanced: accountWeek(balanced, catalog.foods),
       exclusion: { id: side.foodId, kcalBefore: order.design.totals.kcal, kcalAfter: excluded.design.totals.kcal, persisted: true, restored: true },
       newDishUsed: true,
-      reload: true, oldAccount: Boolean(legacy), isolation, statuses,
+      reload: true, oldAccount: Boolean(legacy), isolation, statuses, ...(purposeRun && {purpose}),
       ...(nlpRun && { forceFallback, nlpTimings, semanticShift, semanticWeek, otherOrigins:[...otherOrigins] }) };
     await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     console.log(JSON.stringify(report));

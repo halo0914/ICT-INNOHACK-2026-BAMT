@@ -13,11 +13,15 @@ test('semantic hints cannot override explicit negation, preference or ingredient
   assert.equal(stopped.conditions.protein,'regular');
   assert.equal(stopped.conditions.spice,'any');
   const result = parseHybridMealIntent('단백질은 충분히 챙기고 싶고, 튀김은 피하고 싶어요. 닭고기랑 달걀도 빼 주세요.', ['small']);
-  assert.equal(result.modelStatus,'hybrid');
+  assert.equal(result.modelStatus,'rules');
   assert.equal(result.conditions.protein,'high');
-  assert.equal(result.conditions.portion,'small');
+  assert.equal(result.conditions.portion,'regular');
   assert.equal(result.conditions.avoidFried,true);
   assert.deepEqual(result.conditions.avoidIngredients,['닭고기','달걀']);
+  const complementary = parseHybridMealIntent('매운 음식은 피하고 싶어요.', ['small']);
+  assert.equal(complementary.modelStatus,'hybrid');
+  assert.equal(complementary.conditions.spice,'mild');
+  assert.equal(complementary.conditions.portion,'small');
   const avoid = parseHybridMealIntent('메밀과 땅콩 없이 주세요. 생선은 꼭 제외할 필요 없어요.', []);
   assert.deepEqual(avoid.conditions.avoidIngredients,['메밀','땅콩']);
 });

@@ -32,7 +32,7 @@ for (const domain of ['meal','shift']) {
   const vectors = await buildAnchorVectors(domain, embedReference);
   reference[domain] = vectors.map(vector => Array.from(vector));
 }
-assets['/assets/nlp/anchors-v7.json'] = [type['.json'], Buffer.from(JSON.stringify(reference)).toString('base64')];
+assets['/assets/nlp/anchors-v8.json'] = [type['.json'], Buffer.from(JSON.stringify(reference)).toString('base64')];
 for (const photo of foodPhotos) {
   for (const variant of [photo.small, photo.large].filter(Boolean)) {
     if (!assets[variant.path]) throw new Error(`Missing food asset ${photo.id}: ${variant.path}`);

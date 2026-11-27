@@ -25,4 +25,6 @@ JSON, UTF-8. 응답 성공은 표의 리소스, 실패는 `{error:{code,message}
 
 `mealPlanSummary`는 변경 가능 건수 `editable`, 확정 건수 `fixed`, 구성 불가 건수 `unavailable`를 표시한다. 식단 생성 응답의 `changed`는 직전의 음식 ID와 제공량을 비교한 실제 변경 건수다.
 
+V8 개발 후보에서는 `profile.mealDesign.goal`과 주문의 `design.goal`에 `diet`와 `bulk`가 추가된다. 목적과 보조 조건은 별도로 적용한다. `design.parts[].servingGrams` 및 `packing[].grams`는 선택한 수량이며 `totals.weight`는 현재 포장 구성의 전체 중량이다. 일주일 식단은 `totals.kcal`과 `totals.protein`을 표시한다. 상세는 기존 필드와 전체 중량을 사용한다. 알 수 없는 영양 성분은 `null`이다. 이전에 저장된 주문은 기록된 영양·중량을 읽는다.
+
 `nlp`는 브라우저가 만든 선택적 제안 `{version:1,domain,labels}`이다. `domain`이 요청과 일치하고 허용된 레이블만 포함하는 경우 서버 규칙 분석의 보조 신호로 쓴다. `modelStatus`의 `hybrid`는 제안을 사용했음을, `rules`는 규칙으로만 처리했음을, `not_needed`는 식단 상태를 비우고 기본값을 적용했음을 뜻한다. 근무 날짜와 시간, 알레르기, 주문 상태는 서버에서 계속 검증한다. 원문은 밤티의 API에만 보내고 저장하지 않는다. 모델 실행에는 API 키가 필요 없다.

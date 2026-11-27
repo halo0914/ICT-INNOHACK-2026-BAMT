@@ -128,16 +128,17 @@ h1, h2, h3, h4 { line-height: 1.24; word-break: keep-all; overflow-wrap: anywher
   padding: 0;
   list-style: none;
 }
-.weekly-date { padding: 11px; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--paper-light); }
+.weekly-date { display: flex; flex-direction: column; padding: 11px; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--paper-light); }
 .weekly-date h3 { margin-bottom: 7px; font-size: .96rem; }
-.weekly-receipt { display: grid; gap: 5px; border-top: 1px solid var(--line); padding-top: 7px; }
+.weekly-receipt { display: flex; flex-direction: column; align-items: stretch; gap: 5px; border-top: 1px solid var(--line); padding-top: 7px; }
+.weekly-receipt:only-of-type { flex: 1; }
+.weekly-receipt > .button { align-self: start; }
+.weekly-receipt > .weekly-nutrition { margin-top: auto; padding-top: 4px; color: var(--plum); font-weight: 730; font-size: .79rem; }
 .weekly-receipt + .weekly-receipt { margin-top: 8px; }
 .weekly-receipt > strong { font-size: .91rem; line-height: 1.4; overflow-wrap: anywhere; word-break: keep-all; }
 .weekly-time { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 3px 7px; color: var(--muted); font-size: .79rem; }
 .weekly-time time { color: var(--leaf); font-size: 1rem; font-weight: 780; }
 .weekly-components { color: var(--muted); font-size: .81rem; word-break: keep-all; overflow-wrap: anywhere; }
-.meal-thumbnails { display: flex; gap: 3px; }
-.meal-thumbnails img { width: min(22%, 43px); height: auto; aspect-ratio: 1; background: var(--paper-dark); border-radius: 4px; }
 .page { padding-block: clamp(28px, 5vw, 64px) 66px; }
 .page-head { position: relative; margin-bottom: clamp(23px, 4vw, 42px); padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .page-head h1 { font: 750 clamp(2.18rem, 5.4vw, 4rem)/1.13 var(--serif); letter-spacing: -.085em; }
@@ -162,17 +163,15 @@ h1, h2, h3, h4 { line-height: 1.24; word-break: keep-all; overflow-wrap: anywher
 .design-part-list { display: grid; gap: 0; padding: 0; list-style: none; }
 .design-part-list li {
   display: grid;
-  grid-template-columns: 44px minmax(0,1fr) max-content;
+  grid-template-columns: minmax(0,1fr) max-content;
   align-items: center;
   gap: 8px;
   min-height: 58px;
   padding-block: 6px;
   border-bottom: 1px solid var(--line);
 }
-.design-part-thumb { width: 44px; height: 44px; overflow: hidden; border-radius: 6px; background: var(--paper-dark); }
 .design-part-list strong, .design-part-list small { display: block; word-break: keep-all; overflow-wrap: anywhere; }
 .design-part-list small { color: var(--muted); }
-.design-part-list [data-excluded] .design-part-thumb { opacity: .58; }
 .design-part-list [data-excluded] strong { color: var(--muted); text-decoration: line-through; }
 .fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
 .fieldset legend { font-weight: 760; padding: 0; margin-bottom: 7px; }
@@ -374,4 +373,3 @@ textarea { resize: vertical; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 .weekly-feedback { margin-block: -8px 14px; }
-.design-part-list li.without-thumb { grid-template-columns: minmax(0,1fr) max-content; }
