@@ -12,7 +12,7 @@ Node.js 22.13 이상을 사용합니다. 외부 패키지 설치 없이 로컬 S
 npm.cmd run dev
 ```
 
-브라우저에서 [http://127.0.0.1:4181](http://127.0.0.1:4181)을 엽니다. 미리 설정된 4일 야간·2일 휴무 예시를 수정해 14일과 30일 일정을 확인할 수 있습니다. 음식 선호 저장, 구독과 모의 결제, 배송 건너뛰기 및 메뉴 변경은 별도 시연 세션의 SQLite에 저장됩니다.
+브라우저에서 [로컬 밤티](http://127.0.0.1:4181)를 엽니다. 미리 설정된 4일 야간·2일 휴무 예시를 수정해 14일과 30일 일정을 확인할 수 있습니다. 맞춤 도시락과 배송별 반찬 제외, 구독과 모의 결제, 배송 건너뛰기는 별도 시연 세션의 SQLite에 저장됩니다.
 
 ```powershell
 npm.cmd test
@@ -21,6 +21,7 @@ npm.cmd test
 - [구조와 선택 근거](docs/ARCHITECTURE.md)
 - [공공데이터와 조사 근거](docs/DATA_SOURCES.md)
 - [API 계약](docs/API_CONTRACT.md)
+- [맞춤 도시락 API, 저장 구조와 이미지 복원](docs/MODULAR_MEAL_DESIGN.md)
 - [팀 작업 및 브랜치](docs/TEAM_WORKFLOW.md)
 - [구현과 한계](docs/IMPLEMENTATION_STATUS.md)
 - [실제 테스트 기록](docs/TEST_RESULTS.md)

@@ -11,15 +11,6 @@
         128.91178023
       ],
       "coordinateLabel": "명지환승센터",
-      "window": {
-        "start": "05:00",
-        "end": "11:00"
-      },
-      "preWindow": {
-        "start": "16:00",
-        "end": "20:00"
-      },
-      "windowPolicy": "simulation",
       "sourceIds": [
         "industrial-busan",
         "food-factories",
@@ -75,6 +66,11 @@
           "stopId": "BSB513440000",
           "sourceId": "tagobus",
           "candidate": true,
+          "status": "candidate",
+          "address": "부산광역시 강서구 명지동 2307-1",
+          "addressSourceUrl": "https://gsg.purpleo.kr/article/14817",
+          "addressType": "stop-reference",
+          "instructions": "정류장 표지 기준 시연 후보지예요. 현장 수령은 아직 운영하지 않아요.",
           "window": {
             "start": "06:00",
             "end": "09:30"
@@ -91,6 +87,11 @@
           "stopId": "BSB215250201",
           "sourceId": "tagobus",
           "candidate": true,
+          "status": "candidate",
+          "address": "부산광역시 강서구 신호일로144번길 62",
+          "addressSourceUrl": "https://gsg.purpleo.kr/article/19246",
+          "addressType": "stop-reference",
+          "instructions": "정류장 표지 기준 시연 후보지예요. 현장 수령은 아직 운영하지 않아요.",
           "window": {
             "start": "06:30",
             "end": "09:00"
@@ -110,15 +111,6 @@
         128.96738164
       ],
       "coordinateLabel": "하단역",
-      "window": {
-        "start": "05:00",
-        "end": "10:00"
-      },
-      "preWindow": {
-        "start": "16:00",
-        "end": "20:00"
-      },
-      "windowPolicy": "simulation",
       "sourceIds": [
         "industrial-busan",
         "food-factories",
@@ -202,6 +194,11 @@
           "stopId": "BSB177710301",
           "sourceId": "tagobus",
           "candidate": true,
+          "status": "candidate",
+          "address": "부산광역시 사하구 낙동남로 1424",
+          "addressSourceUrl": "https://gsg.purpleo.kr/article/10154",
+          "addressType": "stop-reference",
+          "instructions": "정류장 표지 기준 시연 후보지예요. 현장 수령은 아직 운영하지 않아요.",
           "window": {
             "start": "06:00",
             "end": "09:30"
@@ -218,6 +215,11 @@
           "stopId": "BSB177630201",
           "sourceId": "tagobus",
           "candidate": true,
+          "status": "candidate",
+          "address": "부산광역시 사하구 신평동 662",
+          "addressSourceUrl": "https://gsg.purpleo.kr/article/10122",
+          "addressType": "stop-reference",
+          "instructions": "정류장 표지 기준 시연 후보지예요. 현장 수령은 아직 운영하지 않아요.",
           "window": {
             "start": "06:30",
             "end": "09:00"
@@ -237,7 +239,6 @@
         128.98632263
       ],
       "coordinateLabel": "서부시외버스터미널(사상역)",
-      "window": null,
       "pickups": [],
       "sourceIds": [
         "tagobus",
@@ -255,7 +256,6 @@
         129.3123405
       ],
       "coordinateLabel": "시청앞",
-      "window": null,
       "pickups": [],
       "sourceIds": [
         "industrial-kicox",
@@ -273,7 +273,6 @@
         128.6916432
       ],
       "coordinateLabel": "경남도청",
-      "window": null,
       "pickups": [],
       "sourceIds": [
         "tagobus",
@@ -291,7 +290,6 @@
         128.8903
       ],
       "coordinateLabel": "김해시청",
-      "window": null,
       "pickups": [],
       "sourceIds": [
         "tagobus",
@@ -309,7 +307,6 @@
         128.62222667
       ],
       "coordinateLabel": "거제시청",
-      "window": null,
       "pickups": [],
       "sourceIds": [
         "tagobus",

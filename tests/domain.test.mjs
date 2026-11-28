@@ -11,7 +11,7 @@ const area = {
   pickups: [{ id: 'demo-station', candidate: true, window: { start: '06:00', end: '10:00' } }]
 };
 const profile = {
-  areaId: area.id, mode: 'home', commuteMinutes: 30, receiveAfter: '', sleepAt: '09:00', preferences: {}
+  areaId: area.id, mode: 'home', receiptSchedule:{ mode:'linked', preOffsetMinutes:30, postOffsetMinutes:30 }, preferences: {}
 };
 
 function schedule(changes = {}) {
@@ -43,34 +43,39 @@ test('B: a dated off or end-time override recalculates only the affected shift',
   assert.deepEqual(after.slice(3), before.slice(3));
 });
 
-test('D: home, candidate pickup and unsupported areas use different valid receipt windows', () => {
+test('D: home delivery accepts any hour in a supported area, while pickup checks operating hours', () => {
   const home = schedule()[0].deliveries[0];
   const pickup = schedule({ profile: { ...profile, mode: 'pickup', pickupId: 'demo-station' } })[0].deliveries[0];
   const unsupported = schedule({ area: { ...area, id: 'ulsan', eligible: false } })[0].deliveries[0];
-  const late = schedule({ profile: { ...profile, receiveAfter: '10:00' } })[0].deliveries[0];
+  const late = schedule({ profile: { ...profile, receiptSchedule:{ mode:'linked', postOffsetMinutes:240 } } })[0].deliveries[0];
   const overnight = schedule({ area: { ...area, window: { start: '20:00', end: '08:00' } } })[0].deliveries[0];
-  assert.equal(pickup.receiveAt, '2026-12-01T22:00:00.000Z');
-  assert.notEqual(home.receiveAt, pickup.receiveAt);
+  assert.equal(pickup.receiveAt, '2026-12-01T22:30:00.000Z');
+  assert.equal(home.receiveAt, pickup.receiveAt);
   assert.equal(unsupported.status, 'unavailable');
   assert.equal(unsupported.receiveAt, null);
-  assert.equal(late.status, 'unavailable');
+  assert.equal(late.status, 'planned');
+  assert.equal(late.receiveAt, '2026-12-02T02:00:00.000Z');
   assert.equal(overnight.receiveAt, home.receiveAt);
 });
 
-test('pre-shift meals honor their own receipt window on the shift start date', () => {
+test('pre-shift pickup honors its extended operating hours on the shift start date', () => {
   const plan = { id: 'both', phases: ['post','pre'] };
-  const eligible = schedule({ plan, area: { ...area, preWindow: { start: '16:00', end: '19:00' } } })[0].deliveries;
-  const closed = schedule({ plan })[0].deliveries;
+  const settings = { ...profile, mode:'pickup', pickupId:'demo-station', receiptSchedule:{ ...profile.receiptSchedule, preOffsetMinutes:90 } };
+  const pickups = [{...area.pickups[0], preWindow:{ start:'16:00', end:'19:00' }}];
+  const eligible = schedule({ plan, profile:settings, area:{...area, pickups} })[0].deliveries;
+  const closed = schedule({ plan, profile:settings })[0].deliveries;
   assert.equal(eligible.find(d => d.phase === 'pre').receiveAt, '2026-12-01T08:30:00.000Z');
   assert.equal(closed.find(d => d.phase === 'pre').status, 'unavailable');
 });
 
-test('H: invalid patterns and missing windows are explicit, and an elapsed cutoff stays visible', () => {
+test('H: invalid patterns and missing pickup windows are explicit, and an elapsed cutoff stays visible', () => {
   assert.throws(() => schedule({ pattern: { ...pattern, startDate: '2026-11-31' } }), /시작일/);
   assert.throws(() => schedule({ pattern: { ...pattern, cycle: [] } }), /근무 주기/);
   assert.throws(() => schedule({ pattern: { ...pattern, cycle: [{ kind: 'night', start: '07:00', end: '07:00' }] } }), /출근·퇴근/);
   assert.equal(schedule({ profile: { ...profile, mode: 'pickup', pickupId: 'missing' } })[0].deliveries[0].status, 'unavailable');
-  assert.equal(schedule({ area: { ...area, window: null } })[0].deliveries[0].status, 'unavailable');
+  const closed = schedule({ profile:{...profile, mode:'pickup', pickupId:'demo-station'},
+    area:{...area, pickups:[{...area.pickups[0], window:null}]} })[0].deliveries[0];
+  assert.equal(closed.reasonCode, 'pickup_hours');
   assert.match(schedule({ now: '2026-12-01T15:00:00Z' })[0].deliveries[0].reason, /마감/);
   assert.equal(schedule({ now: '2026-12-01T23:00:00Z' })[0].deliveries[0].status, 'unavailable');
 });

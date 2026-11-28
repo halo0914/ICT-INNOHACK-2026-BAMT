@@ -6,9 +6,11 @@
   "engines": { "node": ">=22.13" },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "start": "node server/local.mjs",
+    "start": "node --env-file-if-exists=.env.local server/local.mjs",
     "dev": "npm run build && npm start",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "test:browser": "npm run build && node tests/browser-smoke.mjs"
+    "test:browser": "npm run build && node tests/browser-smoke.mjs",
+    "verify:anthropic": "node --env-file-if-exists=.env.local scripts/verify-anthropic.mjs",
+    "eval:anthropic": "node --env-file-if-exists=.env.local tests/v8-nlp-evaluation.mjs --claude --release-gate"
   }
 }
