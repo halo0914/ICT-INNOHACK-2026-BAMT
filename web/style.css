@@ -69,8 +69,10 @@ h1, h2, h3, h4 { line-height: 1.24; word-break: keep-all; overflow-wrap: anywher
 .hero-copy h1 span { display: block; }
 .hero-copy p { max-width: 23em; color: #f2e9f0; font-size: clamp(1rem, 1.35vw, 1.14rem); word-break: keep-all; }
 .hero-copy .button { margin-top: 4px; min-height: 54px; padding-inline: 21px; }
-.hero-photo { position: relative; min-height: 100%; background: #493b42; isolation: isolate; }
-.hero-photo img { position: absolute; inset: 0; object-position: 54% 52%; }
+.food-asset { isolation: isolate; }
+.food-visual { position: absolute; inset: 0; display: block; }
+.food-visual img { object-position: center; }
+.hero-photo { position: relative; min-height: 100%; background: #dfd3c2; }
 .hero-photo figcaption { position: absolute; right: 14px; bottom: 14px; padding: 4px 9px; color: #fff; background: #2c2028e6; border-radius: 5px; font-size: .76rem; }
 .home-wrap { padding-block: clamp(16px, 2.4vw, 30px) 70px; }
 .home-section { margin-top: clamp(46px, 6vw, 83px); }
@@ -88,10 +90,14 @@ h1, h2, h3, h4 { line-height: 1.24; word-break: keep-all; overflow-wrap: anywher
 .guide-step small { display: block; color: var(--muted); font-size: .89rem; margin-top: 2px; }
 .meal-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: clamp(12px, 2.3vw, 25px); }
 .meal-card { min-width: 0; background: var(--paper-light); border: 1px solid var(--line); border-radius: 11px; overflow: hidden; }
-.meal-photo { margin: 0; position: relative; min-height: 0; aspect-ratio: 1.46; background: #dcceba; overflow: hidden; }
-.meal-photo img { object-position: center; }
-.meal-photo--large { aspect-ratio: 1.7; }
+.meal-photo { margin: 0; position: relative; min-height: 0; aspect-ratio: 3 / 2; background: #ebe1d3; overflow: hidden; }
 .meal-photo .photo-note { position: absolute; bottom: 7px; right: 7px; padding: 2px 7px; border-radius: 3px; background: #fffcf0e6; color: var(--ink); font-size: .72rem; }
+.food-asset[data-photo-missing] .photo-note { inset: 50% auto auto 50%; transform: translate(-50%,-50%); width: max-content; max-width: 90%; text-align: center; background: #fffcf0; color: var(--ink); }
+.photo-context { margin-top: -6px; }
+.photo-credits { display: grid; gap: 13px; padding: 0; list-style: none; }
+.photo-credits li { padding-block: 10px; border-bottom: 1px solid var(--line); }
+.photo-credits p { font-size: .88rem; color: var(--muted); }
+.photo-credits a { color: var(--plum); text-decoration: underline; text-underline-offset: 3px; }
 .meal-body { padding: 17px; display: grid; gap: 9px; }
 .meal-body h3 { font-size: clamp(1.02rem, 2vw, 1.25rem); }
 .meal-body p { color: var(--muted); font-size: .94rem; overflow-wrap: anywhere; }
@@ -115,7 +121,10 @@ h1, h2, h3, h4 { line-height: 1.24; word-break: keep-all; overflow-wrap: anywher
 .panel--accent { background: var(--lilac); border-color: #cfc0d7; }
 .panel--quiet { background: var(--paper-dark); }
 .panel--flush { padding: 0; }
-.detail-stack { display: grid; gap: 12px; }
+.detail-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow-wrap: anywhere; }
+.detail-stack .text-link { white-space: normal; }
+.detail-stack .meta-list dt { flex: 0 0 auto; max-width: 44%; word-break: keep-all; }
+.detail-stack .meta-list dd { min-width: 0; }
 .fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
 .fieldset legend { font-weight: 760; padding: 0; margin-bottom: 7px; }
 .field { display: grid; gap: 6px; min-width: 0; font-size: .88rem; font-weight: 740; }
@@ -236,8 +245,7 @@ textarea { resize: vertical; }
   .hero-copy { gap: 14px; padding: 23px 25px 28px; }
   .hero-copy h1 { font-size: clamp(2.22rem, 8.2vw, 3.6rem); }
   .hero-copy p { max-width: 24em; font-size: 1rem; }
-  .hero-photo { order: -1; min-height: 160px; aspect-ratio: 2.1; }
-  .hero-photo img { object-position: center 57%; }
+  .hero-photo { order: -1; min-height: 0; aspect-ratio: 3 / 2; }
   .hero-photo figcaption { right: 7px; bottom: 7px; }
   .hero-copy .button { min-height: 48px; margin-top: 0; }
   .home-guide { grid-template-columns: 1fr; }
